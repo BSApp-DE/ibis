@@ -1,10 +1,12 @@
 <script lang="ts">
 	import 'bootstrap/dist/css/bootstrap.min.css';
 	import 'bootstrap-icons/font/bootstrap-icons.css';
+	import '../app.css';
 	import { _, locale } from 'svelte-i18n';
 	import { setLocale, languages } from '$lib/i18n';
-	import favicon from '$lib/assets/favicon.svg';
+	import logo from '$lib/assets/ibis-logo.png';
 	import { auth } from '$lib/stores/auth.svelte';
+	import { theme, type ThemeMode } from '$lib/stores/theme.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
@@ -19,21 +21,35 @@
 		DropdownToggle,
 		DropdownMenu,
 		DropdownItem,
+		Button,
 		Icon
 	} from '@sveltestrap/sveltestrap';
+	import ToastContainer from '$lib/components/ToastContainer.svelte';
 
 	let { children } = $props();
 	let isNavOpen = $state(false);
 
-	const showAdminLink = $derived(
+	// Navbar-Layout nach Bennu: öffentliche Links links, Benutzer-Menü, Theme und Sprache rechts.
+	const showVerwaltungLink = $derived(
 		!!(
 			auth.user?.is_staff ||
 			auth.hasPermission('auth.view_user') ||
-			auth.hasPermission('auth.view_group')
+			auth.hasPermission('auth.view_group') ||
+			auth.hasPermission('vereinsverwaltung.view_verein')
 		)
 	);
 
+	const themeOptions: { mode: ThemeMode; icon: string }[] = [
+		{ mode: 'light', icon: 'sun' },
+		{ mode: 'dark', icon: 'moon-stars' },
+		{ mode: 'system', icon: 'circle-half' }
+	];
+	const themeIcon = $derived(
+		themeOptions.find((o) => o.mode === theme.mode)?.icon ?? 'circle-half'
+	);
+
 	onMount(() => {
+		theme.init();
 		auth.init();
 		appConfig.load();
 	});
@@ -49,16 +65,24 @@
 	}
 </script>
 
-<svelte:head>
-	<link rel="icon" href={favicon} />
-</svelte:head>
-
-<Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4">
-	<NavbarBrand href="/">WebApp</NavbarBrand>
+<Navbar expand="md" class="bg-body border-bottom px-3 px-md-4 sticky-top">
+	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
+		<img src={logo} alt="Ibis Logo" height="38" width="38" class="rounded" />
+		<span class="fw-semibold">Ibis</span>
+	</NavbarBrand>
 	<NavbarToggler onclick={() => (isNavOpen = !isNavOpen)} />
 	<div class="collapse navbar-collapse" class:show={isNavOpen}>
-		<Nav class="ms-md-auto align-items-md-center gap-md-2 py-2 py-md-0" navbar>
+		<!-- Öffentliche Links — linke Seite (Turniere folgen) -->
+		<Nav class="me-auto align-items-md-center gap-md-1 py-2 py-md-0" navbar></Nav>
+
+		<!-- Eingeloggte Links, Theme und Sprache — rechte Seite -->
+		<Nav class="align-items-md-center gap-md-2 py-2 py-md-0" navbar>
 			{#if auth.isAuthenticated}
+				{#if showVerwaltungLink}
+					<NavItem>
+						<NavLink href="/verwaltung" onclick={closeNav}>{$_('nav.verwaltung')}</NavLink>
+					</NavItem>
+				{/if}
 				<NavItem>
 					<Dropdown>
 						<DropdownToggle color="outline-secondary" size="sm" caret>
@@ -68,9 +92,9 @@
 							<DropdownItem href="/profile" onclick={closeNav}>
 								<Icon name="person-gear" class="me-2" />{$_('nav.profile')}
 							</DropdownItem>
-							{#if showAdminLink}
-								<DropdownItem href="/admin" onclick={closeNav}>
-									<Icon name="shield-lock" class="me-2" />{$_('nav.admin')}
+							{#if showVerwaltungLink}
+								<DropdownItem href="/verwaltung" onclick={closeNav}>
+									<Icon name="gear" class="me-2" />{$_('nav.verwaltung')}
 								</DropdownItem>
 							{/if}
 							<li><hr class="dropdown-divider" /></li>
@@ -86,17 +110,47 @@
 				</NavItem>
 				{#if appConfig.allowRegistration}
 					<NavItem class="mb-1 mb-md-0">
-						<NavLink
+						<!-- Bewusst ein Button statt NavLink: .nav-link setzt background:none und würde
+							.btn-primary überschreiben (weißer Text auf weißer Navbar). -->
+						<Button
 							href="/register"
-							class="btn btn-primary btn-sm text-white w-100 w-md-auto"
+							color="primary"
+							size="sm"
+							class="w-100 w-md-auto"
 							onclick={closeNav}
 						>
 							{$_('nav.register')}
-						</NavLink>
+						</Button>
 					</NavItem>
 				{/if}
 			{/if}
 			<hr class="d-md-none my-2" />
+			<NavItem>
+				<Dropdown>
+					<DropdownToggle
+						color="outline-secondary"
+						size="sm"
+						caret
+						aria-label={$_('theme.title')}
+						title={$_('theme.title')}
+					>
+						<Icon name={themeIcon} />
+					</DropdownToggle>
+					<DropdownMenu end>
+						{#each themeOptions as option (option.mode)}
+							<DropdownItem
+								active={theme.mode === option.mode}
+								onclick={() => {
+									theme.setMode(option.mode);
+									closeNav();
+								}}
+							>
+								<Icon name={option.icon} class="me-2" />{$_(`theme.${option.mode}`)}
+							</DropdownItem>
+						{/each}
+					</DropdownMenu>
+				</Dropdown>
+			</NavItem>
 			<NavItem>
 				<Dropdown>
 					<DropdownToggle color="outline-secondary" size="sm" caret>
@@ -124,6 +178,8 @@
 	</div>
 </Navbar>
 
-<main>
+<main class="flex-grow-1">
 	{@render children()}
 </main>
+
+<ToastContainer />

@@ -16,12 +16,16 @@ Neueste Einträge oben.
 - Höhermeldung nach DSB-SpO 0.7.1.1 eingearbeitet (`01b-hoehermeldung.md`).
 - Datenmodell Version 1 erstellt (`02a-datenmodell.md`).
 - Offen: Löschfristen (DSGVO), Bearbeitungsrechte des Melders an Schützendaten, Klassenzusammenlegung (bXXX), Wertung kombinierter Wettbewerbe (später).
-- Noch kein fachlicher Code.
+- Vereinsverwaltung, Vereinsregistrierung und Rolle Sportleiter aus Bennu übernommen (App `vereinsverwaltung`). Optik an Bennu angeglichen (Branding Ibis).
 
 ## Entscheidungslog
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-03 | Vereinsmodell aus Bennu: `Region`-Hierarchie, `Verein` mit M2M `mitarbeiter`, globale Gruppe „Sportleiter“ mit `manage_own_verein`; ersetzt `Club`/`ClubMembership` | Wunsch Auftraggeber; bewährter Code |
+| 2026-12-03 | Registrierung wie Bennu: Selbstregistrierung mit Vereinsanlage + Captcha; Einladung durch Sportleiter (7 Tage) | Wunsch Auftraggeber |
+| 2026-12-03 | Abweichend von Bennu: Name/Kennung/Region und Anlegen/Löschen von Vereinen nur durch Admin; Sportleiter kann sich nicht selbst entfernen; keine SVG-Logos | Sicherheit, weniger Abhängigkeiten |
+| 2026-12-03 | Optik nach Bennu-Styleguide (Poppins/Bitter, Dark Mode, Kachel-Verwaltung), Name „Ibis“, Logo `docs/ibis.PNG` | Wunsch Auftraggeber |
 | 2026-11-29 | Datenmodell V1: Apps clubs/masterdata/tournaments/registrations/results; Melder (`Registrant`) ohne Django-User; Personenschlüssel (Landesverband, Mitgliedsnr.); Snapshot der Schützendaten je Anmeldung; Platz wird berechnet | Siehe `02a-datenmodell.md` |
 | 2026-11-29 | Verein des Teilnehmers als Freitext, nicht als `Club` | Teilnehmer kommen auch aus Vereinen außerhalb des Systems |
 | 2026-11-29 | Höhermeldung entfällt automatisch, wenn das Ziel nicht mehr stärker als die eigene Altersklasse ist | Vorgabe Auftraggeber |
@@ -67,6 +71,12 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-03 – Vereinsverwaltung aus Bennu übernommen
+- Backend: App `vereinsverwaltung` (Region, Verein, VereinsEinladung, API `/api/vereine`, `/api/regionen`, `/api/public/regionen`), Captcha, Rate-Limits, Einladungs-Mail, `seed_roles` (Gruppen Sportleiter, Admin). 51 Tests grün.
+- Registrierung (`/register`) legt Benutzer + Verein an; Einladungsseite `/einladung/[token]`.
+- Frontend: Bennu-Navbar, Theme-Umschalter, Kachel-Seite `/verwaltung`, Vereinsliste und -detail, Benutzerverwaltung nach `/verwaltung/benutzer` verschoben.
+- Offen: Regionen müssen im Django-Admin angelegt werden (keine Seed-Daten); für Produktion gemeinsamer Cache (DB/Redis) für Rate-Limits und Captcha.
 
 ### 2026-12-03 – Dokumente bereinigt
 - Widersprüche zwischen 01, 02 und 02a beseitigt (Melder-Token `scope=registrant`, Link 30 min, KI-Frage in 02 geschlossen).

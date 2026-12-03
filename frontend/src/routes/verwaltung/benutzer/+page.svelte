@@ -4,6 +4,8 @@
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { adminApi, type AdminPermission, type AdminRole, type AdminUser } from '$lib/api/admin';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import {
 		Container,
 		Nav,
@@ -309,8 +311,14 @@
 	}
 </script>
 
-<Container class="py-4">
-	<h4 class="mb-4">{$_('admin.title')}</h4>
+<Container xl class="py-4">
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('verwaltung.benutzer_title') }
+		]}
+	/>
+	<PageHeader title={$_('verwaltung.benutzer_title')} />
 
 	<Nav tabs class="mb-4">
 		<NavItem>

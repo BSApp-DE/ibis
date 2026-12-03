@@ -41,6 +41,10 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 - `backend/api.py` — central `NinjaExtraAPI` instance; registers JWT controller and all app controllers here
 - `backend/accounts/` — auth module: `api.py` (AuthController with `/auth/register`, `/auth/me`, `/auth/profile`, `/auth/change-password`), `schemas.py` (Pydantic: RegisterSchema, UserSchema)
 - `backend/user_management/` — user/group management: `api.py` (UserController at `/users`, GroupController at `/groups`), `schemas.py`
+- `backend/vereinsverwaltung/` — Vereine (aus Bennu übernommen): Modelle `Region` (Hierarchie), `Verein` (M2M `mitarbeiter` = Sportleiter), `VereinsEinladung`; `api.py` (RegionController `/regionen`, PublicRegionController `/public/regionen`, VereinController `/vereine`), `utils.py` (`is_sportleiter`, `sportleiter_verein_ids`), `images.py` (Pillow-Prüfung für Logo-Uploads)
+- `backend/accounts/captcha.py` — Proof-of-Work-Captcha (HMAC, stateless) für die Registrierung; `backend/backend/request_utils.py` (Client-IP, Rate-Limit über Cache); `backend/backend/mail_utils.py` (`send_branded_mail`, Templates in `backend/templates/emails/`)
+- `python manage.py seed_roles` legt die Gruppen „Sportleiter“ und „Admin“ an (läuft im `entrypoint.sh`)
+- Tests: `backend/tests_base.py` (`BaseAPITestCase` mit Helfern), `python manage.py test accounts vereinsverwaltung`
 
 **New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
 
@@ -116,7 +120,7 @@ MFA ist für alle Benutzer verpflichtend. Der Login-Ablauf ist zweistufig:
 **Env-Variablen (Produktion):**
 - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`
 - `DEFAULT_FROM_EMAIL` (default: `noreply@webapp.local`)
-- `MFA_APP_NAME` (Name in der Authenticator-App, default: `WebApp`)
+- `MFA_APP_NAME` (Name in der Authenticator-App, default: `Ibis`)
 
 ## RBAC / Berechtigungen
 
@@ -155,9 +159,18 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - `DELETE /api/groups/{id}` — Rolle löschen (`auth.delete_group` oder is_staff)
 - `GET /api/permissions` — alle vergabbaren Berechtigungen auflisten (`auth.add_group` oder `auth.change_group` oder is_staff); interne Apps (admin, contenttypes, sessions) werden gefiltert
 
+**vereinsverwaltung:**
+- `GET /api/regionen`, `GET /api/public/regionen` (öffentlich), `GET|POST /api/vereine`, `GET|PATCH|DELETE /api/vereine/{id}`, `PATCH|DELETE /api/vereine/{id}/logo`, `GET /api/vereine/{id}/benutzer`, `POST|DELETE /api/vereine/{id}/benutzer/{uid}`, `POST /api/vereine/{id}/einladen`, `GET /api/vereine/{id}/einladungen`, `DELETE /api/vereine/{id}/einladungen/{eid}`. Sportleiter sehen nur eigene Vereine; Anlegen/Löschen sowie Name/Kennung/Region nur Staff
+
+**accounts (Registrierung):**
+- `GET /api/auth/captcha`, `POST /api/auth/register` (legt User + Verein an, macht ihn zum Sportleiter), `GET /api/auth/einladung/{token}`, `POST /api/auth/einladung/{token}/registrieren`
+
 ### Frontend-Seiten
 - `/profile` — E-Mail + Passwort ändern, Gruppen anzeigen
-- `/admin` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht; nur sichtbar/zugänglich wenn Admin-Recht
+- `/verwaltung` — Kachel-Übersicht (Bennu-Stil) für Vereine und Benutzer
+- `/verwaltung/benutzer` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht; nur mit Admin-Recht
+- `/verwaltung/vereine`, `/verwaltung/vereine/[id]` (`neu` = anlegen, nur Admin) — Vereinsliste und -pflege inkl. Logo, Sportleiter, Einladungen
+- `/register` — Registrierung mit Vereinsanlage + Captcha (nur wenn `ALLOW_REGISTRATION`); `/einladung/[token]` — Konto über Einladung anlegen
 
 ### Frontend-Store
 - `auth.hasPermission('app.codename')` — prüft ein einzelnes Recht
@@ -218,6 +231,8 @@ Die fachliche Planung liegt in `docs/projekt/` (Übersicht in `README.md`): `01-
   - `FormField.svelte` — `FormGroup` + `Label` + icon-prefixed `input.form-control`; props: `id`, `label`, `type`, `value` (bindable), `placeholder`, `required`, `autocomplete`, `icon`
   - `AuthCard.svelte` — centered Card layout for login/register; prop: `title`, snippet: `children`
   - `PermGuard.svelte` — renders children only if permission/group check passes; props: `permission`, `group`, snippet: `fallback`
+  - Aus Bennu übernommen: `DataTable.svelte` (Filter, Sortierung, Paging), `ConfirmModal.svelte`, `PageHeader.svelte`, `Breadcrumb.svelte`, `FormFooter.svelte`, `ToastContainer.svelte` (+ `stores/toast.svelte.ts`, `toastFromError`)
+- **Optik nach Bennu-Styleguide** (`docs/liga/`, nicht im Git): `src/app.css` mit Poppins/Bitter, Dark Mode über `data-bs-theme` (`stores/theme.svelte.ts`), Navbar mit Logo `lib/assets/ibis-logo.png`. Neue Seiten: `Container xl class="py-4"` + Breadcrumb + PageHeader
 
 ## Code conventions
 

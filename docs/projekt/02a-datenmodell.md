@@ -7,9 +7,11 @@
 
 ```mermaid
 erDiagram
-    User ||--o{ ClubMembership : "ist Sportleiter in"
-    Club ||--o{ ClubMembership : ""
-    Club ||--o{ Tournament : "richtet aus"
+    Region ||--o{ Region : "übergeordnet"
+    Region ||--o{ Verein : ""
+    User }o--o{ Verein : "mitarbeiter (Sportleiter)"
+    Verein ||--o{ VereinsEinladung : ""
+    Verein ||--o{ Tournament : "richtet aus"
 
     SportYear ||--o{ AgeClass : ""
     SportYear ||--o{ CompetitionClass : ""
@@ -36,7 +38,7 @@ erDiagram
 | App | Modelle | Zweck |
 |---|---|---|
 | `accounts` (vorhanden) | `MFAChallenge` (erweitert), `MFAConfig` | Login Sportleiter/Admin: Passwort + Link |
-| `clubs` | `Club`, `ClubMembership` | Mandanten (ausrichtende Vereine), Sportleiter-Rolle |
+| `vereinsverwaltung` ✅ umgesetzt | `Region`, `Verein`, `VereinsEinladung` | Mandanten (ausrichtende Vereine), Sportleiter-Rolle (aus Bennu übernommen) |
 | `masterdata` | `Federation`, `Discipline`, `SportYear`, `AgeClass`, `CompetitionClass` | Stammdaten, je Sportjahr gepflegt |
 | `tournaments` | `Tournament` | Turnier, Ausschreibungs-PDF, Vorbelegung |
 | `registrations` | `Registrant`, `MagicLinkToken`, `Archer`, `ArcherContact`, `Registration` | Melder-Login, Schützen, Anmeldungen |
@@ -44,28 +46,35 @@ erDiagram
 
 ## 3. Modelle
 
-### 3.1 Mandanten und Rollen (`clubs`)
+### 3.1 Mandanten und Rollen (`vereinsverwaltung`) ✅ umgesetzt
 
-**Club**: ein Verein, der das System nutzt, also Turniere ausrichtet.
+Übernommen aus dem Liga-Programm Bennu (Entscheidung 2026-12-03). Ersetzt die früheren Entwürfe `Club`/`ClubMembership`.
 
-| Feld | Typ | Hinweis |
-|---|---|---|
-| name | Char(200) | |
-| club_number | Char(20), optional | Vereinsnummer im Landesverband |
-| federation | FK Federation | |
-| city | Char(100) | |
-| is_active | Bool | |
-
-**ClubMembership**: Zuordnung eines Benutzers zu einem Verein mit einer Rolle.
+**Region**: Verbandshierarchie (z. B. DSB → Württemberg → Bezirk). Vereine hängen nur an Regionen ohne Unterregion.
 
 | Feld | Typ | Hinweis |
 |---|---|---|
-| user | FK User | |
-| club | FK Club | |
-| role | Choice: `SPORTLEITER` | weitere Rollen (z. B. `ERFASSER`) später |
-| | | UNIQUE(user, club, role) |
+| region_name | Char(100) | |
+| region_kuerzel | Char | Teil der Vereinskennung |
+| region_typ | Char | z. B. Bundesverband, Landesverband, Bezirk |
+| region_uebergeordnet | FK Region null | Hierarchie; `get_volles_kuerzel()` mit Zyklusschutz |
 
-> Der **Verein eines Teilnehmers** ist **kein** `Club`: Schützen kommen auch aus Vereinen, die das System nicht nutzen,
+**Verein**: ein Verein, der das System nutzt, also Turniere ausrichtet.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| name | Char(50) | |
+| identifier | Char(20), UNIQUE | volles Regionskürzel + Vereinsnummer, z. B. `WTST0815` |
+| region | FK Region (PROTECT) | nur unterste Ebene |
+| website, email, description, gegruendet | optional | Beschreibung wird mit nh3 bereinigt |
+| logo | Image | Upload wird mit Pillow geprüft, als WebP gespeichert, max. 1000 px |
+| mitarbeiter | M2M User (`zugeordnete_vereine`) | die Sportleiter des Vereins |
+
+Permission `vereinsverwaltung.manage_own_verein` kennzeichnet Sportleiter (Gruppe „Sportleiter“, angelegt durch `seed_roles`).
+
+**VereinsEinladung**: Einladung einer E-Mail-Adresse als Sportleiter, Token (UUID), 7 Tage gültig.
+
+> Der **Verein eines Teilnehmers** ist **kein** `Verein`-Datensatz: Schützen kommen auch aus Vereinen, die das System nicht nutzen,
 > und aus anderen Landesverbänden. Er wird als Text am Schützen gespeichert (siehe 3.4).
 
 ### 3.2 Stammdaten (`masterdata`)
@@ -126,7 +135,7 @@ Fehlt eine Kombination (z. B. Compound Schüler C), ist in dieser Disziplin **ke
 
 | Feld | Typ | Hinweis |
 |---|---|---|
-| club | FK Club | Ausrichter, bestimmt die Rechte |
+| verein | FK Verein | Ausrichter, bestimmt die Rechte |
 | title | Char(200) | |
 | competition_type | Choice: `HALLE`, `WA_FREIEN`, `FELD`, `3D` | Wettkampf |
 | date_from / date_to | Date / Date | date_to = date_from bei eintägigen Turnieren |
@@ -272,14 +281,16 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 | Aktion | Wer |
 |---|---|
 | Stammdaten pflegen | Admin (`is_staff`) |
-| Club anlegen, Sportleiter zuordnen | Admin |
-| Turnier anlegen/bearbeiten | Sportleiter des Clubs (`ClubMembership`) |
-| Teilnehmerliste, Export, Nachmeldung | Sportleiter des ausrichtenden Clubs |
-| Ergebnisse erfassen und freigeben | Sportleiter des ausrichtenden Clubs |
+| Verein anlegen/löschen, Name/Kennung/Region ändern | Admin |
+| Verein per Selbstregistrierung anlegen (wird dabei Sportleiter) | jeder, wenn `ALLOW_REGISTRATION=True` |
+| Vereinsdaten (Website, E-Mail, Beschreibung, Logo) pflegen, Sportleiter einladen/entfernen | Sportleiter des Vereins |
+| Turnier anlegen/bearbeiten | Sportleiter des Vereins (`Verein.mitarbeiter`) |
+| Teilnehmerliste, Export, Nachmeldung | Sportleiter des ausrichtenden Vereins |
+| Ergebnisse erfassen und freigeben | Sportleiter des ausrichtenden Vereins |
 | Eigene Schützen und Anmeldungen | Melder (Token mit `scope=registrant`) |
 | Turnierliste, freigegebene Ergebnisse | öffentlich |
 
-Die Prüfung läuft im API-Code über eine Hilfsfunktion `is_sportleiter(user, club)`. Die Gruppe „Sportleiter“
+Die Prüfung läuft im API-Code über eine Hilfsfunktion `sportleiter_verein_ids(user)` / `is_sportleiter(user)` (`vereinsverwaltung/utils.py`). Die Gruppe „Sportleiter“
 mit globalen Permissions bleibt zusätzlich, damit `PermGuard` im Frontend Menüs ein- und ausblenden kann.
 
 ## 6. Technische Voraussetzungen

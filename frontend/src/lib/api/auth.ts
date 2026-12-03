@@ -25,6 +25,37 @@ export interface User {
 	mfa_method: 'email' | 'totp';
 }
 
+// Captcha ohne Dienstleister (Proof-of-Work, aus Bennu)
+export interface CaptchaChallenge {
+	enabled: boolean;
+	salt?: string;
+	difficulty?: number;
+	issued_at?: number;
+	expires_at?: number;
+	signature?: string;
+}
+
+export interface RegisterCaptcha {
+	salt: string;
+	difficulty: number;
+	issued_at: number;
+	expires_at: number;
+	signature: string;
+	nonce: string;
+}
+
+export interface RegisterData {
+	username: string;
+	email: string;
+	password: string;
+	password_confirm: string;
+	club_name: string;
+	club_number: string;
+	region_id: number;
+	captcha?: RegisterCaptcha | null;
+	website?: string;
+}
+
 export const authApi = {
 	login: (username: string, password: string) =>
 		apiClient.post<MFARequired>('/auth/login', { username, password }),
@@ -35,8 +66,10 @@ export const authApi = {
 	refresh: (refreshToken: string) =>
 		apiClient.post<TokenPair>('/token/refresh', { refresh: refreshToken }),
 
-	register: (username: string, email: string, password: string, password_confirm: string) =>
-		apiClient.post<User>('/auth/register', { username, email, password, password_confirm }),
+	/** Selbstregistrierung als Sportleiter inkl. Anlage des eigenen Vereins. */
+	register: (data: RegisterData) => apiClient.post<User>('/auth/register', data),
+
+	getCaptcha: () => apiClient.get<CaptchaChallenge>('/auth/captcha'),
 
 	me: (token: string) => apiClient.get<User>('/auth/me', token),
 

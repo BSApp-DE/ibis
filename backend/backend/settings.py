@@ -12,6 +12,20 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-$m(%ix36xjrde!ltppj9=kbon2
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 ALLOW_REGISTRATION = os.getenv('ALLOW_REGISTRATION', 'False') == 'True'
 
+# Captcha ohne Dienstleister für die Selbstregistrierung (aus Bennu, accounts/captcha.py)
+REGISTER_CAPTCHA_ENABLED = os.getenv('REGISTER_CAPTCHA_ENABLED', 'True') == 'True'
+REGISTER_CAPTCHA_DIFFICULTY = int(os.getenv('REGISTER_CAPTCHA_DIFFICULTY', '18'))
+if not 1 <= REGISTER_CAPTCHA_DIFFICULTY <= 28:
+    raise RuntimeError('REGISTER_CAPTCHA_DIFFICULTY muss zwischen 1 und 28 liegen. Aborting.')
+REGISTER_CAPTCHA_MIN_SECONDS = int(os.getenv('REGISTER_CAPTCHA_MIN_SECONDS', '3'))
+REGISTER_CAPTCHA_TTL_SECONDS = int(os.getenv('REGISTER_CAPTCHA_TTL_SECONDS', '3600'))
+
+# Anzahl eigener Reverse-Proxys vor Django (für die Client-IP beim Rate-Limiting)
+TRUSTED_PROXY_HOPS = int(os.getenv('TRUSTED_PROXY_HOPS', '1'))
+
+# Basis-URL des Frontends für Links in E-Mails (z. B. Einladungen)
+FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
+
 ALLOWED_HOSTS = [h for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h]
 
 INSTALLED_APPS = [
@@ -26,6 +40,7 @@ INSTALLED_APPS = [
     'ninja_jwt',
     'ninja_jwt.token_blacklist',
     'accounts',
+    'vereinsverwaltung',
 ]
 
 MIDDLEWARE = [
@@ -38,6 +53,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Datei-Uploads per PATCH (Vereinslogo) — Django befüllt request.FILES sonst nur bei POST.
+    'ninja.compatibility.files.fix_request_files_middleware',
 ]
 
 ROOT_URLCONF = 'backend.urls'
@@ -45,7 +62,7 @@ ROOT_URLCONF = 'backend.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -87,7 +104,7 @@ else:
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@webapp.local')
 
 MFA_CHALLENGE_EXPIRY_MINUTES = 5
-MFA_APP_NAME = os.getenv('MFA_APP_NAME', 'WebApp')
+MFA_APP_NAME = os.getenv('MFA_APP_NAME', 'Ibis')
 
 LANGUAGE_CODE = 'de-de'
 TIME_ZONE = 'Europe/Berlin'
@@ -96,6 +113,21 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Hochgeladene Dateien (Vereinslogos). Im Docker-Betrieb braucht /app/backend/media ein Volume.
+MEDIA_URL = '/media/'
+MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', str(BASE_DIR / 'media')))
+
+# Cache für Rate-Limits und den Captcha-Replay-Schutz. Mit mehreren Gunicorn-Workern einen
+# gemeinsamen Cache verwenden (z. B. CACHE_BACKEND=django.core.cache.backends.db.DatabaseCache
+# mit CACHE_LOCATION=cache_table), sonst zählt jeder Worker für sich.
+CACHES = {
+    'default': {
+        'BACKEND': os.getenv('CACHE_BACKEND', 'django.core.cache.backends.locmem.LocMemCache'),
+        'LOCATION': os.getenv('CACHE_LOCATION', 'ibis-default'),
+        'OPTIONS': {'MAX_ENTRIES': int(os.getenv('CACHE_MAX_ENTRIES', '100000'))},
+    },
+}
 
 FRONTEND_BUILD_DIR = Path(os.getenv('FRONTEND_BUILD_DIR', str(BASE_DIR.parent / 'frontend' / 'build')))
 WHITENOISE_ROOT = str(FRONTEND_BUILD_DIR)

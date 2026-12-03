@@ -21,8 +21,8 @@ Bereits vorhandene Module: `accounts` (Login, MFA, Profil), `user_management` (B
 ## 2. Mandantenfähigkeit (mehrere Vereine)
 
 - ✅ Mehrere Vereine in **einer** Installation und Datenbank, keine getrennten Instanzen
-- 💡 Djangos Gruppen/Permissions sind global. Die vereinsbezogene Rolle „Sportleiter“ braucht deshalb ein eigenes Modell,
-  z. B. `ClubMembership(user, club, role)`. Die Prüfung „darf dieser User Turnier X bearbeiten?“ läuft als Objekt-Check
+- ✅ Djangos Gruppen/Permissions sind global. Die vereinsbezogene Rolle „Sportleiter“ wird über `Verein.mitarbeiter` (M2M)
+  abgebildet, die globale Gruppe „Sportleiter“ mit `vereinsverwaltung.manage_own_verein` markiert die Rolle (aus Bennu). Die Prüfung „darf dieser User Turnier X bearbeiten?“ läuft als Objekt-Check
   im API-Code. Die globale Permission (z. B. `tournaments.add_tournament`) bleibt zusätzlich bestehen.
 - 💡 `/api/auth/me` um die Vereinszuordnungen erweitern, damit das Frontend die Ansicht filtern kann.
 

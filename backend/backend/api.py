@@ -6,17 +6,21 @@ from ninja_jwt.tokens import RefreshToken
 
 from accounts.api import AuthController
 from user_management.api import GroupController, PermissionController, UserController
+from vereinsverwaltung.api import PublicRegionController, RegionController, VereinController
 
 api = NinjaExtraAPI(
-    title='WebApp API',
+    title='Ibis API',
     version='1.0.0',
-    description='WebApp Template API',
+    description='Ibis – Bogenturniere: Ausschreibung, Anmeldung, Ergebnisse',
 )
 
 api.register_controllers(AuthController)
 api.register_controllers(UserController)
 api.register_controllers(GroupController)
 api.register_controllers(PermissionController)
+api.register_controllers(RegionController)
+api.register_controllers(PublicRegionController)
+api.register_controllers(VereinController)
 
 
 class _RefreshIn(Schema):

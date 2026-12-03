@@ -28,6 +28,23 @@ async function request<T>(
 	return res.json();
 }
 
+/** Multipart-Upload per PATCH (z. B. Vereinslogo). Kein Content-Type setzen — der Browser
+ * ergänzt die Multipart-Boundary selbst. */
+async function uploadFile<T>(
+	endpoint: string,
+	formData: FormData,
+	token?: string | null
+): Promise<T> {
+	const headers: Record<string, string> = {};
+	if (token) headers['Authorization'] = `Bearer ${token}`;
+	const res = await fetch(`${API_URL}${endpoint}`, { method: 'PATCH', body: formData, headers });
+	if (!res.ok) {
+		const data = await res.json().catch(() => ({}));
+		throw new APIError(res.status, data);
+	}
+	return res.json();
+}
+
 export const apiClient = {
 	get: <T>(endpoint: string, token?: string | null) =>
 		request<T>(endpoint, { method: 'GET' }, token),
@@ -39,5 +56,8 @@ export const apiClient = {
 		request<T>(endpoint, { method: 'PATCH', body: JSON.stringify(body) }, token),
 
 	delete: <T>(endpoint: string, token?: string | null) =>
-		request<T>(endpoint, { method: 'DELETE' }, token)
+		request<T>(endpoint, { method: 'DELETE' }, token),
+
+	uploadFile: <T>(endpoint: string, formData: FormData, token?: string | null) =>
+		uploadFile<T>(endpoint, formData, token)
 };

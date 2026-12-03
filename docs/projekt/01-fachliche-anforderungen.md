@@ -27,7 +27,7 @@ Bewusst **nicht** im Umfang ✅:
 ### 2.1 Zugang / Login ✅
 - **Teilnehmer:** kein Registrieren, kein Passwort. Der Teilnehmer gibt seine E-Mail-Adresse ein und erhält einen **Anmeldelink per E-Mail**
   (Magic Link). Über den Link kann er sich zu Turnieren anmelden und seine Anmeldungen sehen.
-- **Sportleiter:** hat einen **Account** (vom Administrator angelegt oder eingeladen). Login in **zwei Schritten**:
+- **Sportleiter:** hat einen **Account** (Selbstregistrierung mit Vereinsanlage, Einladung durch einen Sportleiter oder Anlage durch den Administrator). Login in **zwei Schritten**:
   1. Benutzername/E-Mail + **Passwort**
   2. **Anmeldelink per E-Mail** als zweiter Faktor (ersetzt beim Sportleiter den 6-stelligen PIN)
 - ✅ Eine E-Mail-Adresse darf mehrere Teilnehmer anmelden (siehe 3.3.1).
@@ -41,8 +41,12 @@ Bewusst **nicht** im Umfang ✅:
 
 ### 3.1 Vereine
 - ✅ Mehrere Vereine im System
-- 💡 Vereine legt der **Administrator** an, ebenso die Zuordnung der Sportleiter (Vorschlag, siehe 02a, Abschnitt 5).
-- 💡 Vereinsdaten: Name, Vereinsnummer (optional), Landesverband, Ort (Vorschlag, siehe 02a, 3.1).
+- ✅ Vereinsverwaltung wie im Liga-Programm Bennu (umgesetzt 2026-12-03):
+  - **Selbstregistrierung:** Ein neuer Benutzer legt bei der Registrierung seinen Verein an (Name, Region, Vereinsnummer) und wird dessen Sportleiter. Schutz durch Captcha (Proof-of-Work), Honeypot und Rate-Limit. Nur wenn `ALLOW_REGISTRATION=True`.
+  - **Einladung:** Ein Sportleiter lädt weitere Sportleiter per E-Mail ein (Link 7 Tage gültig). Bestehende Benutzer werden direkt zugeordnet.
+  - **Pflege:** Sportleiter pflegen Website, E-Mail, Gründungsjahr, Beschreibung und Logo ihres Vereins. Name, Kennung und Region ändert nur der Administrator.
+  - Der Administrator kann Vereine anlegen und löschen.
+- ✅ Vereine hängen an einer Region (Verbandshierarchie). Vereinskennung = Regionskürzel + Vereinsnummer (siehe 02a, 3.1).
 
 ### 3.2 Turnier / Ausschreibung
 - ✅ Der Sportleiter legt ein Turnier an, indem er die **Ausschreibung als PDF** hochlädt.

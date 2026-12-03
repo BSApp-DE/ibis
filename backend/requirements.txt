@@ -11,6 +11,8 @@ django-ninja==1.6.2
 django-ninja-extra==0.31.4
 django-ninja-jwt==5.4.4
 injector==0.24.0
+nh3==0.3.8
+pillow==13.0.0
 pycparser==3.0
 pydantic==2.13.4
 pydantic-settings==2.14.1

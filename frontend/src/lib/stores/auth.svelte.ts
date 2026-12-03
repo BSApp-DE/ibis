@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import { authApi, type User } from '$lib/api/auth';
+import { authApi, type RegisterData, type User } from '$lib/api/auth';
 import { APIError } from '$lib/api/client';
 
 class AuthStore {
@@ -97,10 +97,10 @@ class AuthStore {
 		this.mfaMethod = null;
 	}
 
-	async register(username: string, email: string, password: string, passwordConfirm: string) {
+	async register(data: RegisterData) {
 		this.loading = true;
 		try {
-			return await authApi.register(username, email, password, passwordConfirm);
+			return await authApi.register(data);
 		} finally {
 			this.loading = false;
 		}

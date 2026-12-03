@@ -1,12 +1,20 @@
+import uuid
+
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 from ninja_jwt.tokens import RefreshToken
 
+from backend.request_utils import get_client_ip, rate_limit_exceeded, rate_limit_record
+from vereinsverwaltung.models import Region, Verein, VereinsEinladung
+
+from . import captcha
 from .mfa import (
     confirm_totp,
     create_email_challenge,
@@ -18,7 +26,10 @@ from .mfa import (
 )
 from .models import MFAConfig
 from .schemas import (
+    CaptchaChallengeSchema,
     ChangePasswordSchema,
+    EinladungInfoSchema,
+    EinladungRegisterSchema,
     LoginSchema,
     MFAChallengeSchema,
     MFAVerifySchema,
@@ -31,6 +42,15 @@ from .schemas import (
 )
 
 User = get_user_model()
+
+SPORTLEITER = 'Sportleiter'
+
+_REGISTER_RATE_LIMIT = 5
+_REGISTER_RATE_WINDOW = 3600  # 1 Stunde
+_CAPTCHA_RATE_LIMIT = 30
+_CAPTCHA_RATE_WINDOW = 600  # 10 Minuten
+_EINLADUNG_RATE_LIMIT = 30
+_EINLADUNG_RATE_WINDOW = 600  # 10 Minuten
 
 
 def _user_schema(user) -> dict:
@@ -53,24 +73,113 @@ def _tokens_for(user) -> dict:
 @api_controller('/auth', tags=['Auth'])
 class AuthController:
 
-    # ── Registration ─────────────────────────────────────────────────────────
+    # ── Registration (Selbstregistrierung als Verein, aus Bennu) ───────────────
+
+    @route.get('/captcha', response=CaptchaChallengeSchema, auth=None)
+    def get_captcha(self, request):
+        if not getattr(settings, 'ALLOW_REGISTRATION', False):
+            raise HttpError(403, 'Registration is disabled')
+        key = f'captcha_issue:{get_client_ip(request)}'
+        if rate_limit_exceeded(key, _CAPTCHA_RATE_LIMIT):
+            raise HttpError(429, 'Zu viele Anfragen. Bitte später erneut versuchen.')
+        rate_limit_record(key, _CAPTCHA_RATE_WINDOW)
+        if not settings.REGISTER_CAPTCHA_ENABLED:
+            return {'enabled': False}
+        return {'enabled': True, **captcha.create_challenge()}
 
     @route.post('/register', response=UserSchema, auth=None)
     def register(self, request, data: RegisterSchema):
-        if not getattr(settings, 'ALLOW_REGISTRATION', True):
+        """Ein Sportleiter registriert sich und legt dabei seinen Verein an.
+
+        Prüfreihenfolge: 403 (Registrierung aus) → 429 (Rate-Limit) → Captcha (400) → Daten.
+        Benutzer, Verein, Zuordnung und Gruppe „Sportleiter“ entstehen atomar.
+        """
+        if not getattr(settings, 'ALLOW_REGISTRATION', False):
             raise HttpError(403, 'Registration is disabled')
-        if User.objects.filter(username=data.username).exists():
+        rl_key = f'register:{get_client_ip(request)}'
+        if rate_limit_exceeded(rl_key, _REGISTER_RATE_LIMIT):
+            raise HttpError(429, 'Zu viele Registrierungsversuche. Bitte später erneut versuchen.')
+        if settings.REGISTER_CAPTCHA_ENABLED:
+            captcha.verify_solution(data.captcha, data.website)
+
+        # Case-insensitiv: „Gero“ und „gero“ gelten als derselbe Benutzername.
+        if User.objects.filter(username__iexact=data.username).exists():
             raise HttpError(400, 'Username already taken')
-        if User.objects.filter(email=data.email).exists():
+        if User.objects.filter(email__iexact=data.email).exists():
             raise HttpError(400, 'Email already in use')
         try:
             validate_password(data.password)
         except DjangoValidationError as e:
             raise HttpError(400, ' '.join(e.messages))
 
-        user = User.objects.create_user(
-            username=data.username, email=data.email, password=data.password
-        )
+        try:
+            region = Region.objects.get(pk=data.region_id)
+        except Region.DoesNotExist:
+            raise HttpError(404, 'Region nicht gefunden.')
+        if Region.objects.filter(region_uebergeordnet=region).exists():
+            raise HttpError(400, 'Bitte wähle die unterste Region Deines Vereins (diese Region hat Unterregionen).')
+        identifier = region.get_volles_kuerzel() + data.club_number
+        if len(identifier) > 20:
+            raise HttpError(400, f'Die Vereinsnummer ist zu lang (Kennung max. 20 Zeichen, hier {len(identifier)}).')
+        if Verein.objects.filter(identifier=identifier).exists():
+            raise HttpError(409, f'Die Vereinskennung „{identifier}“ ist bereits vergeben.')
+        if Verein.objects.filter(region=region, name__iexact=data.club_name).exists():
+            raise HttpError(
+                409,
+                'Ein Verein mit diesem Namen existiert in dieser Region bereits. Die Zuordnung zu '
+                'einem bestehenden Verein erfolgt per Einladung durch dessen Sportleiter.',
+            )
+
+        with transaction.atomic():
+            user = User.objects.create_user(username=data.username, email=data.email, password=data.password)
+            verein = Verein.objects.create(name=data.club_name, identifier=identifier, region=region)
+            verein.mitarbeiter.add(user)
+            gruppe, _ = Group.objects.get_or_create(name=SPORTLEITER)
+            user.groups.add(gruppe)
+        rate_limit_record(rl_key, _REGISTER_RATE_WINDOW)
+        return _user_schema(user)
+
+    # ── Einladung (funktioniert auch bei ALLOW_REGISTRATION=False) ─────────────
+
+    @staticmethod
+    def _get_einladung(request, token: str) -> VereinsEinladung:
+        key = f'einladung:{get_client_ip(request)}'
+        if rate_limit_exceeded(key, _EINLADUNG_RATE_LIMIT):
+            raise HttpError(429, 'Zu viele Anfragen. Bitte später erneut versuchen.')
+        rate_limit_record(key, _EINLADUNG_RATE_WINDOW)
+        try:
+            einladung = VereinsEinladung.objects.select_related('verein').get(token=uuid.UUID(token))
+        except (VereinsEinladung.DoesNotExist, ValueError):
+            raise HttpError(404, 'Einladung nicht gefunden')
+        if einladung.ist_abgelaufen():
+            raise HttpError(410, 'Diese Einladung ist abgelaufen')
+        return einladung
+
+    @route.get('/einladung/{token}', response=EinladungInfoSchema, auth=None)
+    def get_einladung(self, request, token: str):
+        einladung = self._get_einladung(request, token)
+        return {'email': einladung.email, 'club_name': einladung.verein.name, 'role': einladung.rolle}
+
+    @route.post('/einladung/{token}/registrieren', response=UserSchema, auth=None)
+    def register_via_einladung(self, request, token: str, data: EinladungRegisterSchema):
+        einladung = self._get_einladung(request, token)
+        if User.objects.filter(username__iexact=data.username).exists():
+            raise HttpError(400, 'Username already taken')
+        if User.objects.filter(email__iexact=einladung.email).exists():
+            raise HttpError(400, 'Email already in use')
+        try:
+            validate_password(data.password)
+        except DjangoValidationError as e:
+            raise HttpError(400, ' '.join(e.messages))
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=data.username, email=einladung.email, password=data.password,
+            )
+            gruppe, _ = Group.objects.get_or_create(name=einladung.rolle)
+            user.groups.add(gruppe)
+            einladung.verein.mitarbeiter.add(user)
+            einladung.delete()
         return _user_schema(user)
 
     # ── MFA login flow ───────────────────────────────────────────────────────
