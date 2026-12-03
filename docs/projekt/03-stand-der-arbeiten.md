@@ -1,0 +1,127 @@
+# Stand der Arbeiten / Projektgedächtnis
+
+Dieses Dokument hält fest, was entschieden wurde, wo das Projekt steht und was als Nächstes kommt.
+Neueste Einträge oben.
+
+## Aktueller Stand
+
+- Technische Basis (Auth, MFA, RBAC, i18n, Docker) ist vorhanden und lauffähig.
+- Fachlicher Grundumfang festgelegt: Vereine, Sportleiter, Ausschreibung per PDF, Anmeldung mit Wettkampfklasse, Ergebnis mit 1–2 Summen.
+- Wettkampfklassen 2027 aus der WSV-Tabelle übernommen (`01a-wettkampfklassen-2027.md`).
+- Umfang der ersten Version festgelegt: Anmeldung, Teilnehmerliste-Export (Excel), zentrale Ergebniserfassung, Ergebnisliste-Export.
+- Login-Konzept: Teilnehmer ohne Account per E-Mail-Link. Sportleiter mit Account + E-Mail-Link.
+- Sportleiter-Login zweistufig (Passwort + Link). Sportleiter = Ergebniserfasser. Excel = reine Daten (.xlsx).
+  PDF-Vorbelegung per Schlüsselbegriffen ohne KI ist Teil der ersten Version.
+- Mehrfachmeldungen geklärt: Melder (E-Mail) / Person (Landesverband + Mitgliedsnummer) / Start (Person + Klasse).
+- Höhermeldung nach DSB-SpO 0.7.1.1 eingearbeitet (`01b-hoehermeldung.md`).
+- Datenmodell Version 1 erstellt (`02a-datenmodell.md`).
+- Offen: Löschfristen (DSGVO), Bearbeitungsrechte des Melders an Schützendaten, Klassenzusammenlegung (bXXX), Wertung kombinierter Wettbewerbe (später).
+- Noch kein fachlicher Code.
+
+## Entscheidungslog
+
+| Datum | Entscheidung | Begründung |
+|---|---|---|
+| 2026-11-29 | Datenmodell V1: Apps clubs/masterdata/tournaments/registrations/results; Melder (`Registrant`) ohne Django-User; Personenschlüssel (Landesverband, Mitgliedsnr.); Snapshot der Schützendaten je Anmeldung; Platz wird berechnet | Siehe `02a-datenmodell.md` |
+| 2026-11-29 | Verein des Teilnehmers als Freitext, nicht als `Club` | Teilnehmer kommen auch aus Vereinen außerhalb des Systems |
+| 2026-11-29 | Höhermeldung entfällt automatisch, wenn das Ziel nicht mehr stärker als die eigene Altersklasse ist | Vorgabe Auftraggeber |
+| 2026-11-29 | Ein Turnier = genau ein Wettkampf; mehrere Wettkämpfe = mehrere Turniere | Bestätigt durch Auftraggeber |
+| 2026-11-29 | Begriffe: **Wettkampf** = Halle/WA im Freien/Feldbogen/3D (am Turnier); **Disziplin** = Recurve/Compound/… (am Start) | Sprachgebrauch Auftraggeber |
+| 2026-11-29 | Ergebnis = Wert 1 (Standard Ringe) + optionaler Wert 2 mit eigenem Typ (Punkte/Zeit), konfigurierbar je Turnier | Ermöglicht später kombinierte Wettbewerbe (Bogen + Laufen) |
+| 2026-11-29 | Selbstanmeldung ist der Hauptweg; Sammelmeldung durch eine Person über „Meine Schützen“ möglich | Vorgabe Auftraggeber |
+| 2026-11-29 | Höhermeldung bleibt im selben Geschlecht | Vorgabe Auftraggeber |
+| 2026-11-29 | Mitgliedsnummer steht auf dem Schützenausweis, hat keine innere Struktur; Prüfung nur auf Format | Angabe Auftraggeber |
+| 2026-11-29 | Schützen anderer Landesverbände zugelassen; Pflicht: Landesverband + Mitgliedsnummer; Personenschlüssel = (Landesverband, Mitgliedsnr.) | Ohne Mitgliedsnummer kein Versicherungsschutz |
+| 2026-11-29 | WSV-Mitgliedsnummer: nur Ziffern, 12–16 Stellen (Grenzen konfigurierbar), Speicherung als Text | Angabe Auftraggeber; genaue Länge noch unbekannt |
+| 2026-11-29 | In einem Turnier können beliebig viele Klassen antreten; keine „angebotenen Klassen“, Ausweichregel entfällt | Vorgabe Auftraggeber |
+| 2026-11-29 | Leistungsstärkste Klasse = Herren bzw. Damen der jeweiligen Disziplin; Regeltext SpO 0.7.1.1 wird auf Bogen übertragen | Vorgabe Auftraggeber; SpO-Grafik gilt nur für Schusswaffen |
+| 2026-11-29 | Höhermeldung wird am Schützen gespeichert (nicht je Anmeldung); die Klasse ermittelt das System | SpO 0.7.1.1: verbindlich für alle Bogenwettbewerbe; WSV: gilt bis auf Widerruf |
+| 2026-11-29 | Ergebnislisten sind öffentlich ohne Login sichtbar | Vorgabe Auftraggeber |
+| 2026-11-29 | Schützen werden über die WSV-Mitgliedsnummer identifiziert (Pflichtfeld, eindeutig) | Zuverlässiger Personenschlüssel für die Dublettenprüfung |
+| 2026-11-29 | Nur Geburtsjahr, kein Geburtsdatum speichern | Datensparsamkeit; reicht für die Klasse |
+| 2026-11-29 | Mehrfachmeldungen: Melder/Person/Start getrennt; Dublette = gleiche Person + gleiche Klasse im selben Turnier | Kinder-Anmeldung und Mehrfachstart erlaubt, Doppelmeldung verhindert |
+| 2026-11-29 | Version 1 belegt Termin, Ort und Anmeldeschluss textbasiert über Schlüsselbegriffe vor, ohne KI | Vorgabe Auftraggeber; keine externen Dienste/Kosten |
+| 2026-11-29 | Excel-Export als `.xlsx`, nur Daten, keine Vorlage | Vorgabe Auftraggeber |
+| 2026-11-29 | Am Anfang ist der Sportleiter auch Ergebniserfasser | Vorgabe Auftraggeber; eigene Rolle später möglich |
+| 2026-11-29 | Sportleiter-Login zweistufig: Passwort + Link per E-Mail (ersetzt den PIN) | Vorgabe Auftraggeber |
+| 2026-11-29 | MVP = Anmeldung je Teilnehmer, Excel-Export Teilnehmerliste mit Klassen, zentrale Ergebniserfassung, Excel-Export Ergebnisliste | Vorgabe Auftraggeber |
+| 2026-11-29 | Sportleiter haben einen Account und erhalten einen Anmeldelink per E-Mail | Vorgabe Auftraggeber |
+| 2026-11-29 | Teilnehmer haben keinen Account und melden sich per E-Mail-Link an (Magic Link) | Niedrige Hürde für Schützen |
+| 2026-11-29 | Ergebnisse erfasst zunächst ein zentraler Anwender; dezentrale Erfassung ggf. später | Einfacher Start, entspricht dem heutigen Ablauf |
+| 2026-11-29 | Teilnehmer melden sich selbst an | Vorgabe Auftraggeber |
+| 2026-11-29 | Für die Höhermeldung gelten die DSB-Regeln | Vorgabe Auftraggeber |
+| 2026-11-29 | Grundlage der Klassen: WSV-Jahrgangsstufen 2027 (`docs/WSV-Jahrgangsstufen_2027_v1.pdf`) | Vorgabe Auftraggeber |
+| 2026-11-29 | Je Teilnehmer genau eine Wettkampfklasse pro Anmeldung | Vorgabe Auftraggeber |
+| 2026-11-29 | Ergebnis = eine, höchstens zwei Summen. Keine Modellierung von Turnierart/Passen | Bewusst schlanker Umfang |
+| 2026-11-29 | Turnier wird über eine hochgeladene Ausschreibungs-PDF angelegt, Eckdaten werden automatisch ausgelesen | Vorgabe Auftraggeber |
+| 2026-11-29 | Rolle „Sportleiter“ je Verein, mehrere Personen möglich | Vorgabe Auftraggeber |
+| 2026-11-29 | Das System steht mehreren Vereinen zur Verfügung (eine Installation) | Vorgabe Auftraggeber |
+| 2026-11-29 | Projekt baut auf der vorhandenen Basis auf (Django/Ninja + SvelteKit) | Auth, MFA, Rechte und Deployment sind schon gelöst |
+| 2026-11-29 | Projektdokumentation liegt in `docs/projekt/`, aufgeteilt in fachlich / technisch / Stand / Sonstiges | Wunsch Auftraggeber |
+
+## Nächste Schritte
+
+1. Datenmodell mit dem Auftraggeber abstimmen (`02a-datenmodell.md`, Abschnitt 7)
+2. Erste Version in Arbeitspakete schneiden
+3. Apps anlegen, Stammdaten 2027 per Data-Migration laden
+4. Umsetzung nach Arbeitspaketen
+
+## Verlauf
+
+### 2026-12-03 – Dokumente bereinigt
+- Widersprüche zwischen 01, 02 und 02a beseitigt (Melder-Token `scope=registrant`, Link 30 min, KI-Frage in 02 geschlossen).
+- Fragen in 01, die 02a schon beantwortet, als Vorschlag (💡) mit Verweis markiert: Stornieren, Vereine, Ergebnisstatus, Rangliste.
+- 01b: Jugend-Frage zu R10 hinfällig, R11 in die Regeltabelle verschoben.
+- Klassenzusammenlegung (bXXX) als offener Punkt in 02a aufgenommen. Hinweis „gleicher Name + Jahrgang, andere Mitgliedsnr.“ in 02a, 4.3 ergänzt.
+- AGENTS.md/CLAUDE.md: Auth-Regel um öffentliche und Melder-Endpunkte ergänzt, Dokumentliste und Admin-URL korrigiert.
+
+### 2026-11-29 – Datenmodell
+- Wegfall der Höhermeldung bestätigt.
+- Datenmodell V1 erstellt: 5 neue Apps, 12 Modelle, Statusmodell Turnier, Regeln für Klasse/Höhermeldung/Anmeldung/Rangliste, Rechte.
+
+### 2026-11-29 – Begriffe Wettkampf / Disziplin
+- Begriffe vereinheitlicht: „Bogenart“ heißt jetzt durchgängig „Disziplin“, Halle/3D usw. heißen „Wettkampf“.
+
+### 2026-11-29 – Geschlecht, Sammelmeldung, zweiter Wert
+- Höhermeldung im selben Geschlecht bestätigt.
+- Selbstanmeldung + Sammelmeldung (deckt auch Meisterschaften ab).
+- Zweiter Ergebniswert ist für kombinierte Wettbewerbe gedacht (z. B. Ringe + Laufzeit), daher typisiert (Punkte/Zeit).
+
+### 2026-11-29 – Andere Landesverbände
+- Schützen anderer Landesverbände dürfen teilnehmen. Mitgliedsnummer des eigenen Landesverbands ist Pflicht (Versicherung).
+- Personenschlüssel erweitert auf Landesverband + Mitgliedsnummer. Formatprüfung je Verband.
+
+### 2026-11-29 – Höhermeldung nach DSB
+- Quellen: DSB-SpO (Stand 01.01.2026) 0.7.1/0.7.1.1, DSB-Formular, WSV-Antrag.
+- Altersregel bestätigt. Regeln R1–R11 und Algorithmus in `01b-hoehermeldung.md`.
+- Die Ausweichregel (Klasse nicht ausgeschrieben) hätte „angebotene Klassen“ je Turnier gebraucht. Das entfällt: In jedem Turnier können beliebig viele Klassen antreten.
+- Korrektur durch den Auftraggeber: Die SpO-Grafik S. 22 gilt nur für Schusswaffen. Teil 6 hat keine eigene Wechselregel.
+  Abstraktion für Bogen: leistungsstärkste Klasse = Herren/Damen der jeweiligen Disziplin.
+
+### 2026-11-29 – Beispiel-Ausschreibungen ausgewertet
+- 3 PDFs in `docs/Beispiele/` (WSV-LM Halle, KM Breisgau/SBSV, KM Öhringen/WSV). Alle haben eine Textebene.
+- Erkenntnis: Nur eines nutzt „Schlüsselwort: Wert“. Termin und Ort stehen oft ohne Schlüsselwort unter dem Titel.
+  „Meldeschluss“ ist überall vorhanden. Der Ort lässt sich am besten über die PLZ finden.
+- Regeln verfeinert, Startgeld aus der Vorbelegung gestrichen, erwartete Testwerte notiert (`02-technische-anforderungen.md`, Abschnitt 3.1).
+- Neue Fragen: Meisterschaften werden über Vereine/Kreisreferenten gemeldet, nicht von Schützen selbst. Ein Beispiel stammt aus dem SBSV (Baden).
+
+### 2026-11-29 – Sportleiter-Login, Excel, PDF-Vorbelegung, Mehrfachmeldungen
+- Sportleiter: Passwort + Link. Sportleiter = Erfasser. Excel nur Daten.
+- PDF-Vorbelegung regelbasiert in Version 1 (Konzept in `02-technische-anforderungen.md`, Abschnitt 3).
+- Mehrfachmeldungen diskutiert: Vorschlag, Melder (E-Mail), Person und Start zu trennen; Dubletten-Regel = gleiche Person + gleiche Klasse.
+- Bestätigt. Personenschlüssel = WSV-Mitgliedsnummer, dazu nur das Geburtsjahr (kein Geburtsdatum).
+
+### 2026-11-29 – Login, Ergebniserfassung, MVP
+- Zentrale Ergebniserfassung, Login per E-Mail-Link (Teilnehmer ohne Account, Sportleiter mit Account).
+- MVP festgelegt (4 Punkte, siehe `01-fachliche-anforderungen.md`, Abschnitt 3a).
+- Ist-Zustand: Papier, übergangsweise Excel.
+- Technisches Konzept für Magic Link und Excel-Export ergänzt (`02-technische-anforderungen.md`, Abschnitte 2a/2b).
+
+### 2026-11-29 – Grundumfang
+- Vorgaben des Auftraggebers: mehrere Vereine, Sportleiter je Verein, PDF-Ausschreibung mit automatischer Auswertung,
+  Turnierart offen lassen, Anmeldung + Ergebnis (1–2 Summen), Wettkampfklasse je Teilnehmer, Höhermeldung nach DSB.
+- WSV-Klassentabelle 2027 ausgewertet und übertragen.
+- Datenmodell-Entwurf erstellt.
+
+### 2026-11-29 – Kick-off
+- Dokumentationsstruktur angelegt, erste Annahmen und offene Fragen gesammelt.

@@ -1,0 +1,187 @@
+# Fachliche Anforderungen
+
+> Stand: 2026-12-03
+
+## 1. Ziel des Systems ✅
+
+Plattform für **mehrere Vereine** zur Ausschreibung von Bogenturnieren, zur **Anmeldung** von Teilnehmern
+mit **Wettkampfklasse** und zur **Erfassung der Ergebnisse** (ein Wert, optional ein zweiter Wert je Teilnehmer).
+
+Bewusst **nicht** im Umfang ✅:
+- Keine Einschränkung oder Modellierung der Turnierart (Runden, Passen, Distanzen, Auflagen)
+- Keine pfeilgenaue Ergebniserfassung
+
+## 2. Rollen
+
+| Rolle | Aufgaben | Status |
+|---|---|---|
+| Administrator | Systemverwaltung, Vereine, Benutzer, Rollen, Stammdaten (Wettkampfklassen) | ✅ (Basis vorhanden) |
+| Sportleiter (je Verein, 1..n Personen) | Turniere seines Vereins anlegen (Ausschreibungs-PDF hochladen), Anmeldungen verwalten, Exporte. **Hat einen Account.** | ✅ |
+| Ergebniserfasser | **Ein zentraler Anwender** pro Turnier erfasst alle Ergebnisse. Später ggf. erweiterbar (z. B. Erfassung je Scheibe) | ✅ |
+| Teilnehmer / Schütze | Meldet sich selbst an. **Kein Account**, Zugang per E-Mail-Link | ✅ |
+| Öffentlichkeit | **Ergebnislisten ohne Login einsehbar** (Turnierliste 💡 ebenso) | ✅ |
+
+- ✅ Am Anfang sind Sportleiter und Ergebniserfasser **dieselbe Person**: Jeder Sportleiter des Ausrichters darf Ergebnisse erfassen.
+  Eine eigene Rolle „Ergebniserfasser“ je Turnier kann später dazukommen.
+
+### 2.1 Zugang / Login ✅
+- **Teilnehmer:** kein Registrieren, kein Passwort. Der Teilnehmer gibt seine E-Mail-Adresse ein und erhält einen **Anmeldelink per E-Mail**
+  (Magic Link). Über den Link kann er sich zu Turnieren anmelden und seine Anmeldungen sehen.
+- **Sportleiter:** hat einen **Account** (vom Administrator angelegt oder eingeladen). Login in **zwei Schritten**:
+  1. Benutzername/E-Mail + **Passwort**
+  2. **Anmeldelink per E-Mail** als zweiter Faktor (ersetzt beim Sportleiter den 6-stelligen PIN)
+- ✅ Eine E-Mail-Adresse darf mehrere Teilnehmer anmelden (siehe 3.3.1).
+- 💡 Der Melder kann seine Anmeldungen bis zum Meldeschluss stornieren, danach nur der Sportleiter des Ausrichters
+  (Vorschlag, siehe [02a-datenmodell.md](02a-datenmodell.md), 4.3).
+
+- ✅ Die Rolle *Sportleiter* ist **vereinsgebunden**: Ein Benutzer ist Sportleiter für einen oder mehrere bestimmte Vereine, nicht global.
+- ❓ Kann ein Sportleiter Mitglieder seines Vereins zu Turnieren **anderer** Vereine anmelden?
+
+## 3. Fachliche Bereiche
+
+### 3.1 Vereine
+- ✅ Mehrere Vereine im System
+- 💡 Vereine legt der **Administrator** an, ebenso die Zuordnung der Sportleiter (Vorschlag, siehe 02a, Abschnitt 5).
+- 💡 Vereinsdaten: Name, Vereinsnummer (optional), Landesverband, Ort (Vorschlag, siehe 02a, 3.1).
+
+### 3.2 Turnier / Ausschreibung
+- ✅ Der Sportleiter legt ein Turnier an, indem er die **Ausschreibung als PDF** hochlädt.
+- ✅ Der PDF-Text wird **textbasiert über Schlüsselbegriffe** ausgewertet (ohne KI). Automatisch vorbelegt werden in Version 1:
+  - **Termin** (Turnierdatum, ggf. mehrere Tage)
+  - **Anmeldeschluss / Deadline** (Meldeschluss)
+  - **Ort** / Austragungsstätte
+  - 💡 wenn einfach möglich: Turniername, Wettkampf (steht meist im Titel, z. B. „WA Halle“)
+  - Startgeld **nicht**: Es ist in den Beispielen oft je Klasse verschieden.
+  - später ggf.: angebotene Klassen (die Beispiele enthalten Tabellen mit Klassennummern), Teilnehmerlimit, Kontakt, Zeitplan
+  - Auswertung der Beispiele: siehe 02, Abschnitt 3.1
+- 💡 Die erkannten Werte werden dem Sportleiter als **vorausgefülltes Formular** angezeigt. Er prüft, korrigiert und speichert sie. Ohne diese Bestätigung wird nichts veröffentlicht.
+- ✅ Das Original-PDF bleibt am Turnier gespeichert und kann heruntergeladen werden.
+- ❓ Welche Felder sind Pflicht? Was passiert, wenn die Erkennung scheitert (gescanntes Bild-PDF)? Vorschlag: manuelle Eingabe.
+
+### 3.3 Anmeldung
+- ✅ Teilnehmer werden zu einem Turnier angemeldet, jeweils mit **genau einer Wettkampfklasse**.
+- 💡 Anmeldung nur bis zur Anmeldefrist möglich, danach nur noch durch den Sportleiter des Ausrichters (so in 02a, 4.3 vorgesehen).
+- ✅ Der Teilnehmer meldet sich **selbst** an (nach Login per E-Mail-Link). Das ist der Hauptzweck des Systems.
+- ✅ **Sammelmeldung** ist ebenfalls möglich: Eine Person (z. B. Vereinssportleiter, Trainer, Eltern) meldet unter ihrer E-Mail
+  mehrere Schützen an. Das entspricht Fall A in 3.3.1 („Meine Schützen“) und braucht keine eigene Funktion.
+  Damit sind auch Meisterschaften abgedeckt, bei denen der Verein meldet.
+- 💡 Der Sportleiter des Ausrichters kann zusätzlich manuell Teilnehmer erfassen (Nachmeldung, Meldungen auf Papier).
+- ✅ Teilnehmerdaten: **Landesverband + Mitgliedsnummer** (Pflicht), Nachname, Vorname, **Geburtsjahr** (kein Geburtsdatum), Geschlecht, Verein
+#### 3.3.1 Mehrfachmeldungen ✅ Konzept bestätigt
+
+Es gibt drei Fälle, die das System auseinanderhalten muss:
+
+| Fall | Beispiel | Erlaubt? |
+|---|---|---|
+| A: Eine E-Mail meldet **mehrere Personen** | Eltern melden zwei Kinder | ✅ ja |
+| B: **Eine Person** startet mehrfach, aber **verschieden** | Gleicher Schütze mit Recurve und mit Blankbogen (zwei Disziplinen) | ✅ ja, wenn das Turnier es zulässt |
+| C: **Eine Person** ist **doppelt mit derselben Klasse** gemeldet | Versehentlich zweimal abgeschickt, oder Schütze und Vater melden ihn beide an | ❌ Dublette |
+
+Lösungsidee: **Melder** und **Starter** trennen und „Person“ von „Start“ unterscheiden.
+- **Melder** = die E-Mail-Adresse, mit der jemand eingeloggt ist. Sie ist nur Kontakt, nicht die Identität des Schützen.
+- ✅ **Schütze (Person)** wird eindeutig über **Landesverband + Mitgliedsnummer** erkannt. Beides ist bei der Anmeldung Pflicht.
+- ✅ **Schützen aus anderen Landesverbänden** dürfen sich anmelden. Auch sie brauchen die **Mitgliedsnummer ihres Landesverbands**.
+  Ohne Mitgliedsnummer ist keine Anmeldung möglich, weil der Schütze sonst **nicht versichert** ist.
+- ✅ Zusätzlich wird nur das **Geburtsjahr** erfasst, nicht das Geburtsdatum (Datensparsamkeit). Es reicht für die Wettkampfklasse.
+- 💡 Die Landesverbände sind eine Stammdatenliste (Admin-pflegbar), vorbelegt mit WSV. Weitere kommen bei Bedarf dazu (z. B. SBSV, BSSB …).
+  Standard im Formular ist WSV.
+- 💡 Hinweistext im Formular: „Die Mitgliedsnummer ist Voraussetzung für den Versicherungsschutz.“
+- ✅ Format der **WSV**-Mitgliedsnummer: **nur Ziffern, ca. 12–16 Stellen**. Sie ist nicht identisch mit der 8-stelligen
+  Schützenausweisnummer aus dem WSV-Antrag.
+  - Eingabeprüfung: nur Ziffern, Länge 12–16. Die Grenzen sind konfigurierbar, bis die genaue Länge bekannt ist.
+  - Leerzeichen, Punkte und Bindestriche werden beim Eingeben entfernt, z. B. bei kopierten Nummern.
+  - Gespeichert wird sie als Text, nicht als Zahl, damit führende Nullen erhalten bleiben.
+  - ✅ Die Nummer steht auf dem **Schützenausweis**. Hilfetext im Formular: „Die Mitgliedsnummer finden Sie auf Ihrem Schützenausweis.“
+  - Die Formatprüfung ist **je Landesverband** hinterlegt. Für unbekannte Formate anderer Verbände gilt nur: nicht leer, 4–20 Zeichen,
+    Ziffern und Buchstaben.
+  - ✅ Die Nummer hat **keine innere Struktur** und keine Prüfziffer. Geprüft wird nur das Format (Ziffern, Länge).
+    Tippfehler lassen sich deshalb nur über die Dublettenhinweise erkennen (Nummer passt nicht zu Name/Jahrgang).
+- **Start** = Person + Disziplin + Wettkampfklasse in einem Turnier.
+- Regeln:
+  - Fall A ist der Normalfall. Unter einer E-Mail hängt eine Liste „Meine Schützen“, die auch für spätere Turniere wiederverwendbar ist.
+    Eltern legen ihre Kinder einmal an und wählen sie danach nur noch aus.
+  - Fall B: Gleiche Person, aber andere Klasse bzw. Disziplin → erlaubt, wenn am Turnier „Mehrfachstart erlaubt“ gesetzt ist.
+  - Fall C: Gleiche Person + gleiche Klasse im selben Turnier → wird **abgelehnt**, auch wenn die Meldung von einer anderen E-Mail kommt.
+  - Gleiche Mitgliedsnummer (im selben Landesverband), aber abweichender Name oder Jahrgang → Hinweis (Tippfehler bei Nummer oder Name?).
+  - Gleicher Name + Jahrgang, aber andere Mitgliedsnummer → Hinweis an den Sportleiter in der Teilnehmerliste,
+    keine automatische Ablehnung.
+- ✅ Begriffe: **Wettkampf** = 3D, Feldbogen, Halle, WA im Freien. **Disziplin** = Recurve, Compound, Blankbogen, Langbogen, Traditionell.
+- ✅ Der **Wettkampf** gehört zum **Turnier** (ein Turnier = genau ein Wettkampf). Die **Disziplin** gehört zum **Start**.
+  Finden Halle und 3D am selben Wochenende statt, sind das im System zwei Turniere.
+
+### 3.4 Wettkampfklassen ✅
+- Grundlage: **WSV-Jahrgangsstufen Bogen, Sportjahr 2027** (siehe [01a-wettkampfklassen-2027.md](01a-wettkampfklassen-2027.md))
+- Eine Klasse ergibt sich aus **Disziplin × Altersklasse (× Geschlecht)**. Die Altersklasse folgt aus dem **Geburtsjahrgang** und dem **Sportjahr** des Turniers.
+- **Sportjahr:** Das Sportjahr 2027 gilt ab 1.10.2026. Ein Turnier am 15.11.2026 fällt also ins Sportjahr 2027.
+- ✅ Das System **ermittelt die Klasse** aus Jahrgang, Geschlecht, Disziplin und der Höhermeldung des Schützen (siehe 4.1 und [01b-hoehermeldung.md](01b-hoehermeldung.md)).
+- ✅ Für die **Höhermeldung** gelten die Regeln des DSB (SpO 0.7.1.1).
+- ✅ In einem Turnier können **beliebig viele Klassen** antreten. Es gibt keine Auswahl angebotener Klassen, die Ausweichregel entfällt damit.
+- 💡 Die Klassentabellen werden je Sportjahr als Stammdaten gepflegt. Jedes Turnier verweist auf ein Sportjahr.
+
+### 3.5 Ergebniserfassung ✅
+- Je Anmeldung **ein Ergebnis**, bestehend aus **einem Wert**, optional einem **zweiten Wert**.
+- ✅ Der Normalfall ist **ein Wert** (Ringzahl).
+- ✅ Der zweite Wert ist für spätere **kombinierte Wettbewerbe** gedacht, z. B. **Bogenschießen + Laufen** (Ringzahl + Zeit).
+  Er ist also nicht der zweite Durchgang. Er kann eine **andere Art** von Wert sein.
+- 💡 Deshalb ist am Turnier je Wert konfigurierbar:
+  - Bezeichnung (z. B. „Ringe“, „Laufzeit“)
+  - Typ: **Punkte** (Ganzzahl, höher = besser) oder **Zeit** (mm:ss bzw. hh:mm:ss, niedriger = besser)
+  - Standard: nur Wert 1 = „Ringe“, Typ Punkte
+- ❓ Wie wird bei kombinierten Wettbewerben gewertet (z. B. Zeitzuschlag je Fehlschuss, Punkte-Umrechnung)?
+  Vorschlag für Version 1: Rangliste nach Wert 1, Wert 2 als Stichkriterium bzw. nur zur Anzeige.
+  Eine echte Kombinationsformel kommt später, wenn ein konkreter Wettbewerb ansteht.
+- **Ein zentraler Anwender** erfasst alle Ergebnisse eines Turniers, z. B. am Auswertungstisch nach Abgabe der Schießzettel.
+- 💡 Die Erfassungsmaske ist eine schnelle Tabellen-Eingabe (Teilnehmer je Zeile, Tab-Navigation), sortierbar nach Klasse/Name.
+- 💡 Status je Ergebnis: OK / nicht angetreten / disqualifiziert. Nicht angetretene und disqualifizierte Schützen stehen ohne Platz
+  am Ende ihrer Klasse (Vorschlag, siehe 02a, 3.5 und 4.4).
+
+### 3.6 Auswertung
+- 💡 Rangliste je Wettkampfklasse, sortiert nach Wert 1 (Richtung je nach Typ), bei Gleichstand nach Wert 2, sonst gleicher Platz
+  (z. B. 1, 2, 2, 4). Ausgearbeitet in 02a, 4.4.
+- ✅ Ergebnislisten sind **öffentlich ohne Login** sichtbar.
+- 💡 Öffentlich angezeigt werden nur: Platz, Name, Verein, Wettkampfklasse, Wert(e).
+  **Nicht** öffentlich: Mitgliedsnummer, Geburtsjahr, E-Mail des Melders.
+- 💡 Veröffentlichung erst, wenn der Sportleiter die Ergebnisse freigibt (Status „veröffentlicht“), nicht schon während der Erfassung.
+- 💡 Bei der Anmeldung bestätigt der Melder per Checkbox, dass die Veröffentlichung von Start- und Ergebnislisten
+  akzeptiert ist. Die Beispiel-Ausschreibungen enthalten genau diese Einwilligungsklausel.
+
+### 3.7 Exporte ✅
+- **Teilnehmerliste** als Excel-Datei, inkl. Wettkampfklasse (Nr. + Bezeichnung)
+- **Ergebnisliste** als Excel-Datei: wie die Teilnehmerliste, zusätzlich die Ergebnisse (Wert 1, ggf. Wert 2, Platz), Spaltenköpfe = konfigurierte Bezeichnungen
+- ✅ Format `.xlsx`, **reine Daten** ohne Vorlage und ohne Formatierung. Es geht nur um die Daten.
+- 💡 Eine Gesamtliste auf einem Tabellenblatt, eine Zeile je Start, sortiert nach Klassennummer und Name.
+  Spalten (Vorschlag): Klasse-Nr., Klasse, Disziplin, Landesverband, Mitgliedsnr., Nachname, Vorname, Jahrgang, Geschlecht, Verein, Höhermeldung (ja/nein), E-Mail Melder,
+  bei der Ergebnisliste zusätzlich: Wert 1, Wert 2, Platz
+
+## 3a. Erste Version (MVP) ✅
+
+1. Anmeldung je Teilnehmer (inkl. Wettkampfklasse, Login per E-Mail-Link)
+2. Export der Teilnehmerliste als Excel inkl. Wettkampfklassen
+3. Zentrale Erfassung der Ergebnisse
+4. Export der Ergebnisliste als Excel (Teilnehmerliste + Ergebnis)
+
+Voraussetzungen dafür (implizit im MVP): Vereine, Sportleiter-Accounts, Turnier anlegen, Klassen-Stammdaten 2027.
+
+✅ Zusätzlich in der ersten Version: **textbasierte Vorbelegung** der Turnierfelder aus der Ausschreibungs-PDF,
+**ohne KI**, über Schlüsselbegriffe (Ort, Anmeldeschluss/Deadline, Termin …), siehe 02, Abschnitt 3.
+Eine KI-gestützte Auswertung ist frühestens etwas für eine spätere Version.
+
+## 3b. Ist-Zustand
+
+- Heute läuft die Organisation **auf Papier**, übergangsweise mit **Excel**.
+- Folge: Die Exporte sollten sich an den bisherigen Excel-Listen orientieren, damit die Abläufe am Turniertag gleich bleiben.
+
+## 4. Fachliche Regeln
+
+### 4.1 Höhermeldung (DSB) ✅ eingearbeitet
+Details, Quellen und Algorithmus: **[01b-hoehermeldung.md](01b-hoehermeldung.md)**. Kurzfassung:
+- Schüler und Jugend: keine Höhermeldung.
+- Junioren → Herren/Damen. Master → Herren/Damen. Senioren → Master oder Herren/Damen.
+- Die leistungsstärkste Klasse ist Herren bzw. Damen der jeweiligen Disziplin.
+- Die SpO-Grafik auf S. 22 gilt nur für Schusswaffen. Für Bogen wird der Regeltext von 0.7.1.1 übertragen.
+- Die Höhermeldung gehört zum **Schützen**, nicht zur Anmeldung. Sie ist verbindlich für alle Bogenwettbewerbe und gilt beim WSV bis auf Widerruf.
+- Das System **ermittelt** die Klasse aus Jahrgang, Geschlecht, Disziplin und Höhermeldung. Eine freie Wahl gibt es nicht.
+- Die Ausweichregel der SpO (Klasse nicht ausgeschrieben) ist irrelevant, weil in jedem Turnier alle Klassen antreten können.
+
+### 4.2 Fristen
+- 💡 Nach Ablauf der Anmeldefrist sind keine Selbstanmeldungen mehr möglich.

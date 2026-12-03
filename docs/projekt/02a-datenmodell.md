@@ -1,0 +1,296 @@
+# Datenmodell (Version 1)
+
+> Stand: 2026-12-03. Ersetzt den Entwurf in `02-technische-anforderungen.md`, Abschnitt 4.
+> Feldnamen im Code englisch, Beschriftungen in der Oberfläche über i18n.
+
+## 1. Überblick
+
+```mermaid
+erDiagram
+    User ||--o{ ClubMembership : "ist Sportleiter in"
+    Club ||--o{ ClubMembership : ""
+    Club ||--o{ Tournament : "richtet aus"
+
+    SportYear ||--o{ AgeClass : ""
+    SportYear ||--o{ CompetitionClass : ""
+    Discipline ||--o{ CompetitionClass : ""
+    AgeClass ||--o{ CompetitionClass : ""
+    SportYear ||--o{ Tournament : ""
+
+    Federation ||--o{ Archer : ""
+    Registrant ||--o{ ArcherContact : "Meine Schützen"
+    Archer ||--o{ ArcherContact : ""
+
+    Tournament ||--o{ Registration : ""
+    Archer ||--o{ Registration : ""
+    Discipline ||--o{ Registration : ""
+    CompetitionClass ||--o{ Registration : ""
+    Registrant ||--o{ Registration : "gemeldet von"
+    Registration ||--o| Result : ""
+
+    Registrant ||--o{ MagicLinkToken : ""
+```
+
+## 2. Django-Apps
+
+| App | Modelle | Zweck |
+|---|---|---|
+| `accounts` (vorhanden) | `MFAChallenge` (erweitert), `MFAConfig` | Login Sportleiter/Admin: Passwort + Link |
+| `clubs` | `Club`, `ClubMembership` | Mandanten (ausrichtende Vereine), Sportleiter-Rolle |
+| `masterdata` | `Federation`, `Discipline`, `SportYear`, `AgeClass`, `CompetitionClass` | Stammdaten, je Sportjahr gepflegt |
+| `tournaments` | `Tournament` | Turnier, Ausschreibungs-PDF, Vorbelegung |
+| `registrations` | `Registrant`, `MagicLinkToken`, `Archer`, `ArcherContact`, `Registration` | Melder-Login, Schützen, Anmeldungen |
+| `results` | `Result` | Ergebniserfassung, Rangliste, Exporte |
+
+## 3. Modelle
+
+### 3.1 Mandanten und Rollen (`clubs`)
+
+**Club**: ein Verein, der das System nutzt, also Turniere ausrichtet.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| name | Char(200) | |
+| club_number | Char(20), optional | Vereinsnummer im Landesverband |
+| federation | FK Federation | |
+| city | Char(100) | |
+| is_active | Bool | |
+
+**ClubMembership**: Zuordnung eines Benutzers zu einem Verein mit einer Rolle.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| user | FK User | |
+| club | FK Club | |
+| role | Choice: `SPORTLEITER` | weitere Rollen (z. B. `ERFASSER`) später |
+| | | UNIQUE(user, club, role) |
+
+> Der **Verein eines Teilnehmers** ist **kein** `Club`: Schützen kommen auch aus Vereinen, die das System nicht nutzen,
+> und aus anderen Landesverbänden. Er wird als Text am Schützen gespeichert (siehe 3.4).
+
+### 3.2 Stammdaten (`masterdata`)
+
+**Federation**: Landesverband.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| code | Char(10), unique | `WSV`, `SBSV`, … |
+| name | Char(100) | |
+| member_no_pattern | Char(100) | Regex. WSV: `^\d{12,16}$`. Standard: `^[0-9A-Za-z]{4,20}$` |
+| is_default | Bool | WSV = vorausgewählt im Formular |
+
+**Discipline**: Disziplin = Bogenart.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| code | Char(2), unique | `RB`, `CB`, `BB`, `LB`, `TB` |
+| name | Char(50) | Recurve, Compound, … |
+| sort_order | SmallInt | |
+
+**SportYear**: Sportjahr.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| year | SmallInt, unique | 2027 |
+| starts_on / ends_on | Date | 2026-10-01 / 2027-09-30 |
+
+**AgeClass**: Altersklasse je Sportjahr.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| sport_year | FK SportYear | |
+| code | Choice | `SCHUELER_C`, `SCHUELER_B`, `SCHUELER_A`, `JUGEND`, `JUNIOREN`, `HERREN_DAMEN`, `MASTER`, `SENIOREN` |
+| min_age / max_age | SmallInt / SmallInt null | Alter = Sportjahr − Geburtsjahr. Senioren: max = null |
+| strength | SmallInt | Leistungsstärke für die Höhermeldung: Herren/Damen = 3, Master = 2, Senioren = 1, Junioren = 1, Jugend/Schüler = 0 |
+| promotable | Bool | true nur für Junioren, Master, Senioren |
+| | | UNIQUE(sport_year, code) |
+
+**CompetitionClass**: Wettkampfklasse = Disziplin × Altersklasse × Geschlecht.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| sport_year | FK SportYear | |
+| discipline | FK Discipline | |
+| age_class | FK AgeClass | |
+| gender | Choice: `M`, `W`, `MIXED` | `MIXED` = gemeinsame m/w-Wertung (z. B. CB Jugend 130) |
+| number | SmallInt | Klassennummer (10, 11, 130, 222 …) |
+| name | Char(100) | „Recurve Herren“ |
+| | | UNIQUE(sport_year, number), UNIQUE(sport_year, discipline, age_class, gender) |
+
+Die Stammdaten 2027 werden per Data-Migration aus `01a-wettkampfklassen-2027.md` geladen.
+Fehlt eine Kombination (z. B. Compound Schüler C), ist in dieser Disziplin **keine Anmeldung möglich**.
+
+### 3.3 Turnier (`tournaments`)
+
+**Tournament**
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| club | FK Club | Ausrichter, bestimmt die Rechte |
+| title | Char(200) | |
+| competition_type | Choice: `HALLE`, `WA_FREIEN`, `FELD`, `3D` | Wettkampf |
+| date_from / date_to | Date / Date | date_to = date_from bei eintägigen Turnieren |
+| registration_deadline | DateTime | Meldeschluss. Uhrzeit möglich (Öhringen: 18 Uhr), sonst 23:59 |
+| location | Text | Freitext inkl. Adresse |
+| sport_year | FK SportYear | **automatisch** aus `date_from` ermittelt |
+| announcement_pdf | File, optional | unter `MEDIA_ROOT/announcements/` |
+| extraction | JSON | Vorbelegung aus dem PDF: Werte + Fundstellen, nur zur Nachvollziehbarkeit |
+| allow_multiple_starts | Bool, Standard false | Fall B: dieselbe Person in mehreren Disziplinen |
+| value1_label | Char(30), Standard „Ringe“ | |
+| value1_type | Choice: `POINTS`, `TIME`, Standard `POINTS` | |
+| value2_enabled | Bool, Standard false | |
+| value2_label / value2_type | optional | |
+| status | Choice | siehe Statusmodell |
+| created_by, created_at, updated_at | | |
+
+Statusmodell:
+
+```
+ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
+   │              │
+   └──────────────┴──► ABGESAGT
+```
+- `ENTWURF`: nur für die Sportleiter des Vereins sichtbar
+- `VEROEFFENTLICHT`: in der Turnierliste sichtbar. Die **Anmeldung ist offen, solange `now < registration_deadline`** (berechnet, kein eigener Status).
+- `ERGEBNISSE_FREIGEGEBEN`: Die Ergebnisliste ist öffentlich.
+- `ABGESAGT`: sichtbar mit Hinweis, keine Anmeldung
+
+### 3.4 Melder, Schützen, Anmeldungen (`registrations`)
+
+**Registrant**: der „Melder“, identifiziert nur über die E-Mail. Kein Django-`User`, kein Passwort.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| email | Email, unique | kleingeschrieben gespeichert |
+| created_at, last_login_at | DateTime | |
+
+**MagicLinkToken**: Anmeldelink für Melder.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| registrant | FK Registrant | |
+| token_hash | Char(64), unique | SHA-256. Das Token selbst wird nie gespeichert |
+| expires_at | DateTime | 30 min |
+| used_at | DateTime null | einmalig verwendbar |
+| created_at, request_ip | | für Rate-Limit |
+
+> Sportleiter-Link: Hier wird das vorhandene `accounts.MFAChallenge` um `METHOD_LINK` erweitert. Der Link enthält ein zweites,
+> gehashtes Token und gilt nur zusammen mit dem `mfa_token` aus Schritt 1, also nur im selben Browser.
+
+**Archer**: der Schütze.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| federation | FK Federation | |
+| member_no | Char(20) | nur normalisiert gespeichert (ohne Leerzeichen/Punkte/Bindestriche) |
+| last_name, first_name | Char(100) | |
+| birth_year | SmallInt | **kein Geburtsdatum** |
+| gender | Choice: `M`, `W` | |
+| club_name | Char(200) | Verein des Schützen als Text |
+| promotion_target | Choice null: `HERREN_DAMEN`, `MASTER` | Höhermeldung, siehe 4.2 |
+| created_at, updated_at | | |
+| | | **UNIQUE(federation, member_no)** |
+
+**ArcherContact**: die Liste „Meine Schützen“ eines Melders.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| registrant | FK Registrant | |
+| archer | FK Archer | |
+| | | UNIQUE(registrant, archer) |
+
+**Registration**: ein **Start**.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| tournament | FK Tournament | |
+| archer | FK Archer | |
+| discipline | FK Discipline | |
+| competition_class | FK CompetitionClass | vom System ermittelt |
+| is_promoted | Bool | Start aufgrund einer Höhermeldung |
+| snapshot_* | last_name, first_name, birth_year, gender, club_name | **Stand zum Zeitpunkt der Anmeldung**. Listen und Exporte bleiben korrekt, auch wenn sich die Stammdaten später ändern |
+| registered_by | FK Registrant null | Melder |
+| entered_by | FK User null | wenn der Sportleiter manuell nachmeldet |
+| publication_consent_at | DateTime | Häkchen „Veröffentlichung Start-/Ergebnisliste“ |
+| status | Choice: `AKTIV`, `STORNIERT` | |
+| created_at, cancelled_at | | |
+| | | **UNIQUE(tournament, archer, discipline) WHERE status = AKTIV** |
+
+### 3.5 Ergebnisse (`results`)
+
+**Result**
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| registration | OneToOne Registration | |
+| value_1 | Int null | Punkte als Zahl, Zeit in **Sekunden** |
+| value_2 | Int null | nur wenn `value2_enabled` |
+| status | Choice: `OK`, `NICHT_ANGETRETEN`, `DISQUALIFIZIERT` | |
+| entered_by | FK User | |
+| updated_at | DateTime | |
+
+Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren berechnet (siehe 4.4).
+
+## 4. Regeln im Modell
+
+### 4.1 Klassenermittlung (`determine_class(archer, discipline, sport_year)`)
+1. `age = sport_year.year − archer.birth_year` → `AgeClass` mit `min_age ≤ age ≤ max_age`
+2. Höhermeldung anwenden (4.2) → Ziel-Altersklasse
+3. `CompetitionClass` suchen mit (sport_year, discipline, Altersklasse, gender ∈ {archer.gender, MIXED})
+4. Keine Klasse gefunden → Fehlermeldung „In dieser Disziplin gibt es für diese Altersklasse keine Wettkampfklasse“
+
+### 4.2 Höhermeldung
+- Zulässig nur, wenn die eigene Altersklasse `promotable` ist **und** das Ziel stärker ist. Junioren → nur `HERREN_DAMEN`.
+  Master → nur `HERREN_DAMEN`. Senioren → `MASTER` oder `HERREN_DAMEN`.
+- Gilt immer im **selben Geschlecht** und für alle Disziplinen und Wettkämpfe.
+- ✅ **Wegfall:** Ist das Ziel nicht mehr stärker als die eigene Altersklasse, wird die Höhermeldung bei der nächsten
+  Klassenermittlung **automatisch gelöscht**. Beispiel: Ein Junior wird 21 und ist damit ohnehin Herr.
+  Ein Master mit Höhermeldung Herren, der Senior wird, behält sie (laut WSV „bis auf Widerruf“).
+- Der Melder kann die Höhermeldung am Schützen setzen und entfernen. In der Teilnehmerliste ist sie markiert.
+
+### 4.3 Anmeldung
+- Möglich nur bei Status `VEROEFFENTLICHT` und vor dem Meldeschluss. Der Sportleiter des Ausrichters darf auch danach nachmelden.
+- Bekannte Mitgliedsnummer (anderer Melder hat den Schützen schon angelegt):
+  Der neue Melder muss Name und Jahrgang eingeben. **Gespeicherte Daten werden nie angezeigt** (Datenschutz).
+  - Stimmen die Angaben überein: Der Schütze wird in „Meine Schützen“ übernommen.
+  - Stimmen sie nicht überein: Die Anmeldung läuft trotzdem durch, mit den Daten des Melders als Snapshot. Der Sportleiter
+    bekommt einen Hinweis „Mitgliedsnummer passt nicht zu Name/Jahrgang“. Die Stammdaten werden nicht überschrieben.
+- Gleicher Name + Jahrgang, aber andere Mitgliedsnummer im selben Turnier: Die Anmeldung läuft durch, keine automatische Ablehnung.
+  Der Sportleiter sieht in der Teilnehmerliste den Hinweis „möglicherweise doppelt gemeldet“.
+- 💡 Beide Hinweise werden beim Anzeigen der Teilnehmerliste berechnet (Snapshot gegen Stammdaten bzw. Name + Jahrgang), nicht gespeichert.
+- Zweite aktive Anmeldung in einer anderen Disziplin nur bei `allow_multiple_starts`.
+- Stornieren durch den Melder ist bis zum Meldeschluss möglich, danach nur durch den Sportleiter.
+
+### 4.4 Rangliste
+- Je `CompetitionClass`, nur Status `OK` mit Wert 1
+- Sortierung Wert 1 (`POINTS` absteigend, `TIME` aufsteigend), dann Wert 2 (gleiche Logik), sonst gleicher Platz
+  (z. B. 1, 2, 2, 4)
+- `NICHT_ANGETRETEN` und `DISQUALIFIZIERT` stehen ohne Platz am Ende der Klasse
+
+## 5. Berechtigungen
+
+| Aktion | Wer |
+|---|---|
+| Stammdaten pflegen | Admin (`is_staff`) |
+| Club anlegen, Sportleiter zuordnen | Admin |
+| Turnier anlegen/bearbeiten | Sportleiter des Clubs (`ClubMembership`) |
+| Teilnehmerliste, Export, Nachmeldung | Sportleiter des ausrichtenden Clubs |
+| Ergebnisse erfassen und freigeben | Sportleiter des ausrichtenden Clubs |
+| Eigene Schützen und Anmeldungen | Melder (Token mit `scope=registrant`) |
+| Turnierliste, freigegebene Ergebnisse | öffentlich |
+
+Die Prüfung läuft im API-Code über eine Hilfsfunktion `is_sportleiter(user, club)`. Die Gruppe „Sportleiter“
+mit globalen Permissions bleibt zusätzlich, damit `PermGuard` im Frontend Menüs ein- und ausblenden kann.
+
+## 6. Technische Voraussetzungen
+- `MEDIA_ROOT`/`MEDIA_URL` in `settings.py` ergänzen, im Docker ein Volume für `/app/media`
+- PDF-Auslieferung nur über einen API-Endpoint mit Rechteprüfung bzw. öffentlich bei veröffentlichten Turnieren, nicht direkt über `/media/`
+- PostgreSQL für Produktion. Die bedingte Eindeutigkeit (`UniqueConstraint(condition=…)`) funktioniert in SQLite und PostgreSQL.
+
+## 7. Offene Punkte
+- ❓ Datenschutz: Löschfrist für Melder ohne Anmeldungen und für alte Snapshots (Vorschlag: Melder nach 24 Monaten Inaktivität löschen)
+- ❓ Soll der Melder die Stammdaten eines Schützen ändern dürfen (z. B. Vereinswechsel)? Vorschlag: ja, wenn der Schütze in seiner Liste ist.
+  Bestehende Anmeldungen bleiben dank Snapshot unverändert.
+- ❓ Klassenzusammenlegung (WSV-Tabelle „bXXX“, siehe [01a](01a-wettkampfklassen-2027.md)): Sollen zusammengelegte Klassen in der
+  Rangliste (4.4) gemeinsam gewertet werden? Betrifft nur die Wertung. Möglich wäre eine Zuordnungstabelle je Sportjahr und Wettkampf
+  oder eine Einstellung je Turnier.
