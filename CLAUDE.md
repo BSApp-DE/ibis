@@ -37,7 +37,7 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 ## Architecture
 
 ### Backend layout
-- `backend/backend/` — project config: `settings.py`, `urls.py` (routes `/api/` and `/admin/`)
+- `backend/backend/` — project config: `settings.py`, `urls.py` (routes `/api/`, `/django-admin/` and an SPA catch-all serving `index.html`)
 - `backend/api.py` — central `NinjaExtraAPI` instance; registers JWT controller and all app controllers here
 - `backend/accounts/` — auth module: `api.py` (AuthController with `/auth/register`, `/auth/me`, `/auth/profile`, `/auth/change-password`), `schemas.py` (Pydantic: RegisterSchema, UserSchema)
 - `backend/user_management/` — user/group management: `api.py` (UserController at `/users`, GroupController at `/groups`), `schemas.py`
@@ -188,6 +188,10 @@ $effect(() => {
   }
 });
 ```
+
+## Projektdokumentation (Bogenturnier)
+
+Die fachliche Planung liegt in `docs/projekt/` (Übersicht in `README.md`): `01-fachliche-anforderungen.md`, `01a-wettkampfklassen-2027.md` (Klassentabelle), `01b-hoehermeldung.md` (Höhermeldung/Klassenermittlung), `02-technische-anforderungen.md`, `02a-datenmodell.md` (Datenmodell V1), `03-stand-der-arbeiten.md` (Entscheidungslog, Stand, nächste Schritte), `04-sonstiges.md` (Projektrahmen, Glossar, Ideen). Quell-PDFs (DSB-SpO, WSV-Tabelle, Beispiel-Ausschreibungen) liegen in `docs/`. Zu Beginn einer Sitzung `03-stand-der-arbeiten.md` lesen. Ergebnisse von Besprechungen und Entscheidungen dort laufend nachtragen.
 
 ## Working with Claude Code
 
