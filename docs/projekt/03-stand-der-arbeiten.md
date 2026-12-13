@@ -20,12 +20,14 @@ Neueste Einträge oben.
 - PDF-Vorbelegung umgesetzt (`backend/tournaments/extraction.py`) und gegen 10 Beispiel-Ausschreibungen getestet. Alle Felder werden richtig erkannt.
   Noch nicht angebunden (es fehlen Modell `Tournament`, Upload-Endpoint und Formular).
 - Liga-Wettkämpfe und Vereinsmeisterschaften sind Turniere (Turnierart `kind`). Neues Attribut „Weitermeldung“ an der Anmeldung (02a).
+- Neu: Eingangsvoraussetzungen für die Anmeldung (Dokument und/oder Gebühr, Bestätigung durch den Sportleiter), siehe 01, 3.3.2. Datenmodell dafür fehlt noch (02a).
 - Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse? Geburtsdatum für die Kreismeldung (siehe 01, 3.3)?
 
 ## Entscheidungslog
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Eingangsvoraussetzungen je Turnier: Dokument-Upload (Prüfung durch Sportleiter, Ablehnung mit Info an den Teilnehmer) und/oder Gebühr (Zahlungseingang bestätigt der Sportleiter); danach Mail „Finale Bestätigung der Anmeldung“ | Vorgabe Auftraggeber; Details in 01, 3.3.2 |
 | 2026-12-13 | Ausschreibungs-PDF wird beim Anlegen/Bearbeiten des Turniers und bei der Anmeldung eines Schützen neben den Eingabefeldern angezeigt | Vorgabe Auftraggeber; Werte direkt am Original prüfen, Ausschreibung bei der Anmeldung im Blick |
 | 2026-12-13 | Liga-Wettkämpfe und Vereinsmeisterschaften werden als Turnier angelegt (`Tournament.kind`) | Alle Interessierten melden sich auf demselben Weg an. Die Liga-Meldung selbst macht der Sportleiter außerhalb des Systems |
 | 2026-12-13 | Ergebnisse der Vereinsmeisterschaft werden im System erfasst und sind die Freigabe zur Weitermeldung zur Kreismeisterschaft; Attribut „Weitermeldung“ je Anmeldung (`Registration.forwarding_requested`) | Vorgabe Auftraggeber |

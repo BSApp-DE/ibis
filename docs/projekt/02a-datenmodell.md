@@ -312,6 +312,9 @@ mit globalen Permissions bleibt zusätzlich, damit `PermGuard` im Frontend Menü
 - PostgreSQL für Produktion. Die bedingte Eindeutigkeit (`UniqueConstraint(condition=…)`) funktioniert in SQLite und PostgreSQL.
 
 ## 7. Offene Punkte
+- ❓ Eingangsvoraussetzungen (01, 3.3.2) noch nicht modelliert. Skizze: am `Tournament` `requires_document`, `document_hint`, `requires_fee`, `fee_amount`;
+  an der `Registration` Dokument (File + Prüfstatus `OFFEN/AKZEPTIERT/ABGELEHNT` + Begründung + geprüft von/am), `payment_confirmed_at/by`,
+  `confirmed_at` (Versand „Finale Bestätigung“). Status `VORLAEUFIG` zusätzlich zu `AKTIV`/`STORNIERT`.
 - ❓ Datenschutz: Löschfrist für Melder ohne Anmeldungen und für alte Snapshots (Vorschlag: Melder nach 24 Monaten Inaktivität löschen)
 - ❓ Soll der Melder die Stammdaten eines Schützen ändern dürfen (z. B. Vereinswechsel)? Vorschlag: ja, wenn der Schütze in seiner Liste ist.
   Bestehende Anmeldungen bleiben dank Snapshot unverändert.

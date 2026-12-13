@@ -127,6 +127,39 @@ Lösungsidee: **Melder** und **Starter** trennen und „Person“ von „Start�
 - ✅ Der **Wettkampf** gehört zum **Turnier** (ein Turnier = genau ein Wettkampf). Die **Disziplin** gehört zum **Start**.
   Finden Halle und 3D am selben Wochenende statt, sind das im System zwei Turniere.
 
+#### 3.3.2 Eingangsvoraussetzungen für die Anmeldung ✅ (2026-12-13)
+
+Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turnier fest, welche gelten: keine, eine oder beide.
+
+| Voraussetzung | Teilnehmer | Sportleiter |
+|---|---|---|
+| **Dokument** | lädt bei der Anmeldung ein Dokument hoch | prüft das Dokument: **akzeptieren** oder **ablehnen**. Bei Ablehnung geht eine **Info an den Teilnehmer** (mit Begründung) |
+| **Gebühr** | entrichtet die Gebühr (Zahlung außerhalb des Systems, z. B. Überweisung) | **bestätigt den Zahlungseingang** im System |
+
+- Ohne Eingangsvoraussetzung ist die Anmeldung wie bisher sofort gültig.
+- Mit Eingangsvoraussetzungen ist die Anmeldung zunächst **vorläufig**. Der Teilnehmer erhält eine Eingangsbestätigung mit dem Hinweis,
+  was noch fehlt (bei Gebühr mit Betrag und Zahlungsinformationen).
+- Sind **alle** geforderten Voraussetzungen erfüllt (Dokument akzeptiert **und/oder** Zahlung bestätigt, Reihenfolge egal), geht eine
+  E-Mail **„Finale Bestätigung der Anmeldung“** an den Teilnehmer. Erst dann ist die Anmeldung bestätigt.
+- „Teilnehmer“ meint hier die E-Mail-Adresse des Melders. Bei einer Sammelmeldung bekommt der Melder die Mails je Start.
+- In der Teilnehmerliste und im Export sieht der Sportleiter je Start den Stand: vorläufig / Dokument offen / Dokument abgelehnt /
+  Zahlung offen / bestätigt. 💡 Eine Filteransicht „zu prüfen“ zeigt offene Dokumente und offene Zahlungen.
+- Online-Zahlung ist **nicht** vorgesehen. Das System zahlt nichts ein und gleicht keine Konten ab.
+
+Offene Fragen:
+- ❓ Welche Dokumente sind gemeint (z. B. Startberechtigung, Qualifikationsnachweis, Einverständnis der Eltern, Attest)?
+  Freitext-Hinweis am Turnier, was hochzuladen ist? Erlaubte Formate (Vorschlag: PDF, JPG, PNG, max. 10 MB)?
+- ❓ Kann der Teilnehmer nach einer Ablehnung ein neues Dokument hochladen (Vorschlag: ja, bis zum Meldeschluss)?
+- ❓ Gebühr: ein Betrag je Turnier oder je Klasse? Die Ausschreibungen haben oft Startgeld je Klasse (z. B. 4 € Jugend, 25 € Herren)
+  bzw. je Mannschaft. Bei Sammelmeldung eine Gesamtsumme?
+- ❓ Zahlungsinformationen (Kontoinhaber, IBAN, Verwendungszweck) am Turnier oder am Verein hinterlegen?
+  Vorschlag Verwendungszweck: Turnier + Anmeldenummer, damit der Sportleiter die Zahlung zuordnen kann.
+- ❓ Was passiert, wenn bis zum Meldeschluss (oder einer eigenen Zahlungsfrist) nicht bezahlt bzw. kein gültiges Dokument vorliegt?
+  Automatisch stornieren oder nur markieren? Erscheinen vorläufige Anmeldungen in der Startliste?
+- ❓ Erstattung bei Storno nach Zahlung: Wird das im System vermerkt?
+- ❓ Datenschutz: Hochgeladene Dokumente können sensible Daten enthalten (ein Attest sind z. B. Gesundheitsdaten nach Art. 9 DSGVO).
+  Zugriff nur für den Sportleiter des Ausrichters; Löschfrist (Vorschlag: nach Freigabe der Ergebnisse bzw. spätestens nach X Monaten).
+
 ### 3.4 Wettkampfklassen ✅
 - Grundlage: **WSV-Jahrgangsstufen Bogen, Sportjahr 2027** (siehe [01a-wettkampfklassen-2027.md](01a-wettkampfklassen-2027.md))
 - Eine Klasse ergibt sich aus **Disziplin × Altersklasse (× Geschlecht)**. Die Altersklasse folgt aus dem **Geburtsjahrgang** und dem **Sportjahr** des Turniers.
