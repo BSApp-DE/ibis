@@ -1,4 +1,6 @@
 """HTML-Mails im Ibis-Layout (nach Bennu `backend/mail_utils.py`, ohne Logo-Anhang und Queue)."""
+import html
+
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
@@ -11,7 +13,7 @@ def send_branded_mail(subject: str, template_name: str, context: dict, recipient
     html_content = render_to_string(template_name, context)
     msg = EmailMultiAlternatives(
         subject=subject,
-        body=strip_tags(html_content),
+        body=html.unescape(strip_tags(html_content)),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=recipient_list,
     )

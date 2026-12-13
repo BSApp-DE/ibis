@@ -109,6 +109,9 @@ Neueste Einträge oben.
 ## Verlauf
 
 ### 2026-12-13 – Anmeldelink direkt zum Formular
+- Nachtrag: „Link ungültig“ in der Entwicklung kam von der Konsolen-Ausgabe der Mail (quoted-printable, `=3D` im kopierten Link).
+  Neues Dev-Backend `backend/mail_console.py` gibt Mails im Klartext aus. Zusätzlich: Token wird pro Seitenaufruf nur einmal eingelöst,
+  Text-Teil der Mails ohne HTML-Entities (`&amp;`).
 - Der Link in der Mail enthält das Ziel (`next`, nur `/turniere/{id}/anmelden` oder `/melder`) und wird beim Öffnen automatisch eingelöst.
   Vorher stand das Ziel nur im `sessionStorage` und ging verloren, weil der Mail-Link einen neuen Tab öffnet. Ungültiger Link → Hinweis und Formular für einen neuen Link.
 

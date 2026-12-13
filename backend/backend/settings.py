@@ -95,7 +95,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Email — console backend in dev, SMTP in prod
 if DEBUG:
-    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    EMAIL_BACKEND = 'backend.mail_console.ReadableConsoleBackend'
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_HOST = os.getenv('EMAIL_HOST', 'localhost')

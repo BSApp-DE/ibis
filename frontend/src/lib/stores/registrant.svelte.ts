@@ -30,7 +30,20 @@ class RegistrantStore {
 		return this.token !== null && this.expiresAt * 1000 > Date.now();
 	}
 
-	async verify(linkToken: string) {
+	/** Ein Link-Token wird pro Seitenaufruf nur einmal eingelöst. Weitere Aufrufe mit demselben Token
+	 * (z. B. doppelt ausgeführter Effekt) bekommen dasselbe Ergebnis statt „Link schon verwendet“. */
+	private pending = new Map<string, Promise<void>>();
+
+	verify(linkToken: string): Promise<void> {
+		let p = this.pending.get(linkToken);
+		if (!p) {
+			p = this.redeem(linkToken);
+			this.pending.set(linkToken, p);
+		}
+		return p;
+	}
+
+	private async redeem(linkToken: string) {
 		const res = await registrantApi.verify(linkToken);
 		this.token = res.access;
 		this.email = res.email;

@@ -50,6 +50,11 @@
 			await registrant.verify(token);
 			goto(next, { replaceState: true });
 		} catch (err) {
+			// Schon angemeldet (z. B. Link in einem zweiten Tab erneut geöffnet) → einfach weiter
+			if (registrant.isLoggedIn) {
+				goto(next, { replaceState: true });
+				return;
+			}
 			failed = true;
 			toastFromError(err);
 			// Token aus der Adresse entfernen, Ziel behalten → neuen Link anfordern

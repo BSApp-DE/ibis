@@ -107,7 +107,7 @@ MFA ist für alle Benutzer verpflichtend. Der Login-Ablauf ist zweistufig:
 - **E-Mail (Standard):** 6-stelliger Code, 5 min gültig, wird per E-Mail gesendet
 - **TOTP:** Authenticator-App (z.B. Google Authenticator). Einrichten über `/profile` (QR-Code-Scan)
 
-**DEV:** E-Mails werden in der Konsole ausgegeben (`EMAIL_BACKEND = console.EmailBackend` wenn `DEBUG=True`)
+**DEV:** E-Mails werden in der Konsole ausgegeben (`EMAIL_BACKEND = backend.mail_console.ReadableConsoleBackend` wenn `DEBUG=True`): Klartext statt roher MIME-Nachricht, Links am Ende einzeln aufgelistet. Djangos Standard-Konsolen-Backend gibt quoted-printable aus (`=` → `=3D`, Umbrüche mit `=`), daraus kopierte Links sind kaputt
 
 **Django Admin** (`/django-admin/`): Login ebenfalls zweistufig – Credentials → MFA-PIN-Formular im Admin-Stil → Session
 
