@@ -292,11 +292,10 @@ Die Startseite hat drei Bereiche, von oben nach unten:
 - Ein Beitrag hat: **Titel**, **Text** (einfache Formatierung: Absätze, fett, kursiv, Zwischenüberschriften, Listen),
   **Veröffentlichungsdatum** (Standard heute) und ein optionales **Bild**. Ohne eigenes Bild wird das Ibis-Logo als Platzhalter gezeigt.
 - Beiträge mit einem Datum in der **Zukunft** sind **geplant**. Sie erscheinen erst ab diesem Tag; bis dahin sieht sie nur die Verwaltung.
-- Anlegen, Ändern und Löschen: **nur der Administrator** (wie bei Bennu). Eine Verwaltungsseite listet alle Beiträge mit Status
+- ✅ Anlegen, Ändern und Löschen: **nur der Administrator** (wie bei Bennu). Sportleiter schreiben keine News. Eine Verwaltungsseite listet alle Beiträge mit Status
   „veröffentlicht“ bzw. „geplant“.
 - Der Ersteller wird intern gespeichert, aber **nie öffentlich** angezeigt.
 - Bilder: JPEG, PNG, WebP oder GIF, höchstens 2 MB. Das System prüft, dass es wirklich ein Bild ist.
-- ❓ Sollen auch Sportleiter News schreiben dürfen, z. B. zu den Turnieren ihres Vereins?
 
 ## 3a. Erste Version (MVP) ✅
 

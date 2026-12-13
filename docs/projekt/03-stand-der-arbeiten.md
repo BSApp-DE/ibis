@@ -51,6 +51,7 @@ Neueste Einträge oben.
 | 2026-12-13 | Titel-Fallback = Dateiname (außer Zufalls-ID) | Flyer und Rundschreiben haben keinen erkennbaren Titel |
 | 2026-12-13 | Meldeschluss ist immer ein ganzer Tag, keine Uhrzeit; Anmeldung bis einschließlich dieses Tages | Vorgabe Auftraggeber |
 | 2026-12-13 | Startseite: oben die nächsten Turniere für angemeldete Benutzer (nach Datum, direkt anspringbar), Kurzbeschreibung von Ibis, News-Feed nach Vorbild Bennu | Vorgabe Auftraggeber; Details in 01, 3.8 |
+| 2026-12-13 | News schreibt nur der Administrator, Sportleiter nicht | Vorgabe Auftraggeber |
 | 2026-12-03 | Vereinsmodell aus Bennu: `Region`-Hierarchie, `Verein` mit M2M `mitarbeiter`, globale Gruppe „Sportleiter“ mit `manage_own_verein`; ersetzt `Club`/`ClubMembership` | Wunsch Auftraggeber; bewährter Code |
 | 2026-12-03 | Registrierung wie Bennu: Selbstregistrierung mit Vereinsanlage + Captcha; Einladung durch Sportleiter (7 Tage) | Wunsch Auftraggeber |
 | 2026-12-03 | Abweichend von Bennu: Name/Kennung/Region und Anlegen/Löschen von Vereinen nur durch Admin; Sportleiter kann sich nicht selbst entfernen; keine SVG-Logos | Sicherheit, weniger Abhängigkeiten |
@@ -109,7 +110,7 @@ Neueste Einträge oben.
 ### 2026-12-13 – Startseite fachlich beschrieben
 - Neuer Abschnitt 01, 3.8: nächste Turniere für angemeldete Benutzer (Sportleiter, Admin, Melder) nach Datum mit direktem Sprung,
   Kurzbeschreibung von Ibis mit Links zur Turnierliste und zu „Meine Anmeldungen“, News-Feed wie bei Bennu (nur Admin pflegt, öffentlich lesbar).
-- Offen: Dürfen Sportleiter News schreiben?
+- Geklärt: News schreibt nur der Administrator, nicht der Sportleiter.
 
 ### 2026-12-13 – Meldeschluss ohne Uhrzeit
 - `Tournament.registration_deadline` ist jetzt ein Datum (Migration `tournaments/0004` übernimmt den Tag in Ortszeit). PDF-Vorbelegung liest keine Uhrzeit mehr, Maske mit reinem Datumsfeld.
