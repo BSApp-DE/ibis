@@ -18,7 +18,8 @@ Neueste Einträge oben.
 - Offen: Löschfristen (DSGVO), Bearbeitungsrechte des Melders an Schützendaten, Klassenzusammenlegung (bXXX), Wertung kombinierter Wettbewerbe (später).
 - Vereinsverwaltung, Vereinsregistrierung und Rolle Sportleiter aus Bennu übernommen (App `vereinsverwaltung`). Optik an Bennu angeglichen (Branding Ibis).
 - PDF-Vorbelegung umgesetzt (`backend/tournaments/extraction.py`) und gegen 10 Beispiel-Ausschreibungen getestet. Alle Felder werden richtig erkannt.
-  Noch nicht angebunden (es fehlen Modell `Tournament`, Upload-Endpoint und Formular).
+- **Turniermaske umgesetzt** (2026-12-13): Modell `Tournament`, API `/api/tournaments`, Seiten `/verwaltung/turniere` und `/verwaltung/turniere/[id]`
+  mit Ausschreibung links und Formular rechts. Noch ohne `sport_year` (Stammdaten fehlen) und ohne Eingangsvoraussetzungen.
 - Liga-Wettkämpfe und Vereinsmeisterschaften sind Turniere (Turnierart `kind`). Neues Attribut „Weitermeldung“ an der Anmeldung (02a).
 - Neu: Eingangsvoraussetzungen für die Anmeldung (Dokument und/oder Gebühr, Bestätigung durch den Sportleiter), siehe 01, 3.3.2. Datenmodell dafür fehlt noch (02a).
 - Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse? Geburtsdatum für die Kreismeldung (siehe 01, 3.3)?
@@ -84,12 +85,22 @@ Neueste Einträge oben.
 
 ## Nächste Schritte
 
+0. Turniermaske im Browser mit echten Ausschreibungen durchspielen (Rückmeldung Auftraggeber)
+
 1. Datenmodell mit dem Auftraggeber abstimmen (`02a-datenmodell.md`, Abschnitt 7)
 2. Erste Version in Arbeitspakete schneiden
 3. Apps anlegen, Stammdaten 2027 per Data-Migration laden
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – Umsetzung: Turnier erfassen mit Ausschreibung
+- Backend: App `tournaments` mit Modell `Tournament` (Felder nach 02a, 3.3 ohne `sport_year`), API `/api/tournaments` (Liste, Anlegen, Ändern,
+  Löschen, `extract`, PDF hochladen/anzeigen/löschen). Rechte wie bei Vereinen (Sportleiter nur eigene Vereine), `seed_roles` erweitert.
+  PDF-Prüfung über die Dateisignatur, max. 10 MB, Zufallsdateiname, Auslieferung nur über die API (nicht `/media/`).
+- Frontend: Kachel „Turniere“ in `/verwaltung`, Turnierliste, Maske mit PDF links (Drag & Drop) und Formular rechts. Vorbelegte Felder sind
+  markiert und zeigen die Fundstelle; Warnungen der Auswertung als Hinweis. Beim Bearbeiten: PDF ersetzen und „Vorschläge übernehmen“.
+- Tests: 31 Tests in `tournaments` (Extraktion + API), insgesamt 82 grün; `npm run check`/`lint`/`build` ohne Fehler.
 
 ### 2026-12-13 – PDF-Erkennung mit neuen Beispielen verbessert
 - 7 neue Beispiele in `docs/Beispiele/`: Kreismeisterschaft Stuttgart Halle, Einladungen Landesliga A/C (Briefe), Ausschreibung Landesligen im Freien,

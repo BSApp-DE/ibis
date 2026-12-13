@@ -44,7 +44,7 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 - `backend/vereinsverwaltung/` — Vereine (aus Bennu übernommen): Modelle `Region` (Hierarchie), `Verein` (M2M `mitarbeiter` = Sportleiter), `VereinsEinladung`; `api.py` (RegionController `/regionen`, PublicRegionController `/public/regionen`, VereinController `/vereine`), `utils.py` (`is_sportleiter`, `sportleiter_verein_ids`), `images.py` (Pillow-Prüfung für Logo-Uploads)
 - `backend/accounts/captcha.py` — Proof-of-Work-Captcha (HMAC, stateless) für die Registrierung; `backend/backend/request_utils.py` (Client-IP, Rate-Limit über Cache); `backend/backend/mail_utils.py` (`send_branded_mail`, Templates in `backend/templates/emails/`)
 - `python manage.py seed_roles` legt die Gruppen „Sportleiter“ und „Admin“ an (läuft im `entrypoint.sh`)
-- `backend/tournaments/` — noch ohne Modelle; `extraction.py` = regelbasierte PDF-Vorbelegung (Titel, Turnierart, Wettkampf, Termin, Meldeschluss, Ort) mit `pdfplumber`, Schlüsselbegriffe als Konstanten oben im Modul. Regressionstest gegen `docs/Beispiele/` (`EXPECTED` in `tests.py`; neue Beispiel-PDFs dort mit erwarteten Werten eintragen)
+- `backend/tournaments/` — Modell `Tournament` (Turnierart `kind`, Wettkampf, Termin, Meldeschluss als DateTime Ortszeit, Ort, Ausschreibungs-PDF unter `MEDIA_ROOT/announcements/` mit Zufallsnamen, `extraction` = Vorbelegung + Fundstellen, Weitermeldung, Ergebniswerte, Status); `api.py` (TournamentController `/tournaments`); `extraction.py` = regelbasierte PDF-Vorbelegung (Titel, Turnierart, Wettkampf, Termin, Meldeschluss, Ort) mit `pdfplumber`, Schlüsselbegriffe als Konstanten oben im Modul. Regressionstest gegen `docs/Beispiele/` (`EXPECTED` in `tests.py`; neue Beispiel-PDFs dort mit erwarteten Werten eintragen)
 - Tests: `backend/tests_base.py` (`BaseAPITestCase` mit Helfern), `python manage.py test accounts vereinsverwaltung tournaments`
 
 **New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
@@ -160,6 +160,9 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - `DELETE /api/groups/{id}` — Rolle löschen (`auth.delete_group` oder is_staff)
 - `GET /api/permissions` — alle vergabbaren Berechtigungen auflisten (`auth.add_group` oder `auth.change_group` oder is_staff); interne Apps (admin, contenttypes, sessions) werden gefiltert
 
+**tournaments:**
+- `GET|POST /api/tournaments`, `GET|PATCH|DELETE /api/tournaments/{id}`, `POST /api/tournaments/extract` (PDF auswerten, speichert nichts), `PATCH|GET|DELETE /api/tournaments/{id}/announcement` (PDF hochladen/inline ausliefern/löschen; nur echte PDFs bis 10 MB). Sportleiter nur Turniere eigener Vereine; Rechte `tournaments.*_tournament` (in `seed_roles`). PDFs werden nie über `/media/` ausgeliefert
+
 **vereinsverwaltung:**
 - `GET /api/regionen`, `GET /api/public/regionen` (öffentlich), `GET|POST /api/vereine`, `GET|PATCH|DELETE /api/vereine/{id}`, `PATCH|DELETE /api/vereine/{id}/logo`, `GET /api/vereine/{id}/benutzer`, `POST|DELETE /api/vereine/{id}/benutzer/{uid}`, `POST /api/vereine/{id}/einladen`, `GET /api/vereine/{id}/einladungen`, `DELETE /api/vereine/{id}/einladungen/{eid}`. Sportleiter sehen nur eigene Vereine; Anlegen/Löschen sowie Name/Kennung/Region nur Staff
 
@@ -170,6 +173,7 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - `/profile` — E-Mail + Passwort ändern, Gruppen anzeigen
 - `/verwaltung` — Kachel-Übersicht (Bennu-Stil) für Vereine und Benutzer
 - `/verwaltung/benutzer` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht; nur mit Admin-Recht
+- `/verwaltung/turniere`, `/verwaltung/turniere/[id]` (`neu` = anlegen) — Turnierliste und Maske: links Ausschreibung (`PdfViewer`, Blob-URL), rechts Formular; beim Anlegen wird die PDF sofort ausgewertet und vorbelegt (Fundstellen + Warnungen), beim Bearbeiten „Vorschläge übernehmen“
 - `/verwaltung/vereine`, `/verwaltung/vereine/[id]` (`neu` = anlegen, nur Admin) — Vereinsliste und -pflege inkl. Logo, Sportleiter, Einladungen
 - `/register` — Registrierung mit Vereinsanlage + Captcha (nur wenn `ALLOW_REGISTRATION`); `/einladung/[token]` — Konto über Einladung anlegen
 
@@ -232,6 +236,7 @@ Die fachliche Planung liegt in `docs/projekt/` (Übersicht in `README.md`): `01-
   - `FormField.svelte` — `FormGroup` + `Label` + icon-prefixed `input.form-control`; props: `id`, `label`, `type`, `value` (bindable), `placeholder`, `required`, `autocomplete`, `icon`
   - `AuthCard.svelte` — centered Card layout for login/register; prop: `title`, snippet: `children`
   - `PermGuard.svelte` — renders children only if permission/group check passes; props: `permission`, `group`, snippet: `fallback`
+  - `PdfViewer.svelte` — PDF per Blob-/Object-URL im iframe neben einem Formular; props: `url`, `title`
   - Aus Bennu übernommen: `DataTable.svelte` (Filter, Sortierung, Paging), `ConfirmModal.svelte`, `PageHeader.svelte`, `Breadcrumb.svelte`, `FormFooter.svelte`, `ToastContainer.svelte` (+ `stores/toast.svelte.ts`, `toastFromError`)
 - **Optik nach Bennu-Styleguide** (`docs/liga/`, nicht im Git): `src/app.css` mit Poppins/Bitter, Dark Mode über `data-bs-theme` (`stores/theme.svelte.ts`), Navbar mit Logo `lib/assets/ibis-logo.png`. Neue Seiten: `Container xl class="py-4"` + Breadcrumb + PageHeader
 

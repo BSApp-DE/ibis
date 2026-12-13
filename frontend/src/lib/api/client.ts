@@ -28,16 +28,17 @@ async function request<T>(
 	return res.json();
 }
 
-/** Multipart-Upload per PATCH (z. B. Vereinslogo). Kein Content-Type setzen — der Browser
+/** Multipart-Upload (Standard PATCH, z. B. Vereinslogo). Kein Content-Type setzen — der Browser
  * ergänzt die Multipart-Boundary selbst. */
 async function uploadFile<T>(
 	endpoint: string,
 	formData: FormData,
-	token?: string | null
+	token?: string | null,
+	method: 'PATCH' | 'POST' = 'PATCH'
 ): Promise<T> {
 	const headers: Record<string, string> = {};
 	if (token) headers['Authorization'] = `Bearer ${token}`;
-	const res = await fetch(`${API_URL}${endpoint}`, { method: 'PATCH', body: formData, headers });
+	const res = await fetch(`${API_URL}${endpoint}`, { method, body: formData, headers });
 	if (!res.ok) {
 		const data = await res.json().catch(() => ({}));
 		throw new APIError(res.status, data);
@@ -58,6 +59,22 @@ export const apiClient = {
 	delete: <T>(endpoint: string, token?: string | null) =>
 		request<T>(endpoint, { method: 'DELETE' }, token),
 
-	uploadFile: <T>(endpoint: string, formData: FormData, token?: string | null) =>
-		uploadFile<T>(endpoint, formData, token)
+	uploadFile: <T>(
+		endpoint: string,
+		formData: FormData,
+		token?: string | null,
+		method: 'PATCH' | 'POST' = 'PATCH'
+	) => uploadFile<T>(endpoint, formData, token, method),
+
+	/** Datei mit Token laden (z. B. PDF zur Anzeige als Blob-URL). */
+	getBlob: async (endpoint: string, token?: string | null): Promise<Blob> => {
+		const headers: Record<string, string> = {};
+		if (token) headers['Authorization'] = `Bearer ${token}`;
+		const res = await fetch(`${API_URL}${endpoint}`, { headers });
+		if (!res.ok) {
+			const data = await res.json().catch(() => ({}));
+			throw new APIError(res.status, data);
+		}
+		return res.blob();
+	}
 };

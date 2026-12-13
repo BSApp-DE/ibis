@@ -15,10 +15,13 @@
 			auth.hasPermission('auth.view_group')
 		)
 	);
+	const canSeeTurniere = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('tournaments.view_tournament'))
+	);
 	const isAdmin = $derived(!!auth.user?.is_staff);
 
 	$effect(() => {
-		if (auth.initialized && !(canSeeVereine || canSeeBenutzer)) goto('/');
+		if (auth.initialized && !(canSeeVereine || canSeeBenutzer || canSeeTurniere)) goto('/');
 	});
 
 	interface Tile {
@@ -39,6 +42,19 @@
 	const groups = $derived(
 		(
 			[
+				{
+					label: $_('verwaltung.group_turniere'),
+					color: 'primary',
+					tiles: [
+						{
+							title: $_('verwaltung.turniere_title'),
+							desc: $_('verwaltung.turniere_desc'),
+							icon: 'trophy',
+							href: '/verwaltung/turniere',
+							visible: canSeeTurniere
+						}
+					]
+				},
 				{
 					label: $_('verwaltung.group_vereinsverwaltung'),
 					color: 'success',

@@ -11,6 +11,7 @@ from vereinsverwaltung.models import Region, Verein
 User = get_user_model()
 
 SPORTLEITER_PERMS = ('manage_own_verein', 'view_verein', 'change_verein', 'view_region')
+TOURNAMENT_PERMS = ('view_tournament', 'add_tournament', 'change_tournament', 'delete_tournament')
 
 
 class BaseAPITestCase(TestCase):
@@ -31,9 +32,14 @@ class BaseAPITestCase(TestCase):
     def make_sportleiter(self, verein, username='sportleiter'):
         """User mit Gruppe „Sportleiter“ (Rechte wie seed_roles) und Zuordnung zum Verein."""
         group, _ = Group.objects.get_or_create(name='Sportleiter')
-        group.permissions.set(Permission.objects.filter(
-            content_type__app_label='vereinsverwaltung', codename__in=SPORTLEITER_PERMS,
-        ))
+        group.permissions.set(
+            Permission.objects.filter(
+                content_type__app_label='vereinsverwaltung', codename__in=SPORTLEITER_PERMS,
+            )
+            | Permission.objects.filter(
+                content_type__app_label='tournaments', codename__in=TOURNAMENT_PERMS,
+            )
+        )
         user = self.make_user(username=username)
         user.groups.add(group)
         verein.mitarbeiter.add(user)

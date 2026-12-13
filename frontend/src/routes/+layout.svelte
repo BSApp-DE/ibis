@@ -35,7 +35,8 @@
 			auth.user?.is_staff ||
 			auth.hasPermission('auth.view_user') ||
 			auth.hasPermission('auth.view_group') ||
-			auth.hasPermission('vereinsverwaltung.view_verein')
+			auth.hasPermission('vereinsverwaltung.view_verein') ||
+			auth.hasPermission('tournaments.view_tournament')
 		)
 	);
 

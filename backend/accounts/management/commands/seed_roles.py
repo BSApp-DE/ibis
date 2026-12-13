@@ -17,6 +17,11 @@ ROLES: dict[str, list[str] | str] = {
         'vereinsverwaltung.view_verein',
         'vereinsverwaltung.change_verein',
         'vereinsverwaltung.view_region',
+        # Turniere der eigenen Vereine (Scoping im API-Code)
+        'tournaments.view_tournament',
+        'tournaments.add_tournament',
+        'tournaments.change_tournament',
+        'tournaments.delete_tournament',
     ],
     'Admin': '__all__',
 }

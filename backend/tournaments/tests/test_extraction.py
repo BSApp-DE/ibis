@@ -5,7 +5,7 @@ from unittest import skipUnless
 from django.conf import settings
 from django.test import SimpleTestCase
 
-from .extraction import extract_from_pdf, extract_from_text, find_dates, issue_date
+from tournaments.extraction import extract_from_pdf, extract_from_text, find_dates, issue_date
 
 EXAMPLES = Path(settings.BASE_DIR).parent / 'docs' / 'Beispiele'
 
