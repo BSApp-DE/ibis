@@ -241,8 +241,11 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
   Teilnehmerliste suchbar.
 
 ### 3.3.3 Sortierung der Teilnehmerliste nach Entfernung und Auflage ✅ (2026-12-13)
-- Hintergrund: In der Klassentabelle stehen je Wettkampf **Entfernung** und **Auflagengröße**. Bei kurzen Entfernungen passen bis zu
-  vier Auflagen (eine je Schütze) auf eine Scheibe. Bei Entfernungen über 30 m schießen bis zu vier Schützen auf dieselbe Scheibe.
+- Hintergrund: In der Klassentabelle stehen je Wettkampf **Entfernung** und **Auflagengröße**. Auf eine
+  Scheibe kommen bis zu vier Schützen:
+  - **Ganze Auflagen ab 60 cm** (60, 80, 122 cm): Alle schießen **gemeinsam auf dieselbe Auflage**, unabhängig von der Entfernung.
+  - **40-cm-Auflagen und Spots:** vier Auflagen auf der Scheibe, eine je Schütze. Das gilt auch für den Sonderfall **Compound 50 m** mit
+    80er Spots (6 Ringe).
 - Die Teilnehmerliste ist so sortiert, dass sich die Scheibeneinteilung direkt ablesen lässt:
   1. **Entfernung**, kurze Distanzen zuerst
   2. innerhalb der Entfernung die **Auflage** (💡 große Auflagen zuerst: 122 cm → 80 cm → 60 cm → 40 cm → Spots; bei gleicher Größe die
@@ -255,6 +258,11 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
   Die Liste zeigt den Hinweis „gewertet bei …“.
 - Turniere ohne Wettkampf oder Klassen ohne Angabe stehen am Ende in einer Gruppe „Ohne Angabe“.
 - ✅ Der Excel-Export der Teilnehmerliste verwendet dieselbe Reihenfolge (2026-12-13).
+- ✅ **Scheibennummer im Excel-Export** (2026-12-13): Spalten „Scheibe“ (1, 2, 3 …) und 💡 „Position“ (A–D), dazu „Auflage
+  gemeinsam“ (ja/nein nach der Regel oben). Höchstens vier Schützen je Scheibe, bei
+  neuer Entfernung oder Auflage beginnt eine neue Scheibe. Die Einteilung wird beim Export berechnet und nicht gespeichert; nach weiteren
+  Anmeldungen oder Stornos verschiebt sie sich. Feldbogen, 3D und Klassen ohne Angabe bekommen keine Nummer. In der Ergebnisliste
+  stehen die Spalten nicht.
 
 ### 3.4 Wettkampfklassen ✅
 - Grundlage: **WSV-Jahrgangsstufen Bogen, Sportjahr 2027** (siehe [01a-wettkampfklassen-2027.md](01a-wettkampfklassen-2027.md))
@@ -335,7 +343,7 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - ✅ Format `.xlsx`, **reine Daten** ohne Vorlage und ohne Formatierung. Es geht nur um die Daten.
 - ✅ Eine Gesamtliste auf einem Tabellenblatt, eine Zeile je **aktivem** Start (ohne Stornierte und Abgelehnte), **sortiert wie die
   Teilnehmerliste** (Entfernung → Auflage → Altersklasse, 3.3.3).
-  Spalten: Entfernung, Auflage/Pflock, Klasse-Nr., Klasse, Eigene Klasse, Gewertet bei, Disziplin, Landesverband, Mitgliedsnr., Nachname,
+  Spalten: Scheibe, Position, Auflage gemeinsam (nur Teilnehmerliste), Entfernung, Auflage/Pflock, Klasse-Nr., Klasse, Eigene Klasse, Gewertet bei, Disziplin, Landesverband, Mitgliedsnr., Nachname,
   Vorname, Jahrgang, Geschlecht, Verein, Höhermeldung, Weitermeldung, Anmeldenummer, Stand (bestätigt/vorläufig), Zugehörigkeit, Gebühr,
   Bezahlt, E-Mail Melder. Bei der Ergebnisliste zusätzlich: Wert 1, Wert 2, Platz.
 

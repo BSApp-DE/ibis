@@ -7,7 +7,7 @@ from django.conf import settings
 from django.core import mail
 from openpyxl import load_workbook
 
-from masterdata.models import CompetitionClass, Federation
+from masterdata.models import CompetitionClass, Discipline, Federation
 from registrations.models import Archer, Registrant, Registration
 from registrations.workflow import process_deadline
 from tournaments.models import Tournament
@@ -155,6 +155,49 @@ class ExportTests(OrganizerBase):
 		self.assertEqual(len(rows), 5)
 		self.assertEqual({r['Bezahlt'].value for r in rows}, {'nein'})
 		self.assertEqual({float(r['Gebühr'].value) for r in rows}, {12.0, 6.0})
+
+	def test_targets(self):
+		self.configure()
+		cancelled = self.register(30).json()['id']
+		for age in (30, 30, 30, 30, 30, 9, 12):
+			self.register(age)
+		self.sl(cancelled, 'cancel')
+		rows = self.rows()
+		got = [(r['Entfernung'].value, r['Scheibe'].value, r['Position'].value) for r in rows]
+		# 15 m (Schüler C), 18 m 80 cm (Schüler B), dann fünf Herren: höchstens vier je Scheibe
+		self.assertEqual(got, [
+			('15 m', 1, 'A'), ('18 m', 2, 'A'),
+			('18 m', 3, 'A'), ('18 m', 3, 'B'), ('18 m', 3, 'C'), ('18 m', 3, 'D'), ('18 m', 4, 'A')])
+
+	def test_shared_face(self):
+		"""Freien: Recurve 70 m/122 cm gemeinsam, Compound 50 m/80er Spot je Schütze, Schüler C 15 m/80 cm gemeinsam."""
+		self.configure(competition_type='WA_FREIEN')
+		cb = Discipline.objects.get(code='CB').id
+		for _ in range(5):
+			self.register(30, discipline_id=cb)
+		self.register(30)
+		self.register(9)
+		got = [(r['Entfernung'].value, r['Auflage/Pflock'].value, r['Scheibe'].value, r['Position'].value,
+			r['Auflage gemeinsam'].value) for r in self.rows()]
+		self.assertEqual(got, [
+			('15 m', '80 cm', 1, 'A', 'ja'),
+			*[('50 m', '80er Spot', 2, p, 'nein') for p in 'ABCD'], ('50 m', '80er Spot', 3, 'A', 'nein'),
+			('70 m', '122 cm', 4, 'A', 'ja')])
+
+	def test_small_faces_are_not_shared(self):
+		"""Halle: Blankbogen Herren 18 m/40 cm und Recurve Spots je Schütze, Schüler A 18 m/60 cm gemeinsam."""
+		self.configure()
+		self.register(30, discipline_id=Discipline.objects.get(code='BB').id)
+		self.register(30)
+		self.register(14)
+		got = [(r['Auflage/Pflock'].value, r['Auflage gemeinsam'].value) for r in self.rows()]
+		self.assertEqual(got, [('60 cm', 'ja'), ('40 cm', 'nein'), ('Spots', 'nein')])
+
+	def test_no_targets_for_field(self):
+		self.configure(competition_type='FELD')
+		self.register(30)
+		row = self.rows()[0]
+		self.assertEqual((row['Scheibe'].value, row['Position'].value), (None, None))
 
 	def test_text_cells(self):
 		self.configure()

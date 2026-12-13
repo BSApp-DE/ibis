@@ -34,6 +34,7 @@ Damit ist der **MVP (01, 3a) vollständig umgesetzt**; die Rückmeldung aus dem 
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Scheibennummer im Excel-Export der Teilnehmer, automatisch aus Entfernung/Auflage, höchstens vier je Scheibe; ganze Auflagen ab 60 cm gemeinsam (jede Entfernung), 40 cm und Spots (auch Compound 50 m) eine je Schütze | Vorgabe Auftraggeber; Berechnung ist ein Vorschlag (01, 3.3.3) |
 | 2026-12-13 | Keine Mindestringzahl für die Weitermeldung | Vorgabe Auftraggeber |
 | 2026-12-13 | 💡 Ergebnisse: Freigabe erst nach dem Meldeschluss und nur vollständig; danach gesperrt, Korrektur über Zurücknehmen der Freigabe | Vorschlag; verhindert nachträgliche Änderungen an einer öffentlichen Liste (01, 3.5) |
 | 2026-12-13 | Löschen nur nach ausdrücklicher Bestätigung; bei Turnier, Verein, Benutzer, Rolle und Storno durch den Sportleiter zusätzlich mit Häkchen | Vorgabe Auftraggeber (01, 4.3) |

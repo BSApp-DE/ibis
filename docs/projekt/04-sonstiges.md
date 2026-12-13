@@ -34,7 +34,7 @@
 ## Ideen 💡
 
 - Urkundendruck direkt aus dem System
-- Automatische Scheibeneinteilung aus der sortierten Teilnehmerliste (bis 30 m: bis zu vier Auflagen je Scheibe, darüber: bis zu vier Schützen je Scheibe)
+- Scheibeneinteilung im System speichern und von Hand ändern (im Excel-Export wird sie schon berechnet, siehe 01, 3.3.3)
 - QR-Code je Scheibe für die Ergebniserfassung per Smartphone (Ausbaustufe nach zentraler Erfassung)
 - KI-gestützte PDF-Auswertung als Ergänzung zur regelbasierten Vorbelegung (Kandidat für Version 2)
 - Leinwand-Ansicht mit Live-Rangliste am Turnierplatz

@@ -4,10 +4,15 @@ import io
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
+from masterdata.models import ShootingSetup, face_rank
 from tournaments.models import Tournament
 
 from .models import Registration
 from .services import ParticipantEntry, participant_entries
+
+ARCHERS_PER_TARGET = 4
+# Ab dieser Größe schießen alle Schützen einer Scheibe auf dieselbe Auflage (01, 3.3.3)
+SHARED_FACE_MIN_SIZE = 60
 
 XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -71,6 +76,41 @@ def to_xlsx(title: str, columns: list[tuple], entries: list[ParticipantEntry]) -
     return buf.getvalue()
 
 
+def shares_face(setup: ShootingSetup) -> bool:
+    """Gemeinsame Auflage: ganze Auflagen ab 60 cm, unabhängig von der Entfernung. Spots (z. B. Compound 50 m, 80er Spot mit 6 Ringen)
+    hängen dagegen zu viert auf der Scheibe, eine je Schütze."""
+    negative_size, is_spot = face_rank(setup.face)
+    return not is_spot and -negative_size >= SHARED_FACE_MIN_SIZE
+
+
+def target_assignment(entries: list[ParticipantEntry]) -> dict[int, tuple[int, str]]:
+    """Scheibe und Position (A–D) je Anmeldung (01, 3.3.3), aus der Reihenfolge der Teilnehmerliste berechnet.
+
+    Höchstens vier Schützen je Scheibe, ob auf gemeinsamer oder eigener Auflage (`shares_face`); bei neuer Entfernung oder Auflage beginnt eine neue Scheibe. Ohne Einteilung
+    bleiben Feldbogen und 3D (Pflöcke statt fester Scheiben) und Klassen ohne Angabe. Nicht gespeichert: Nach weiteren
+    Anmeldungen oder Stornos verschiebt sich die Einteilung.
+    """
+    out = {}
+    target, used, previous = 0, 0, None
+    for e in entries:
+        if e.setup is None or e.setup.peg or not e.setup.face:
+            continue
+        group = (e.setup.distance_label, e.setup.face)
+        if group != previous or used == ARCHERS_PER_TARGET:
+            target, used, previous = target + 1, 0, group
+        out[e.registration.id] = (target, 'ABCD'[used])
+        used += 1
+    return out
+
+
 def participants_xlsx(t: Tournament) -> bytes:
     entries = [e for e in participant_entries(t) if e.registration.status == Registration.Status.AKTIV]
-    return to_xlsx('Teilnehmer', PARTICIPANT_COLUMNS, entries)
+    targets = target_assignment(entries)
+    # Nur hier, nicht in der Ergebnisliste: Nachträgliche Stornos würden die Einteilung des Turniertags verfälschen
+    columns = [
+        ('Scheibe', lambda e: targets.get(e.registration.id, (None, ''))[0]),
+        ('Position', lambda e: targets.get(e.registration.id, (None, ''))[1]),
+        ('Auflage gemeinsam', lambda e: _yes_no(shares_face(e.setup)) if e.registration.id in targets else ''),
+        *PARTICIPANT_COLUMNS,
+    ]
+    return to_xlsx('Teilnehmer', columns, entries)
