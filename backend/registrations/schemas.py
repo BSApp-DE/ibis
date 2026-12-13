@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field
 
 class LoginRequestSchema(BaseModel):
     email: str = Field(max_length=254)
+    # Zielseite nach dem Einlösen (nur erlaubte Pfade, siehe api.safe_next)
+    next: str | None = Field(default=None, max_length=100)
 
 
 class VerifySchema(BaseModel):

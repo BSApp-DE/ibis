@@ -9,11 +9,23 @@
 	import FormField from '$lib/components/FormField.svelte';
 	import { Alert, Button, Form, Icon, Spinner } from '@sveltestrap/sveltestrap';
 
-	// Melder-Login (02, Abschnitt 2a): Link per E-Mail anfordern. Der Link führt hierher zurück; das Token
-	// wird erst nach Klick auf den Button eingelöst, damit Mail-Scanner, die Links vorab öffnen, ihn
-	// nicht verbrauchen.
-	const REDIRECT_KEY = 'registrant_redirect';
+	// Melder-Login (02, Abschnitt 2a): Link per E-Mail anfordern. Der Link führt hierher zurück, wird sofort
+	// eingelöst und leitet auf die Zielseite (`next`, z. B. das Anmeldeformular des Turniers) weiter.
+	// Erlaubte Ziele prüft das Backend schon beim Versand; hier zusätzlich nur interne Pfade.
 	const linkToken = $derived(page.url.searchParams.get('token'));
+	const next = $derived.by(() => {
+		const n = page.url.searchParams.get('next') ?? '';
+		return /^\/(turniere\/\d+\/anmelden|melder)$/.test(n) ? n : '/melder';
+	});
+	let failed = $state(false);
+
+	let redeemed = false;
+	$effect(() => {
+		if (linkToken && !redeemed) {
+			redeemed = true;
+			redeem(linkToken);
+		}
+	});
 
 	let email = $state('');
 	let busy = $state(false);
@@ -23,7 +35,7 @@
 		e.preventDefault();
 		busy = true;
 		try {
-			const res = await registrantApi.requestLink(email);
+			const res = await registrantApi.requestLink(email, next);
 			sentMessage = res.detail;
 		} catch (err) {
 			toastFromError(err);
@@ -32,17 +44,16 @@
 		}
 	}
 
-	async function redeem() {
-		if (!linkToken) return;
+	async function redeem(token: string) {
 		busy = true;
 		try {
-			await registrant.verify(linkToken);
-			const target = sessionStorage.getItem(REDIRECT_KEY) || '/melder';
-			sessionStorage.removeItem(REDIRECT_KEY);
-			goto(target.startsWith('/') ? target : '/melder', { replaceState: true });
+			await registrant.verify(token);
+			goto(next, { replaceState: true });
 		} catch (err) {
+			failed = true;
 			toastFromError(err);
-			goto('/melder/login', { replaceState: true });
+			// Token aus der Adresse entfernen, Ziel behalten → neuen Link anfordern
+			goto(`/melder/login?next=${encodeURIComponent(next)}`, { replaceState: true });
 		} finally {
 			busy = false;
 		}
@@ -51,15 +62,16 @@
 
 <AuthCard title={$_('melder.login_title')}>
 	{#if linkToken}
-		<p>{$_('melder.redeem_text')}</p>
-		<Button color="primary" class="w-100" disabled={busy} onclick={redeem}>
-			{#if busy}<Spinner size="sm" class="me-1" />{/if}
-			<Icon name="box-arrow-in-right" class="me-1" />{$_('melder.redeem_button')}
-		</Button>
+		<div class="d-flex align-items-center gap-2 text-muted">
+			<Spinner size="sm" />{$_('melder.redeeming')}
+		</div>
 	{:else if sentMessage}
 		<Alert color="success"><Icon name="envelope-check" class="me-1" />{sentMessage}</Alert>
 		<p class="small text-muted mb-0">{$_('melder.link_validity')}</p>
 	{:else}
+		{#if failed}
+			<Alert color="warning" class="small">{$_('melder.link_invalid')}</Alert>
+		{/if}
 		<p class="small text-muted">{$_('melder.login_intro')}</p>
 		<Form onsubmit={requestLink}>
 			<FormField

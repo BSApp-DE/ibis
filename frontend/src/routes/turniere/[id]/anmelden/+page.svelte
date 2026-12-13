@@ -115,8 +115,7 @@
 	}
 
 	function login() {
-		sessionStorage.setItem('registrant_redirect', page.url.pathname);
-		goto('/melder/login');
+		goto(`/melder/login?next=${encodeURIComponent(page.url.pathname)}`);
 	}
 
 	async function selectArcher(id: number | null) {

@@ -112,8 +112,9 @@ export const publicTournamentsApi = {
 
 /** Melder (Token aus `registrant`-Store; gilt nicht für die Verwaltung). */
 export const registrantApi = {
-	requestLink: (email: string) =>
-		apiClient.post<{ detail: string }>('/registrant/login', { email }),
+	/** `next` = Zielseite nach dem Einlösen des Links (z. B. `/turniere/12/anmelden`). */
+	requestLink: (email: string, next?: string) =>
+		apiClient.post<{ detail: string }>('/registrant/login', { email, next }),
 	verify: (token: string) => apiClient.post<RegistrantToken>('/registrant/verify', { token }),
 	me: (token: string) => apiClient.get<{ id: number; email: string }>('/registrant/me', token),
 

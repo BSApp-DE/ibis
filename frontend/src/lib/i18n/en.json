@@ -396,8 +396,6 @@
 		"email": "Email address",
 		"request_link": "Request login link",
 		"link_validity": "The link is valid for 30 minutes and can only be used once.",
-		"redeem_text": "Click the button to log in.",
-		"redeem_button": "Log in now",
 		"my_registrations": "My registrations",
 		"my_archers": "My archers",
 		"no_registrations": "No registrations yet.",
@@ -429,7 +427,9 @@
 		"cancel_registration": "Cancel registration",
 		"cancel_confirm": "Cancel the registration of {name} for “{tournament}”?",
 		"cancelled": "Registration cancelled.",
-		"privacy_hint": "Only you can see your details about an archer. If another registrant has already entered the membership number, their details are not shown."
+		"privacy_hint": "Only you can see your details about an archer. If another registrant has already entered the membership number, their details are not shown.",
+		"redeeming": "Logging you in …",
+		"link_invalid": "The link is invalid, expired or has already been used. Please request a new one."
 	},
 	"teilnehmer": {
 		"title": "Participants",

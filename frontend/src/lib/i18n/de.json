@@ -397,8 +397,6 @@
 		"email": "E-Mail-Adresse",
 		"request_link": "Anmeldelink anfordern",
 		"link_validity": "Der Link ist 30 Minuten gültig und kann nur einmal verwendet werden.",
-		"redeem_text": "Klicke auf den Button, um dich anzumelden.",
-		"redeem_button": "Jetzt anmelden",
 		"my_registrations": "Meine Anmeldungen",
 		"my_archers": "Meine Schützen",
 		"no_registrations": "Noch keine Anmeldungen.",
@@ -430,7 +428,9 @@
 		"cancel_registration": "Anmeldung stornieren",
 		"cancel_confirm": "Anmeldung von {name} zu „{tournament}“ stornieren?",
 		"cancelled": "Anmeldung storniert.",
-		"privacy_hint": "Deine Angaben zu einem Schützen siehst nur du. Ist die Mitgliedsnummer schon von einem anderen Melder erfasst, werden dessen Angaben nicht angezeigt."
+		"privacy_hint": "Deine Angaben zu einem Schützen siehst nur du. Ist die Mitgliedsnummer schon von einem anderen Melder erfasst, werden dessen Angaben nicht angezeigt.",
+		"redeeming": "Du wirst angemeldet …",
+		"link_invalid": "Der Link ist ungültig, abgelaufen oder wurde schon verwendet. Bitte fordere einen neuen an."
 	},
 	"teilnehmer": {
 		"title": "Teilnehmer",

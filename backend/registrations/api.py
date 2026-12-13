@@ -4,6 +4,9 @@
 - `RegistrantController` (`/registrant`): Melder-Login per E-Mail-Link, „Meine Schützen“, Anmeldungen.
 - `TournamentRegistrationController` (`/tournaments/{id}/registrations`, Sportleiter): Teilnehmerliste.
 """
+import re
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -49,6 +52,14 @@ from .schemas import (
 LOGIN_LIMIT_PER_IP = 10
 LOGIN_LIMIT_PER_EMAIL = 5
 LOGIN_WINDOW = 3600
+NEXT_RE = re.compile(r'^/(?:turniere/\d+/anmelden|melder)$')
+
+
+def safe_next(value: str | None) -> str:
+    """Nur interne, bekannte Ziele (kein Open Redirect)."""
+    return value if value and NEXT_RE.match(value) else '/melder'
+
+
 LOGIN_MESSAGE = 'Falls die Adresse gültig ist, wurde ein Anmeldelink verschickt. Bitte prüfe dein Postfach.'
 
 
@@ -195,7 +206,7 @@ class RegistrantController:
         token = MagicLinkToken.issue(registrant, ip)
         send_branded_mail(
             'Dein Anmeldelink für Ibis', 'emails/melder_login.html',
-            {'link': f'{settings.FRONTEND_URL}/melder/login?token={token}',
+            {'link': f"{settings.FRONTEND_URL}/melder/login?{urlencode({'token': token, 'next': safe_next(data.next)})}",
              'minuten': int(MagicLinkToken.LIFETIME.total_seconds() // 60)},
             [email],
         )

@@ -50,7 +50,9 @@ Bereits vorhandene Module: `accounts` (Login, MFA, Profil), `user_management` (B
 - Rate-Limit für das Anfordern von Links (je E-Mail und je IP)
 - Gleiche Antwort, egal ob die E-Mail bekannt ist (keine Rückschlüsse auf vorhandene Adressen)
 - Link nur einmal verwendbar, kurze Gültigkeit, HTTPS
-- Mail-Scanner, die Links vorab aufrufen, dürfen das Token nicht verbrauchen: Der Link öffnet eine Seite, das Token wird erst per Klick/POST eingelöst.
+- Der Link führt **direkt zur Zielseite** (z. B. Anmeldeformular des Turniers, Parameter `next`, nur interne Pfade `/turniere/{id}/anmelden` oder `/melder`).
+  Das Token wird per JavaScript (POST) eingelöst, nicht schon beim Abruf der Seite. Einfache Mail-Scanner, die nur die Adresse abrufen,
+  verbrauchen es daher nicht. Scanner, die JavaScript ausführen, können es verbrauchen; dann fordert der Melder einen neuen Link an (bewusster Kompromiss, 2026-12-13).
 
 ## 2b. Excel-Export ✅
 

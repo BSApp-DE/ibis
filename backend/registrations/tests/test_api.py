@@ -79,6 +79,20 @@ class RegistrationApiTests(BaseAPITestCase):
 		res = self.client.post('/api/registrant/verify', data=f'{{"token": "{token}"}}', content_type='application/json')
 		self.assertEqual(res.status_code, 400)
 
+	def test_link_contains_target(self):
+		self.client.post(
+			'/api/registrant/login', data='{"email": "a@test.de", "next": "/turniere/12/anmelden"}',
+			content_type='application/json',
+		)
+		self.assertIn('next=%2Fturniere%2F12%2Fanmelden', mail.outbox[0].body)
+		# fremde Ziele werden ersetzt (kein Open Redirect)
+		self.client.post(
+			'/api/registrant/login', data='{"email": "b@test.de", "next": "https://evil.example"}',
+			content_type='application/json',
+		)
+		self.assertIn('next=%2Fmelder', mail.outbox[1].body)
+		self.assertNotIn('evil', mail.outbox[1].body)
+
 	def test_expired_link(self):
 		token = MagicLinkToken.issue(self.melder, None)
 		MagicLinkToken.objects.update(expires_at=timezone.now() - datetime.timedelta(minutes=1))

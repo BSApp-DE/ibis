@@ -52,6 +52,7 @@ Neueste Einträge oben.
 | 2026-12-13 | Meldeschluss ist immer ein ganzer Tag, keine Uhrzeit; Anmeldung bis einschließlich dieses Tages | Vorgabe Auftraggeber |
 | 2026-12-13 | Startseite: oben die nächsten Turniere für angemeldete Benutzer (nach Datum, direkt anspringbar), Kurzbeschreibung von Ibis, News-Feed nach Vorbild Bennu | Vorgabe Auftraggeber; Details in 01, 3.8 |
 | 2026-12-13 | News schreibt nur der Administrator, Sportleiter nicht | Vorgabe Auftraggeber |
+| 2026-12-13 | Anmeldelink per Mail führt direkt zum Anmeldeformular (Ziel im Link, automatisches Einlösen statt Klick auf einer Zwischenseite) | Wunsch Auftraggeber; Zwischenschritt störte. Kompromiss: JS-ausführende Mail-Scanner können den Link verbrauchen → neuen anfordern |
 | 2026-12-03 | Vereinsmodell aus Bennu: `Region`-Hierarchie, `Verein` mit M2M `mitarbeiter`, globale Gruppe „Sportleiter“ mit `manage_own_verein`; ersetzt `Club`/`ClubMembership` | Wunsch Auftraggeber; bewährter Code |
 | 2026-12-03 | Registrierung wie Bennu: Selbstregistrierung mit Vereinsanlage + Captcha; Einladung durch Sportleiter (7 Tage) | Wunsch Auftraggeber |
 | 2026-12-03 | Abweichend von Bennu: Name/Kennung/Region und Anlegen/Löschen von Vereinen nur durch Admin; Sportleiter kann sich nicht selbst entfernen; keine SVG-Logos | Sicherheit, weniger Abhängigkeiten |
@@ -107,6 +108,10 @@ Neueste Einträge oben.
 
 ## Verlauf
 
+### 2026-12-13 – Anmeldelink direkt zum Formular
+- Der Link in der Mail enthält das Ziel (`next`, nur `/turniere/{id}/anmelden` oder `/melder`) und wird beim Öffnen automatisch eingelöst.
+  Vorher stand das Ziel nur im `sessionStorage` und ging verloren, weil der Mail-Link einen neuen Tab öffnet. Ungültiger Link → Hinweis und Formular für einen neuen Link.
+
 ### 2026-12-13 – Veröffentlichen und Anmeldelink
 - Turniermaske: Status-Badge und Button „Veröffentlichen“/„Zurück auf Entwurf“. Nach dem Veröffentlichen erscheint der Link zur Anmeldung
   als Text und QR-Code (PNG/SVG), Komponente `RegistrationLink.svelte`.
@@ -124,7 +129,7 @@ Neueste Einträge oben.
 - App `registrations`: `Registrant`, `MagicLinkToken` (nur Hash, 30 min, einmalig), `Archer` (eindeutig über Verband + Mitgliedsnummer),
   `ArcherContact` („Meine Schützen“ mit den eigenen Angaben des Melders), `Registration` (Snapshot, Weitermeldung, Einwilligung, Storno).
 - Melder-Login: `POST /api/registrant/login` (gleiche Antwort für jede Adresse, Rate-Limit je IP und Adresse) → Mail mit Link →
-  `/melder/login?token=…` → Einlösen erst per Button (Schutz vor Mail-Scannern) → eigenes JWT (`scope=registrant`, 12 h), das die
+  `/melder/login?token=…&next=…` → automatisch einlösen und weiter zur Zielseite (siehe Nachtrag unten) → eigenes JWT (`scope=registrant`, 12 h), das die
   Verwaltungs-Endpunkte nicht akzeptieren und umgekehrt.
 - Anmeldung nur bei `VEROEFFENTLICHT` und vor dem Meldeschluss, mit Einwilligung zur Veröffentlichung; Dublette (gleiche Disziplin) → 409;
   zweite Disziplin nur bei Mehrfachstart. Eingangsbestätigung per Mail mit Anmeldenummer.
