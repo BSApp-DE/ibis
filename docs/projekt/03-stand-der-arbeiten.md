@@ -27,6 +27,8 @@ Neueste Einträge oben.
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Keine Bankdaten im System; Zahlungszuordnung manuell über Verwendungszweck (Turnierbezeichnung + Anmeldenummer) | Datensparsamkeit; Bankverbindung steht in der Ausschreibung |
+| 2026-12-13 | Keine Ablehnung von Dokumenten nach Meldeschluss; stattdessen Erinnerungsmail an den Sportleiter einige Tage vorher | Späte Ablehnung wäre benachteiligend für den Teilnehmer |
 | 2026-12-13 | Zugehörigkeit wählt der Melder; Jugend = Schüler, Jugend, Junioren; Ablehnung zum Meldeschluss auch bei nicht entrichteter Gebühr; Option „Gebühr vor Ort“ → Anmeldung gleich fix; ungeprüftes Dokument gilt als gültig; Sammelmeldung weist Betrag je Teilnehmer aus; vorläufige Anmeldungen bis Meldeschluss in der Startliste | Vorgabe Auftraggeber; Details in 01, 3.3.2 |
 | 2026-12-13 | Dokumente = Schießzettel als Foto oder PDF-Scan, austauschbar bis Meldeschluss; ohne gültiges Dokument zum Meldeschluss wird die Anmeldung abgelehnt; keine datenschutzsensiblen Dokumente | Vorgabe Auftraggeber |
 | 2026-12-13 | Gebühren je Klassengruppe (i. d. R. Jugend/Erwachsene) und Zugehörigkeit (z. B. Kreis-/Vereinsmitglied vs. extern); keine Erstattung in Version 1 | Vorgabe Auftraggeber |

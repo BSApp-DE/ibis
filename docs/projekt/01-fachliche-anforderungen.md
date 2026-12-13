@@ -134,11 +134,11 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 | Voraussetzung | Teilnehmer | Sportleiter |
 |---|---|---|
 | **Dokument** | lädt bei der Anmeldung ein Dokument hoch | prüft das Dokument: **akzeptieren** oder **ablehnen**. Bei Ablehnung geht eine **Info an den Teilnehmer** (mit Begründung) |
-| **Gebühr** | entrichtet die Gebühr (Zahlung außerhalb des Systems, z. B. Überweisung) | **bestätigt den Zahlungseingang** im System |
+| **Gebühr** | entrichtet die Gebühr (Zahlung außerhalb des Systems, z. B. Überweisung mit Verwendungszweck) | **bestätigt den Zahlungseingang** im System |
 
 - Ohne Eingangsvoraussetzung ist die Anmeldung wie bisher sofort gültig.
 - Mit Eingangsvoraussetzungen ist die Anmeldung zunächst **vorläufig**. Der Teilnehmer erhält eine Eingangsbestätigung mit dem Hinweis,
-  was noch fehlt (bei Gebühr mit Betrag und Zahlungsinformationen).
+  was noch fehlt (bei Gebühr mit Betrag und Verwendungszweck).
 - Sind **alle** geforderten Voraussetzungen erfüllt (Dokument akzeptiert **und/oder** Zahlung bestätigt, Reihenfolge egal), geht eine
   E-Mail **„Finale Bestätigung der Anmeldung“** an den Teilnehmer. Erst dann ist die Anmeldung bestätigt.
 - „Teilnehmer“ meint hier die E-Mail-Adresse des Melders. Bei einer Sammelmeldung bekommt der Melder die Mails je Start.
@@ -176,12 +176,18 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - Bis zum Meldeschluss erscheinen **vorläufige Anmeldungen** in der Start-/Teilnehmerliste (als vorläufig markiert).
 - Zum Meldeschluss wird abgelehnt, wenn kein Dokument vorliegt, das Dokument abgelehnt ist oder die Gebühr nicht bestätigt ist.
 - Ein hochgeladenes, aber **noch nicht geprüftes Dokument gilt als gültig** und führt nicht zur Ablehnung.
+- Nach dem Meldeschluss kann der Sportleiter ein Dokument **nicht mehr ablehnen**. Eine späte Ablehnung wäre für den Teilnehmer
+  benachteiligend, weil er nicht mehr reagieren kann. Die Prüfung muss also vor dem Meldeschluss erfolgen.
+- **Erinnerungsmail an den Sportleiter** einige Tage vor dem Meldeschluss (💡 Vorschlag: 3 Tage), wenn noch ungeprüfte Dokumente oder
+  unbestätigte Zahlungen offen sind. Die Mail nennt die Anzahl und verlinkt die Ansicht „zu prüfen“.
 
-Offene Fragen:
-- ❓ Zahlungsinformationen (Kontoinhaber, IBAN, Verwendungszweck) am Turnier oder am Verein hinterlegen?
-  Vorschlag: am Verein als Standard, am Turnier überschreibbar. Verwendungszweck: Turnier + Anmeldenummer, damit der Sportleiter
-  die Zahlung zuordnen kann.
-- ❓ Darf der Sportleiter ein Dokument auch nach dem Meldeschluss noch ablehnen (wenn er es erst dann prüft)?
+**Zahlungszuordnung** ✅
+- Das System speichert **keine Bankdaten** (keine IBAN, kein Kontoinhaber). Wohin gezahlt wird, steht in der Ausschreibung
+  (die bei der Anmeldung neben dem Formular angezeigt wird, siehe 3.3).
+- Die Eingangsbestätigung nennt einen **Verwendungszweck** aus Turnierbezeichnung und Anmeldenummer (💡 z. B. „VM Halle 2027 – A-0042“).
+  Bei einer Sammelmeldung eine Anmeldenummer je Teilnehmer.
+- Der Sportleiter gleicht den Zahlungseingang **manuell** über Verwendungszweck bzw. Anmeldenummer ab. Die Anmeldenummer ist in der
+  Teilnehmerliste suchbar.
 
 ### 3.4 Wettkampfklassen ✅
 - Grundlage: **WSV-Jahrgangsstufen Bogen, Sportjahr 2027** (siehe [01a-wettkampfklassen-2027.md](01a-wettkampfklassen-2027.md))
