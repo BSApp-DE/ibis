@@ -68,6 +68,9 @@ Bewusst **nicht** im Umfang ✅:
   - Die Vorbelegung aus dem PDF schlägt die Turnierart vor (Titel enthält „Liga“ bzw. „Vereinsmeisterschaft“).
 - 💡 Die erkannten Werte werden dem Sportleiter als **vorausgefülltes Formular** angezeigt. Er prüft, korrigiert und speichert sie. Ohne diese Bestätigung wird nichts veröffentlicht.
 - ✅ Das Original-PDF bleibt am Turnier gespeichert und kann heruntergeladen werden.
+- ✅ **PDF neben dem Formular** (2026-12-13): Beim **Anlegen und Bearbeiten des Turniers** wird die Ausschreibung **neben den Eingabefeldern**
+  angezeigt. So kann der Sportleiter die vorbelegten Werte direkt mit dem Original vergleichen. Auf schmalen Bildschirmen (Handy)
+  stehen PDF und Formular untereinander oder das PDF ist über einen Umschalter erreichbar.
 - ❓ Welche Felder sind Pflicht? Was passiert, wenn die Erkennung scheitert (gescanntes Bild-PDF)? Vorschlag: manuelle Eingabe.
 
 ### 3.3 Anmeldung
@@ -78,6 +81,9 @@ Bewusst **nicht** im Umfang ✅:
   mehrere Schützen an. Das entspricht Fall A in 3.3.1 („Meine Schützen“) und braucht keine eigene Funktion.
   Damit sind auch Meisterschaften abgedeckt, bei denen der Verein meldet.
 - 💡 Der Sportleiter des Ausrichters kann zusätzlich manuell Teilnehmer erfassen (Nachmeldung, Meldungen auf Papier).
+- ✅ **PDF neben dem Formular** (2026-12-13): Auch bei der **Anmeldung eines Schützen** wird die Ausschreibung des Turniers **neben den
+  Eingabefeldern** angezeigt. Der Melder sieht so Klassen, Startzeiten, Startgeld und Bedingungen, ohne die Seite zu verlassen.
+  Das gilt ebenso für die Nachmeldung durch den Sportleiter. Ohne hochgeladenes PDF entfällt die Anzeige.
 - ✅ Teilnehmerdaten: **Landesverband + Mitgliedsnummer** (Pflicht), Nachname, Vorname, **Geburtsjahr** (kein Geburtsdatum), Geschlecht, Verein
 #### 3.3.1 Mehrfachmeldungen ✅ Konzept bestätigt
 

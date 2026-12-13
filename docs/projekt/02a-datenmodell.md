@@ -306,6 +306,9 @@ mit globalen Permissions bleibt zusätzlich, damit `PermGuard` im Frontend Menü
 ## 6. Technische Voraussetzungen
 - `MEDIA_ROOT`/`MEDIA_URL` in `settings.py` ergänzen, im Docker ein Volume für `/app/media`
 - PDF-Auslieferung nur über einen API-Endpoint mit Rechteprüfung bzw. öffentlich bei veröffentlichten Turnieren, nicht direkt über `/media/`
+- PDF-Anzeige neben dem Formular (01, 3.2/3.3): Endpoint liefert mit `Content-Disposition: inline`. Für die Einbettung per `<iframe>`
+  braucht diese Antwort `X-Frame-Options: SAMEORIGIN` (Django-Standard ist `DENY`, z. B. per `@xframe_options_sameorigin`).
+  Im Entwurf zeigt das Frontend die gerade hochgeladene Datei lokal an (`URL.createObjectURL`), noch vor dem Speichern.
 - PostgreSQL für Produktion. Die bedingte Eindeutigkeit (`UniqueConstraint(condition=…)`) funktioniert in SQLite und PostgreSQL.
 
 ## 7. Offene Punkte

@@ -26,6 +26,7 @@ Neueste Einträge oben.
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Ausschreibungs-PDF wird beim Anlegen/Bearbeiten des Turniers und bei der Anmeldung eines Schützen neben den Eingabefeldern angezeigt | Vorgabe Auftraggeber; Werte direkt am Original prüfen, Ausschreibung bei der Anmeldung im Blick |
 | 2026-12-13 | Liga-Wettkämpfe und Vereinsmeisterschaften werden als Turnier angelegt (`Tournament.kind`) | Alle Interessierten melden sich auf demselben Weg an. Die Liga-Meldung selbst macht der Sportleiter außerhalb des Systems |
 | 2026-12-13 | Ergebnisse der Vereinsmeisterschaft werden im System erfasst und sind die Freigabe zur Weitermeldung zur Kreismeisterschaft; Attribut „Weitermeldung“ je Anmeldung (`Registration.forwarding_requested`) | Vorgabe Auftraggeber |
 | 2026-12-13 | 💡 Liga-Saison = ein Turnier (Termin erster bis letzter Wettkampftag), keine Ergebniserfassung bei Ligen | Vorschlag; Ergebnisse liegen im Liga-System |
