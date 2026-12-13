@@ -405,7 +405,9 @@
 												{#if row.affiliation_name}
 													<span class="text-muted">({row.affiliation_name})</span>
 												{/if}
-												{#if row.fee_on_site}
+												{#if Number(row.fee_amount) === 0}
+													<Badge color="secondary">{$_('melder.fee_free')}</Badge>
+												{:else if row.fee_on_site}
 													<Badge color="secondary">{$_('anmeldung.fee_on_site_short')}</Badge>
 												{:else if row.payment_confirmed_at}
 													<Badge color="success">{$_('teilnehmer.paid')}</Badge>

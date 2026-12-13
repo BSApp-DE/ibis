@@ -180,10 +180,11 @@ def _requirement_fields(r: Registration) -> dict:
         'open_items': workflow.open_items(r) if r.status == Registration.Status.AKTIV else [],
         'requires_document': t.requires_document,
         'requires_fee': t.requires_fee,
+        'requires_payment': r.payment_required,
         'fee_on_site': t.fee_enabled and t.fee_on_site,
         'fee_amount': r.fee_amount,
         'affiliation_name': r.affiliation_name,
-        'payment_purpose': r.payment_purpose if t.fee_enabled else '',
+        'payment_purpose': r.payment_purpose if r.payment_required else '',
         'payment_confirmed_at': r.payment_confirmed_at,
         'has_document': bool(r.document),
         'document_filename': r.document_filename,
@@ -441,7 +442,10 @@ class RegistrantController:
                     reference_no=(last.reference_no if last else 0) + 1,
                     affiliation=affiliation, affiliation_name=affiliation.name if affiliation else '',
                     fee_amount=fee_amount,
-                    confirmed_at=None if t.has_requirements else timezone.now(),
+                    # Vorläufig nur, wenn für diese Anmeldung etwas offen ist (Gebühr 0 € → keine Überweisung)
+                    confirmed_at=None if (
+                        t.requires_document or (t.requires_fee and fee_amount is not None and fee_amount > 0)
+                    ) else timezone.now(),
                     tournament=t, archer=contact.archer, discipline=discipline,
                     competition_class=result.competition_class, is_promoted=result.is_promoted,
                     custom_class=option.custom,

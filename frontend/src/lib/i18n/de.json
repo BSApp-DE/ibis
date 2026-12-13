@@ -378,7 +378,7 @@
 		"affiliation_default_external": "Extern",
 		"fee_youth": "Jugend",
 		"fee_adult": "Erwachsene",
-		"fee_groups_hint": "Jugend = Schüler, Jugend und Junioren; Erwachsene = alle anderen Klassen. Zum Veröffentlichen müssen alle Beträge ausgefüllt sein.",
+		"fee_groups_hint": "Jugend = Schüler, Jugend und Junioren; Erwachsene = alle anderen Klassen. Zum Veröffentlichen müssen alle Beträge ausgefüllt sein. 0 € (z. B. für Vereinsmitglieder) = keine Überweisung nötig.",
 		"section_classes": "Wettkampfklassen",
 		"classes_hint": "Alle WSV-Klassen sind zugelassen (Jahrgänge zum Sportjahr des Turniers). Wer in einer abgewählten Klasse ist, kann sich nur über eine eigene Klasse anmelden.",
 		"classes_count": "{count} von {total} WSV-Klassen zugelassen",
@@ -563,7 +563,8 @@
 		"doc_show": "ansehen",
 		"doc_upload": "Hochladen",
 		"doc_replace": "Austauschen",
-		"document_uploaded": "Schießzettel hochgeladen. Er wird jetzt geprüft."
+		"document_uploaded": "Schießzettel hochgeladen. Er wird jetzt geprüft.",
+		"fee_free": "kostenfrei"
 	},
 	"teilnehmer": {
 		"title": "Teilnehmer",

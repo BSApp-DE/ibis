@@ -105,6 +105,7 @@ class _RequirementFields(BaseModel):
     open_items: list[str]  # DOKUMENT_FEHLT, DOKUMENT_OFFEN, DOKUMENT_ABGELEHNT, ZAHLUNG_OFFEN
     requires_document: bool
     requires_fee: bool
+    requires_payment: bool  # Überweisung ist für diese Anmeldung Voraussetzung (Gebühr > 0)
     fee_on_site: bool
     fee_amount: Decimal | None
     affiliation_name: str

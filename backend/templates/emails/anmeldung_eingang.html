@@ -9,7 +9,7 @@
 {% if open_items %}
 <p style="margin:0 0 8px 0;"><strong>Noch offen bis zum Meldeschluss am {{ deadline|date:"d.m.Y" }}:</strong></p>
 <ul style="margin:0 0 16px 0;">{% for item in open_items %}<li>{{ item }}</li>{% endfor %}</ul>
-{% if t.requires_fee %}
+{% if r.payment_required %}
 <p style="margin:0 0 16px 0;">Bitte überweise <strong>{{ r.fee_amount }} €</strong> mit dem Verwendungszweck<br><strong>{{ r.payment_purpose }}</strong><br>
 Die Bankverbindung steht in der Ausschreibung.</p>
 {% endif %}

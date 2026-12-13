@@ -377,7 +377,7 @@
 		"affiliation_default_external": "External",
 		"fee_youth": "Youth",
 		"fee_adult": "Adults",
-		"fee_groups_hint": "Youth = cadets, youth and juniors; adults = all other classes. All amounts must be filled in to publish.",
+		"fee_groups_hint": "Youth = cadets, youth and juniors; adults = all other classes. All amounts must be filled in to publish. €0 (e.g. for club members) = no transfer needed.",
 		"section_classes": "Competition classes",
 		"classes_hint": "All WSV classes are allowed (birth years for the sport year of the tournament). Archers in a deselected class can only register via a custom class.",
 		"classes_count": "{count} of {total} WSV classes allowed",
@@ -562,7 +562,8 @@
 		"doc_show": "view",
 		"doc_upload": "Upload",
 		"doc_replace": "Replace",
-		"document_uploaded": "Score sheet uploaded. It will now be checked."
+		"document_uploaded": "Score sheet uploaded. It will now be checked.",
+		"fee_free": "free of charge"
 	},
 	"teilnehmer": {
 		"title": "Participants",

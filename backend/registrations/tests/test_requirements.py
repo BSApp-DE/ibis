@@ -221,3 +221,29 @@ class RequirementTests(RegistrationFlowBase):
 		fremd = self.make_sportleiter(self.make_verein(self.verein.region, name='Fremd', identifier='DWTST002'), 'fremd')
 		res = self.post_json(f'/api/tournaments/{self.t.id}/registrations/{rid}/document/accept', {}, user=fremd)
 		self.assertEqual(res.status_code, 403)
+
+	def test_zero_fee_needs_no_payment(self):
+		# Vereinsmitglieder zahlen nichts: Überweisung entfällt, mit Schießzettel bleibt nur das Dokument offen
+		self.configure(fee_enabled=True, affiliations=['Verein', 'Extern'], fees=[
+			{'class_group': g, 'affiliation': a, 'amount': amt}
+			for g in ('ERWACHSENE', 'JUGEND') for a, amt in (('Verein', '0'), ('Extern', '10.00'))
+		])
+		aff = {a.name: a.id for a in self.t.affiliations.all()}
+		res = self.register(affiliation_id=aff['Verein'])
+		self.assertEqual(res.status_code, 201, res.content)
+		body = res.json()
+		self.assertIsNotNone(body['confirmed_at'])
+		self.assertEqual(body['open_items'], [])
+		self.assertFalse(body['requires_payment'])
+		self.assertEqual(body['payment_purpose'], '')
+		ext = self.register(affiliation_id=aff['Extern']).json()
+		self.assertIsNone(ext['confirmed_at'])
+		self.assertEqual(ext['open_items'], ['ZAHLUNG_OFFEN'])
+
+		self.configure(requires_document=True)
+		doc = self.register(affiliation_id=aff['Verein']).json()
+		self.assertEqual(doc['open_items'], ['DOKUMENT_FEHLT'])
+		self.assertEqual(self.upload(doc['id']).status_code, 200)
+		self.assertEqual(self.sl(doc['id'], 'document/accept').status_code, 200)
+		r = Registration.objects.get(pk=doc['id'])
+		self.assertIsNotNone(r.confirmed_at)

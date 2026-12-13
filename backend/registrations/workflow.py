@@ -1,6 +1,7 @@
 """Eingangsvoraussetzungen (01, 3.3.2): Bestätigung, Ablehnung zum Meldeschluss, Erinnerung, Mails.
 
 - Ohne Voraussetzungen ist eine Anmeldung sofort bestätigt (`confirmed_at`).
+- Gebühr 0 € (z. B. Vereinsmitglieder): Die Überweisung entfällt als Voraussetzung (`Registration.payment_required`).
 - Mit Voraussetzungen ist sie vorläufig, bis das Dokument **akzeptiert** und/oder die Zahlung **bestätigt** ist.
   Dann geht die Mail „Finale Bestätigung der Anmeldung“.
 - Nach dem Meldeschluss wird abgelehnt, wenn kein Dokument vorliegt, es abgelehnt ist oder die Zahlung fehlt.
@@ -39,7 +40,7 @@ def open_items(r: Registration) -> list[str]:
             items.append('DOKUMENT_ABGELEHNT')
         elif r.document_status != DOC.AKZEPTIERT:
             items.append('DOKUMENT_OFFEN')
-    if t.requires_fee and not r.payment_confirmed_at:
+    if r.payment_required and not r.payment_confirmed_at:
         items.append('ZAHLUNG_OFFEN')
     return items
 
@@ -105,7 +106,7 @@ def rejection_reason(r: Registration) -> str | None:
     reasons = []
     if t.requires_document and (not r.document or r.document_status == DOC.ABGELEHNT):
         reasons.append('kein gültiger Schießzettel' if r.document else 'kein Schießzettel hochgeladen')
-    if t.requires_fee and not r.payment_confirmed_at:
+    if r.payment_required and not r.payment_confirmed_at:
         reasons.append('Gebühr nicht eingegangen')
     return ' und '.join(reasons) if reasons else None
 

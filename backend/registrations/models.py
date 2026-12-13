@@ -207,6 +207,11 @@ class Registration(models.Model):
         return f'A-{self.reference_no:04d}'
 
     @property
+    def payment_required(self) -> bool:
+        """Überweisung ist Voraussetzung: Gebühr als Voraussetzung am Turnier und Betrag > 0 (0 € z. B. für Vereinsmitglieder)."""
+        return self.tournament.requires_fee and bool(self.fee_amount) and self.fee_amount > 0
+
+    @property
     def payment_purpose(self) -> str:
         """Verwendungszweck: Turnierbezeichnung + Anmeldenummer (keine Bankdaten im System)."""
         return f'{self.tournament.title[:60]} – {self.reference}'

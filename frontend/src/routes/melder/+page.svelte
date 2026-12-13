@@ -297,11 +297,13 @@
 													<Icon name="cash-coin" class="me-1" />{$_('anmeldung.fee')}:
 													<strong>{fmtEuro(r.fee_amount, $locale)}</strong>
 													{#if r.affiliation_name}({r.affiliation_name}){/if}
-													{#if r.fee_on_site}
+													{#if Number(r.fee_amount) === 0}
+														· {$_('melder.fee_free')}
+													{:else if r.fee_on_site}
 														· {$_('anmeldung.fee_on_site_short')}
 													{:else if r.payment_confirmed_at}
 														· <span class="text-success">{$_('melder.payment_received')}</span>
-													{:else if r.status === 'AKTIV'}
+													{:else if r.status === 'AKTIV' && r.requires_payment}
 														· {$_('melder.payment_purpose')}:
 														<strong class="user-select-all">{r.payment_purpose}</strong>
 													{/if}

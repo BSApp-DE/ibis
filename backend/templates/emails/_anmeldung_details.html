@@ -4,5 +4,5 @@
 <tr><td style="color:#888888;">Schütze</td><td>{{ r.snapshot_first_name }} {{ r.snapshot_last_name }} ({{ r.snapshot_birth_year }})</td></tr>
 <tr><td style="color:#888888;">Klasse</td><td>{% if r.custom_class %}{{ r.custom_class.name }}{% else %}{{ r.competition_class.number }} {{ r.competition_class.name }}{% endif %}{% if r.is_promoted %} (Höhermeldung){% endif %}</td></tr>
 <tr><td style="color:#888888;">Anmeldenummer</td><td><strong>{{ r.reference }}</strong></td></tr>
-{% if r.fee_amount is not None %}<tr><td style="color:#888888;">Gebühr</td><td>{{ r.fee_amount }} €{% if r.affiliation_name %} ({{ r.affiliation_name }}){% endif %}{% if t.fee_on_site %} – vor Ort zu zahlen{% endif %}</td></tr>{% endif %}
+{% if r.fee_amount is not None %}<tr><td style="color:#888888;">Gebühr</td><td>{% if r.fee_amount %}{{ r.fee_amount }} €{% else %}keine (0 €){% endif %}{% if r.affiliation_name %} ({{ r.affiliation_name }}){% endif %}{% if t.fee_on_site %} – vor Ort zu zahlen{% endif %}</td></tr>{% endif %}
 </table>

@@ -17,6 +17,8 @@ export interface RequirementFields {
 	open_items: OpenItem[];
 	requires_document: boolean;
 	requires_fee: boolean;
+	/** Überweisung ist für diese Anmeldung Voraussetzung (Gebühr > 0) */
+	requires_payment: boolean;
 	fee_on_site: boolean;
 	/** Dezimalzahl als String */
 	fee_amount: string | null;
