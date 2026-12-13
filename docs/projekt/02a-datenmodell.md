@@ -312,9 +312,13 @@ mit globalen Permissions bleibt zusätzlich, damit `PermGuard` im Frontend Menü
 - PostgreSQL für Produktion. Die bedingte Eindeutigkeit (`UniqueConstraint(condition=…)`) funktioniert in SQLite und PostgreSQL.
 
 ## 7. Offene Punkte
-- ❓ Eingangsvoraussetzungen (01, 3.3.2) noch nicht modelliert. Skizze: am `Tournament` `requires_document`, `document_hint`, `requires_fee`, `fee_amount`;
-  an der `Registration` Dokument (File + Prüfstatus `OFFEN/AKZEPTIERT/ABGELEHNT` + Begründung + geprüft von/am), `payment_confirmed_at/by`,
-  `confirmed_at` (Versand „Finale Bestätigung“). Status `VORLAEUFIG` zusätzlich zu `AKTIV`/`STORNIERT`.
+- ❓ Eingangsvoraussetzungen (01, 3.3.2) noch nicht modelliert. Skizze:
+  - `Tournament`: `requires_document`, `document_hint`, `requires_fee`, Zahlungsinformationen
+  - `TournamentFee`: tournament, Klassengruppe (z. B. `JUGEND`/`ERWACHSENE`), Zugehörigkeit (Freitext, z. B. „Kreismitglied“/„Extern“), Betrag
+  - `Registration`: Dokument (File, nur Bild/PDF, nur das aktuelle; Prüfstatus `OFFEN/AKZEPTIERT/ABGELEHNT`, Begründung, geprüft von/am),
+    Zugehörigkeit, `fee_amount` (Snapshot), `payment_confirmed_at/by`, `confirmed_at` (Versand „Finale Bestätigung“)
+  - Status `VORLAEUFIG` und `ABGELEHNT` zusätzlich zu `AKTIV`/`STORNIERT`. Ablehnung bei fehlendem/abgelehntem Dokument zum Meldeschluss
+    (periodischer Job bzw. Prüfung beim nächsten Zugriff)
 - ❓ Datenschutz: Löschfrist für Melder ohne Anmeldungen und für alte Snapshots (Vorschlag: Melder nach 24 Monaten Inaktivität löschen)
 - ❓ Soll der Melder die Stammdaten eines Schützen ändern dürfen (z. B. Vereinswechsel)? Vorschlag: ja, wenn der Schütze in seiner Liste ist.
   Bestehende Anmeldungen bleiben dank Snapshot unverändert.

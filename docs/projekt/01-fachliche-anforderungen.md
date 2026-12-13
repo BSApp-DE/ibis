@@ -143,22 +143,41 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
   E-Mail **„Finale Bestätigung der Anmeldung“** an den Teilnehmer. Erst dann ist die Anmeldung bestätigt.
 - „Teilnehmer“ meint hier die E-Mail-Adresse des Melders. Bei einer Sammelmeldung bekommt der Melder die Mails je Start.
 - In der Teilnehmerliste und im Export sieht der Sportleiter je Start den Stand: vorläufig / Dokument offen / Dokument abgelehnt /
-  Zahlung offen / bestätigt. 💡 Eine Filteransicht „zu prüfen“ zeigt offene Dokumente und offene Zahlungen.
+  Zahlung offen / bestätigt / abgelehnt. 💡 Eine Filteransicht „zu prüfen“ zeigt offene Dokumente und offene Zahlungen.
 - Online-Zahlung ist **nicht** vorgesehen. Das System zahlt nichts ein und gleicht keine Konten ab.
 
+**Dokumente** ✅
+- Ein Dokument ist ein **Schießzettel**: als **Bild** (Foto, z. B. JPG/PNG/HEIC vom Handy) oder als **PDF** (Scan).
+  💡 Größenlimit z. B. 10 MB; der Sportleiter sieht das Dokument direkt im Browser.
+- Der Teilnehmer kann das Dokument jederzeit bis zum Meldeschluss **austauschen bzw. erneut hochladen**, auch nach einer Ablehnung.
+  Ein neues Dokument setzt die Prüfung wieder auf „offen“. 💡 Es wird nur das aktuelle Dokument aufbewahrt.
+- Liegt **bis zum Meldeschluss kein gültiges Dokument** vor, wird die Anmeldung **abgelehnt**. Der Teilnehmer erhält eine Info.
+- ✅ **Keine datenschutzsensiblen Dokumente**: Das System ist nur für Schießzettel gedacht, nicht für Atteste, Ausweise o. Ä.
+  Beim Upload weist ein Hinweistext darauf hin.
+- 💡 Bei Vereinsmeisterschaften ist der Schießzettel gleichzeitig der Ergebnisnachweis. Der Sportleiter kann das Ergebnis direkt
+  neben dem Dokument erfassen (vgl. Anzeige der Ausschreibung neben dem Formular in 3.2).
+
+**Gebühren** ✅
+- Die Gebühr kann sich unterscheiden nach
+  - **Klasse**, in der Regel Jugend / Erwachsene (z. B. 4 € / 25 €), und
+  - **Zugehörigkeit**, z. B. Kreismitglieder / Externe oder Vereinsmitglieder / Externe.
+- Der Sportleiter pflegt am Turnier eine **Gebührentabelle** (Klassengruppe × Zugehörigkeit → Betrag). Das System ermittelt bei der
+  Anmeldung den Betrag und nennt ihn in der Eingangsbestätigung.
+- **Keine Erstattung** in der ersten Version. Storniert ein Teilnehmer nach der Zahlung, wird nichts im System vermerkt.
+
 Offene Fragen:
-- ❓ Welche Dokumente sind gemeint (z. B. Startberechtigung, Qualifikationsnachweis, Einverständnis der Eltern, Attest)?
-  Freitext-Hinweis am Turnier, was hochzuladen ist? Erlaubte Formate (Vorschlag: PDF, JPG, PNG, max. 10 MB)?
-- ❓ Kann der Teilnehmer nach einer Ablehnung ein neues Dokument hochladen (Vorschlag: ja, bis zum Meldeschluss)?
-- ❓ Gebühr: ein Betrag je Turnier oder je Klasse? Die Ausschreibungen haben oft Startgeld je Klasse (z. B. 4 € Jugend, 25 € Herren)
-  bzw. je Mannschaft. Bei Sammelmeldung eine Gesamtsumme?
+- ❓ Wie wird die **Zugehörigkeit** festgestellt? Der Verein des Teilnehmers ist Freitext. Vorschlag: Der Melder wählt bei der Anmeldung
+  die Zugehörigkeit (z. B. „Mitglied im Kreis Stuttgart“ / „extern“), der Sportleiter kann sie bei der Zahlungsbestätigung korrigieren.
+- ❓ Welche Klassengruppen gibt es außer Jugend/Erwachsene? Vorschlag: Zuordnung über die Altersklasse (Schüler, Jugend, Junioren → „Jugend“;
+  Herren/Damen, Master, Senioren → „Erwachsene“), am Turnier änderbar.
+- ❓ Bei Sammelmeldung: eine Gesamtsumme mit einer Überweisung oder Zahlung je Start?
 - ❓ Zahlungsinformationen (Kontoinhaber, IBAN, Verwendungszweck) am Turnier oder am Verein hinterlegen?
   Vorschlag Verwendungszweck: Turnier + Anmeldenummer, damit der Sportleiter die Zahlung zuordnen kann.
-- ❓ Was passiert, wenn bis zum Meldeschluss (oder einer eigenen Zahlungsfrist) nicht bezahlt bzw. kein gültiges Dokument vorliegt?
-  Automatisch stornieren oder nur markieren? Erscheinen vorläufige Anmeldungen in der Startliste?
-- ❓ Erstattung bei Storno nach Zahlung: Wird das im System vermerkt?
-- ❓ Datenschutz: Hochgeladene Dokumente können sensible Daten enthalten (ein Attest sind z. B. Gesundheitsdaten nach Art. 9 DSGVO).
-  Zugriff nur für den Sportleiter des Ausrichters; Löschfrist (Vorschlag: nach Freigabe der Ergebnisse bzw. spätestens nach X Monaten).
+- ❓ Was passiert, wenn bis zum Meldeschluss **nicht bezahlt** ist? Ebenfalls ablehnen wie beim Dokument, oder nur markieren
+  (Zahlung oft erst am Wettkampftag)?
+- ❓ Dokument hochgeladen, aber bis zum Meldeschluss **noch nicht geprüft**: gilt als gültig, bis der Sportleiter es ablehnt? (Vorschlag: ja,
+  abgelehnt wird nur bei fehlendem oder abgelehntem Dokument.)
+- ❓ Erscheinen vorläufige Anmeldungen in der Startliste?
 
 ### 3.4 Wettkampfklassen ✅
 - Grundlage: **WSV-Jahrgangsstufen Bogen, Sportjahr 2027** (siehe [01a-wettkampfklassen-2027.md](01a-wettkampfklassen-2027.md))

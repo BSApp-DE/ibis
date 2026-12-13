@@ -27,6 +27,8 @@ Neueste Einträge oben.
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Dokumente = Schießzettel als Foto oder PDF-Scan, austauschbar bis Meldeschluss; ohne gültiges Dokument zum Meldeschluss wird die Anmeldung abgelehnt; keine datenschutzsensiblen Dokumente | Vorgabe Auftraggeber |
+| 2026-12-13 | Gebühren je Klassengruppe (i. d. R. Jugend/Erwachsene) und Zugehörigkeit (z. B. Kreis-/Vereinsmitglied vs. extern); keine Erstattung in Version 1 | Vorgabe Auftraggeber |
 | 2026-12-13 | Eingangsvoraussetzungen je Turnier: Dokument-Upload (Prüfung durch Sportleiter, Ablehnung mit Info an den Teilnehmer) und/oder Gebühr (Zahlungseingang bestätigt der Sportleiter); danach Mail „Finale Bestätigung der Anmeldung“ | Vorgabe Auftraggeber; Details in 01, 3.3.2 |
 | 2026-12-13 | Ausschreibungs-PDF wird beim Anlegen/Bearbeiten des Turniers und bei der Anmeldung eines Schützen neben den Eingabefeldern angezeigt | Vorgabe Auftraggeber; Werte direkt am Original prüfen, Ausschreibung bei der Anmeldung im Blick |
 | 2026-12-13 | Liga-Wettkämpfe und Vereinsmeisterschaften werden als Turnier angelegt (`Tournament.kind`) | Alle Interessierten melden sich auf demselben Weg an. Die Liga-Meldung selbst macht der Sportleiter außerhalb des Systems |
