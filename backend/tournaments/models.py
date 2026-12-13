@@ -1,8 +1,8 @@
 """Turniere (docs/projekt/02a-datenmodell.md, Abschnitt 3.3).
 
 Ein Turnier = genau ein Wettkampf. Liga-Wettkämpfe und Vereinsmeisterschaften sind ebenfalls
-Turniere (`kind`). Das Sportjahr (`sport_year`) wird aus dem Beginn berechnet und ist die Referenz
-für die Klassenzuordnung. Die Eingangsvoraussetzungen folgen mit der Anmeldung.
+Turniere (`kind`). Das Sportjahr (`sport_year`) ist die Referenz für die Klassenzuordnung; es wird
+aus dem Beginn vorbelegt und kann um ein Jahr abweichen. Die Eingangsvoraussetzungen folgen mit der Anmeldung.
 """
 import uuid
 
@@ -54,8 +54,9 @@ class Tournament(models.Model):
     competition_type = models.CharField(max_length=20, choices=CompetitionType.choices)
     date_from = models.DateField()
     date_to = models.DateField()
-    # Referenz für die Klassenzuordnung (Alter = Sportjahr − Geburtsjahr); wird aus date_from berechnet
-    sport_year = models.PositiveSmallIntegerField(editable=False)
+    # Referenz für die Klassenzuordnung (Alter = Sportjahr − Geburtsjahr). Vorbelegt aus date_from,
+    # abweichend einstellbar (z. B. Turnier im September, das schon zum folgenden Sportjahr zählt)
+    sport_year = models.PositiveSmallIntegerField()
     registration_deadline = models.DateTimeField()
     location = models.TextField()
 
@@ -91,7 +92,8 @@ class Tournament(models.Model):
         return f'{self.title} ({self.date_from:%d.%m.%Y})'
 
     def save(self, *args, **kwargs):
-        self.sport_year = sport_year_for(_as_date(self.date_from))
+        if not self.sport_year:
+            self.sport_year = sport_year_for(_as_date(self.date_from))
         super().save(*args, **kwargs)
 
     def delete_announcement(self) -> None:

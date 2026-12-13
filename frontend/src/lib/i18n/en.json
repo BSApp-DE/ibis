@@ -327,7 +327,9 @@
 			"ABGESAGT": "Cancelled"
 		},
 		"sport_year": "Sport year",
-		"sport_year_hint": "Calculated from the date. Reference for the participants' classes."
+		"sport_year_hint": "Pre-filled from the date (starts 1 October). If a tournament already counts for the following sport year, change it here. Reference for the participants' classes.",
+		"sport_year_auto": "from date",
+		"sport_year_reset": "Reset to {year}"
 	},
 	"klassen": {
 		"title": "Competition classes",

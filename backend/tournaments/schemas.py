@@ -2,6 +2,8 @@ import datetime
 
 from pydantic import BaseModel, Field
 
+from masterdata.models import sport_year_for
+
 from .models import Tournament
 
 Kind = Tournament.Kind
@@ -63,6 +65,8 @@ class _TournamentFields(BaseModel):
     competition_type: CompetitionType
     date_from: datetime.date
     date_to: datetime.date | None = None
+    # Leer = aus date_from berechnet
+    sport_year: int | None = None
     # Ohne Zeitzone = Ortszeit (Europe/Berlin)
     registration_deadline: datetime.datetime
     location: str = Field(min_length=1, max_length=1000)
@@ -88,6 +92,7 @@ class UpdateTournamentSchema(BaseModel):
     competition_type: CompetitionType | None = None
     date_from: datetime.date | None = None
     date_to: datetime.date | None = None
+    sport_year: int | None = None
     registration_deadline: datetime.datetime | None = None
     location: str | None = Field(default=None, min_length=1, max_length=1000)
     forwarding_enabled: bool | None = None
@@ -108,6 +113,11 @@ def validate_tournament(t) -> None:
         raise ValueError('Das Enddatum liegt vor dem Beginn.')
     if t.registration_deadline.date() > date_to:
         raise ValueError('Der Meldeschluss liegt nach dem Turnier.')
+    expected = sport_year_for(t.date_from)
+    if t.sport_year is not None and abs(t.sport_year - expected) > 1:
+        raise ValueError(
+            f'Das Sportjahr darf höchstens ein Jahr vom Termin abweichen (berechnet: {expected}).'
+        )
     if t.value2_enabled and not (t.value2_label and t.value2_type):
         raise ValueError('Für den zweiten Wert Bezeichnung und Typ angeben.')
 

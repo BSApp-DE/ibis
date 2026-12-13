@@ -56,9 +56,9 @@ class MasterdataController:
 
     @route.get('/classes', response=list[CompetitionClassSchema])
     def list_classes(self, request, sport_year: int | None = None):
-        """Wettkampfklassen, die im Sportjahr gelten, mit den Jahrgängen dieses Sportjahrs."""
+        """Wettkampfklassen mit den Jahrgängen dieses Sportjahrs."""
         year = _sport_year(sport_year)
-        qs = CompetitionClass.objects.valid_in(year).select_related('discipline', 'age_class')
+        qs = CompetitionClass.objects.select_related('discipline', 'age_class')
         return [
             {'id': c.id, 'number': c.number, 'name': c.name,
              'discipline_code': c.discipline.code, 'discipline_name': c.discipline.name,

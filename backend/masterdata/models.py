@@ -81,14 +81,6 @@ class AgeClass(models.Model):
         return age >= self.min_age and (self.max_age is None or age <= self.max_age)
 
 
-class CompetitionClassQuerySet(models.QuerySet):
-    def valid_in(self, sport_year: int):
-        return self.filter(
-            models.Q(valid_from__isnull=True) | models.Q(valid_from__lte=sport_year),
-            models.Q(valid_until__isnull=True) | models.Q(valid_until__gte=sport_year),
-        )
-
-
 class CompetitionClass(models.Model):
     """Wettkampfklasse = Disziplin × Altersklasse × Geschlecht. `gender` leer = gemeinsame m/w-Wertung."""
 
@@ -97,11 +89,6 @@ class CompetitionClass(models.Model):
     discipline = models.ForeignKey(Discipline, on_delete=models.PROTECT, related_name='classes')
     age_class = models.ForeignKey(AgeClass, on_delete=models.PROTECT, related_name='classes')
     gender = models.CharField(max_length=1, choices=Gender.choices, blank=True, default='')
-    # Gültigkeit in Sportjahren, z. B. Traditioneller Bogen erst ab 2027; leer = unbegrenzt
-    valid_from = models.PositiveSmallIntegerField(null=True, blank=True)
-    valid_until = models.PositiveSmallIntegerField(null=True, blank=True)
-
-    objects = CompetitionClassQuerySet.as_manager()
 
     class Meta:
         ordering = ['discipline__sort_order', 'age_class__sort_order', 'number']
@@ -124,5 +111,5 @@ def find_competition_class(
     age_class = find_age_class(birth_year, sport_year)
     if age_class is None:
         return None
-    qs = CompetitionClass.objects.valid_in(sport_year).filter(discipline=discipline, age_class=age_class)
+    qs = CompetitionClass.objects.filter(discipline=discipline, age_class=age_class)
     return qs.filter(gender=gender).first() or qs.filter(gender='').first()

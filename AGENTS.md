@@ -44,8 +44,8 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 - `backend/vereinsverwaltung/` — Vereine (aus Bennu übernommen): Modelle `Region` (Hierarchie), `Verein` (M2M `mitarbeiter` = Sportleiter), `VereinsEinladung`; `api.py` (RegionController `/regionen`, PublicRegionController `/public/regionen`, VereinController `/vereine`), `utils.py` (`is_sportleiter`, `sportleiter_verein_ids`), `images.py` (Pillow-Prüfung für Logo-Uploads)
 - `backend/accounts/captcha.py` — Proof-of-Work-Captcha (HMAC, stateless) für die Registrierung; `backend/backend/request_utils.py` (Client-IP, Rate-Limit über Cache); `backend/backend/mail_utils.py` (`send_branded_mail`, Templates in `backend/templates/emails/`)
 - `python manage.py seed_roles` legt die Gruppen „Sportleiter“ und „Admin“ an (läuft im `entrypoint.sh`)
-- `backend/masterdata/` — Stammdaten: `Discipline`, `AgeClass` (Altersgrenzen, **nicht** jahresabhängig; Jahrgänge per `birth_years(sport_year)`), `CompetitionClass` (Nr., Geschlecht leer = gemeinsame Wertung, `valid_from/valid_until`); `sport_year_for(date)` (Sportjahr beginnt am 1.10., `SPORT_YEAR_START_MONTH`); `find_competition_class(...)`; Data-Migration `0002_seed_wsv_classes` mit den WSV-Klassen; API `/api/masterdata/*` öffentlich, nur lesen
-- `backend/tournaments/` — Modell `Tournament` (`sport_year` aus `date_from` berechnet = Referenz für die Klassen) (Turnierart `kind`, Wettkampf, Termin, Meldeschluss als DateTime Ortszeit, Ort, Ausschreibungs-PDF unter `MEDIA_ROOT/announcements/` mit Zufallsnamen, `extraction` = Vorbelegung + Fundstellen, Weitermeldung, Ergebniswerte, Status); `api.py` (TournamentController `/tournaments`); `extraction.py` = regelbasierte PDF-Vorbelegung (Titel, Turnierart, Wettkampf, Termin, Meldeschluss, Ort) mit `pdfplumber`, Schlüsselbegriffe als Konstanten oben im Modul. Regressionstest gegen `docs/Beispiele/` (`EXPECTED` in `tests.py`; neue Beispiel-PDFs dort mit erwarteten Werten eintragen)
+- `backend/masterdata/` — Stammdaten: `Discipline`, `AgeClass` (Altersgrenzen, **nicht** jahresabhängig; Jahrgänge per `birth_years(sport_year)`), `CompetitionClass` (Nr., Geschlecht leer = gemeinsame Wertung; keine Gültigkeit, alle Klassen gelten immer); `sport_year_for(date)` (Sportjahr beginnt am 1.10., `SPORT_YEAR_START_MONTH`); `find_competition_class(...)`; Data-Migration `0002_seed_wsv_classes` mit den WSV-Klassen; API `/api/masterdata/*` öffentlich, nur lesen
+- `backend/tournaments/` — Modell `Tournament` (`sport_year` = Referenz für die Klassen; vorbelegt aus `date_from`, editierbar ±1 Jahr, leer = neu berechnen) (Turnierart `kind`, Wettkampf, Termin, Meldeschluss als DateTime Ortszeit, Ort, Ausschreibungs-PDF unter `MEDIA_ROOT/announcements/` mit Zufallsnamen, `extraction` = Vorbelegung + Fundstellen, Weitermeldung, Ergebniswerte, Status); `api.py` (TournamentController `/tournaments`); `extraction.py` = regelbasierte PDF-Vorbelegung (Titel, Turnierart, Wettkampf, Termin, Meldeschluss, Ort) mit `pdfplumber`, Schlüsselbegriffe als Konstanten oben im Modul. Regressionstest gegen `docs/Beispiele/` (`EXPECTED` in `tests.py`; neue Beispiel-PDFs dort mit erwarteten Werten eintragen)
 - Tests: `backend/tests_base.py` (`BaseAPITestCase` mit Helfern), `python manage.py test accounts vereinsverwaltung masterdata tournaments`
 
 **New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
@@ -82,11 +82,16 @@ docker compose up --build
 
 ## Environment
 
-Copy `.env.example` to `.env` in the repo root. Key variables:
+Copy `backend/.env.dev` to `backend/.env` (gitignored). `settings.py` reads it via `load_dotenv()`, which only looks for a file named `.env`
+(searched from `backend/backend/` upwards). Without it Django falls back to `DEBUG=False` and an empty `ALLOWED_HOSTS` and refuses to start
+(`CommandError: You must set settings.ALLOWED_HOSTS if DEBUG is False`). Key variables:
 - `SECRET_KEY` — Django secret key
 - `DEBUG` — `True` in dev, `False` in prod
+- `ALLOWED_HOSTS` — comma-separated, dev: `localhost,127.0.0.1`
 - `ALLOW_REGISTRATION` — set to `False` to disable public sign-up
 - `CORS_ALLOWED_ORIGINS` — add frontend origin in production
+
+Frontend: `frontend/.env.example` (`PUBLIC_API_URL`, `PUBLIC_ALLOW_REGISTRATION`) is optional in dev. 
 
 In Docker the frontend API URL is hardcoded to `/api` (same origin); the Vite dev server proxies `/api` → `http://localhost:8000` locally so no env var is needed in dev either.
 

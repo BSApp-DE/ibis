@@ -128,14 +128,24 @@ class TournamentApiTests(BaseAPITestCase):
 		t.refresh_from_db()
 		self.assertEqual((t.title, str(t.date_to), t.status), ('Neu', '2026-11-30', 'VEROEFFENTLICHT'))
 
-	def test_sport_year_follows_date(self):
-		t = self.make_tournament()
-		res = self.patch_json(
-			f'/api/tournaments/{t.id}',
-			{'date_from': '2026-07-18', 'date_to': '2026-07-19', 'registration_deadline': '2026-06-01T23:59'},
+	def test_sport_year_prefilled_and_editable(self):
+		res = self.post_json(
+			'/api/tournaments',
+			self.payload(date_from='2026-09-20', registration_deadline='2026-09-10T23:59'),
 			self.sportleiter,
 		)
-		self.assertEqual(res.json()['sport_year'], 2026)
+		self.assertEqual(res.json()['sport_year'], 2026)  # berechnet
+		res = self.post_json(
+			'/api/tournaments',
+			self.payload(date_from='2026-09-20', registration_deadline='2026-09-10T23:59', sport_year=2027),
+			self.sportleiter,
+		)
+		self.assertEqual(res.json()['sport_year'], 2027)  # folgendes Sportjahr
+		t_id = res.json()['id']
+		res = self.patch_json(f'/api/tournaments/{t_id}', {'sport_year': 2029}, self.sportleiter)
+		self.assertEqual(res.status_code, 400)  # mehr als ein Jahr Abweichung
+		res = self.patch_json(f'/api/tournaments/{t_id}', {'sport_year': None}, self.sportleiter)
+		self.assertEqual(res.json()['sport_year'], 2026)  # leer = neu berechnen
 
 	def test_update_checks_merged_values(self):
 		t = self.make_tournament()

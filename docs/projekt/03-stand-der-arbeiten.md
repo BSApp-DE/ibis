@@ -30,6 +30,7 @@ Neueste Einträge oben.
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Klassen ohne Gültigkeit (alle gelten immer); Sportjahr des Turniers aus dem Termin vorbelegt, aber editierbar (±1 Jahr) | Vorgabe Auftraggeber: Turniere können schon zum folgenden Sportjahr zählen |
 | 2026-12-13 | Klassen sind altersabhängig, nicht jahresabhängig; Jahrgänge werden je Sportjahr berechnet; Referenz = Sportjahr des Turniers (aus dem Termin, Beginn 1. Oktober) | Vorgabe Auftraggeber; kein Modell `SportYear`, keine Klassentabelle je Jahr |
 | 2026-12-13 | Keine Bankdaten im System; Zahlungszuordnung manuell über Verwendungszweck (Turnierbezeichnung + Anmeldenummer) | Datensparsamkeit; Bankverbindung steht in der Ausschreibung |
 | 2026-12-13 | Keine Ablehnung von Dokumenten nach Meldeschluss; stattdessen Erinnerungsmail an den Sportleiter einige Tage vorher | Späte Ablehnung wäre benachteiligend für den Teilnehmer |
@@ -105,6 +106,8 @@ Neueste Einträge oben.
 - `Tournament.sport_year` wird aus dem Termin berechnet (Migration füllt vorhandene Turniere). Anzeige in der Turniermaske.
 - Frontend: Seite `/verwaltung/klassen` mit Sportjahr- und Disziplinauswahl. Tests: Jahrgänge 2027 = WSV-Tabelle, Klassengrenzen, Nummern.
 - Korrektur: Die Weitermeldungs-Punkte standen in 01 versehentlich unter 3.4 und sind jetzt unter 3.3.
+- Nachtrag: Gültigkeit der Klassen entfernt (Migration `masterdata/0003`); Sportjahr in der Turniermaske als Auswahl (berechnet ±1), `tournaments/0003`.
+- Lokales Setup: `backend/.env` fehlte (nur `.env.dev`), Django startete deshalb nicht. Anleitung in README/CLAUDE.md/AGENTS.md korrigiert.
 
 ### 2026-12-13 – Umsetzung: Turnier erfassen mit Ausschreibung
 - Backend: App `tournaments` mit Modell `Tournament` (Felder nach 02a, 3.3 ohne `sport_year`), API `/api/tournaments` (Liste, Anlegen, Ändern,

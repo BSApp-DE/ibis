@@ -118,11 +118,10 @@ Alter = Sportjahr − Geburtsjahr, `birth_years(sport_year)`. Referenz ist das *
 | discipline | FK Discipline | |
 | age_class | FK AgeClass | |
 | gender | Choice `M`, `W` oder leer | leer = gemeinsame m/w-Wertung (z. B. CB Jugend 130) |
-| valid_from / valid_until | SmallInt null | Gültigkeit in Sportjahren, z. B. Traditioneller Bogen ab 2027; leer = unbegrenzt |
 
 - ✅ Die Stammdaten (5 Disziplinen, 8 Altersklassen, 56 Klassen) werden per Data-Migration `masterdata/0002_seed_wsv_classes` aus
-  `01a-wettkampfklassen-2027.md` geladen. Pflege im Django-Admin. Ändert der Verband Altersgrenzen oder Klassen, werden sie dort angepasst
-  bzw. über `valid_from`/`valid_until` zeitlich begrenzt.
+  `01a-wettkampfklassen-2027.md` geladen. Pflege im Django-Admin. Ändert der Verband Altersgrenzen oder Klassen, werden sie dort angepasst.
+  ✅ Klassen haben **keine Gültigkeit** (2026-12-13, Vorgabe Auftraggeber): Alle Klassen gelten in jedem Sportjahr.
 - Fehlt eine Kombination (z. B. Compound Schüler C), ist in dieser Disziplin **keine Anmeldung möglich**.
 - `Federation` folgt mit der Anmeldung (App `registrations`).
 - API (öffentlich, nur lesen): `GET /api/masterdata/sport-year?date=`, `/disciplines`, `/age-classes?sport_year=`, `/classes?sport_year=`.
@@ -142,7 +141,7 @@ Alter = Sportjahr − Geburtsjahr, `birth_years(sport_year)`. Referenz ist das *
 | date_from / date_to | Date / Date | date_to = date_from bei eintägigen Turnieren; Liga: erster bis letzter Wettkampftag; Vereinsmeisterschaft: Zeitraum |
 | registration_deadline | DateTime | Meldeschluss. Uhrzeit möglich (Öhringen: 18 Uhr), sonst 23:59 |
 | location | Text | Freitext inkl. Adresse |
-| sport_year | SmallInt | ✅ **automatisch** aus `date_from` berechnet (`sport_year_for`); Referenz für die Klassenzuordnung |
+| sport_year | SmallInt | ✅ Referenz für die Klassenzuordnung. **Vorbelegt** aus `date_from` (`sport_year_for`), **editierbar** (höchstens ±1 Jahr Abweichung), leer = neu berechnen |
 | announcement_pdf | File, optional | unter `MEDIA_ROOT/announcements/` |
 | extraction | JSON | Vorbelegung aus dem PDF: Werte + Fundstellen, nur zur Nachvollziehbarkeit |
 | allow_multiple_starts | Bool, Standard false | Fall B: dieselbe Person in mehreren Disziplinen |
@@ -247,7 +246,7 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 ### 4.1 Klassenermittlung (`find_competition_class(discipline, birth_year, gender, sport_year)` ✅, Höhermeldung folgt)
 1. `age = tournament.sport_year − archer.birth_year` → `AgeClass` mit `min_age ≤ age ≤ max_age`
 2. Höhermeldung anwenden (4.2) → Ziel-Altersklasse
-3. `CompetitionClass` suchen, die im Sportjahr gilt, mit (discipline, Altersklasse, gender = archer.gender, sonst gemeinsame Wertung)
+3. `CompetitionClass` suchen mit (discipline, Altersklasse, gender = archer.gender, sonst gemeinsame Wertung)
 4. Keine Klasse gefunden → Fehlermeldung „In dieser Disziplin gibt es für diese Altersklasse keine Wettkampfklasse“
 
 ### 4.2 Höhermeldung

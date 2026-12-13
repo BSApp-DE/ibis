@@ -28,7 +28,6 @@ class ClassDataTests(TestCase):
         self.assertEqual(Discipline.objects.count(), 5)
         self.assertEqual(AgeClass.objects.count(), 8)
         self.assertEqual(CompetitionClass.objects.count(), 56)
-        self.assertEqual(CompetitionClass.objects.valid_in(2026).count(), 47)  # ohne Traditionell
 
     def test_birth_years_2027_match_wsv_table(self):
         expected = {
@@ -69,9 +68,8 @@ class ClassDataTests(TestCase):
         self.assertEqual(find_competition_class(rb, 2009, 'M', 2030).number, 10)
 
     def test_no_class(self):
-        cb, tb = Discipline.objects.get(code='CB'), Discipline.objects.get(code='TB')
+        cb = Discipline.objects.get(code='CB')
         self.assertIsNone(find_competition_class(cb, 2018, 'M', 2027))  # kein Compound Schüler C
-        self.assertIsNone(find_competition_class(tb, 1990, 'M', 2026))  # TB erst ab 2027
 
 
 class MasterdataApiTests(TestCase):
@@ -82,7 +80,6 @@ class MasterdataApiTests(TestCase):
         self.assertEqual(c10['name'], 'Recurve Herren')
         self.assertEqual((c10['birth_year_from'], c10['birth_year_to']), (1978, 2006))
         self.assertEqual(len(res.json()), 56)
-        self.assertEqual(len(self.client.get('/api/masterdata/classes', {'sport_year': 2026}).json()), 47)
 
     def test_sport_year(self):
         res = self.client.get('/api/masterdata/sport-year', {'date': '2026-11-15'})

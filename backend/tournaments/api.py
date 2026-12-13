@@ -18,6 +18,7 @@ from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
+from masterdata.models import sport_year_for
 from vereinsverwaltung.models import Verein
 from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids
 
@@ -159,6 +160,7 @@ class TournamentController:
         _validate_or_400(data)
         values = data.model_dump(exclude={'verein_id'})
         values['date_to'] = values['date_to'] or values['date_from']
+        values['sport_year'] = values['sport_year'] or sport_year_for(values['date_from'])
         values['registration_deadline'] = _local(values['registration_deadline'])
         values['value2_type'] = values['value2_type'] or ''
         if not values['value2_enabled']:
@@ -184,6 +186,8 @@ class TournamentController:
             if changes['registration_deadline'] is None:
                 raise HttpError(400, 'Der Meldeschluss darf nicht leer sein.')
             changes['registration_deadline'] = _local(changes['registration_deadline'])
+        if 'sport_year' in changes and changes['sport_year'] is None:
+            changes['sport_year'] = sport_year_for(changes.get('date_from', t.date_from))
         if 'date_to' in changes and changes['date_to'] is None:
             changes['date_to'] = changes.get('date_from', t.date_from)
         for key in ('forwarding_target', 'value2_label', 'value2_type'):

@@ -65,6 +65,7 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate       # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.dev .env                # lokale Einstellungen (DEBUG, ALLOWED_HOSTS …); ohne .env startet Django nicht
 python manage.py migrate
 python manage.py runserver
 ```

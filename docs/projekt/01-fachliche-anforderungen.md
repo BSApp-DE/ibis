@@ -210,10 +210,11 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - ✅ **Klassen sind altersabhängig, nicht jahresabhängig** (2026-12-13): Jede Altersklasse hat feste Altersgrenzen (Schüler C bis 10,
   Schüler B 11–12, Schüler A 13–14, Jugend 15–17, Junioren 18–20, Herren/Damen 21–49, Master 50–65, Senioren ab 66).
   Die **Jahrgänge** einer Klasse ergeben sich daraus für jedes Sportjahr neu (Alter = Sportjahr − Jahrgang).
-- ✅ **Referenz ist das Sportjahr des Turniers.** Es wird aus dem Termin berechnet und in der Turniermaske angezeigt. Ein Schütze
-  kann so in einem Turnier im Oktober 2026 (Sportjahr 2027) schon in der nächsthöheren Klasse starten als im September 2026.
-- ✅ Die Klassen sind als Stammdaten angelegt (Seite „Wettkampfklassen“ unter Verwaltung, Jahrgänge je Sportjahr). Klassen, die erst ab
-  einem Sportjahr gelten (Traditioneller Bogen ab 2027), haben eine Gültigkeit.
+- ✅ **Referenz ist das Sportjahr des Turniers.** Es wird in der Turniermaske aus dem Termin **vorbelegt** (Beginn 1. Oktober) und ist
+  **editierbar**, weil es Turniere gibt, die schon zum folgenden Sportjahr zählen. Ein Schütze kann so in einem Turnier im Oktober 2026
+  (Sportjahr 2027) schon in der nächsthöheren Klasse starten als im September 2026.
+- ✅ Die Klassen sind als Stammdaten angelegt (Seite „Wettkampfklassen“ unter Verwaltung, Jahrgänge je Sportjahr).
+  Klassen haben **keine Gültigkeit**: Alle Klassen gelten in jedem Sportjahr.
 
 ### 3.5 Ergebniserfassung ✅
 - Je Anmeldung **ein Ergebnis**, bestehend aus **einem Wert**, optional einem **zweiten Wert**.

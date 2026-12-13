@@ -328,7 +328,9 @@
 			"ABGESAGT": "Abgesagt"
 		},
 		"sport_year": "Sportjahr",
-		"sport_year_hint": "Aus dem Termin berechnet. Referenz für die Klassen der Teilnehmer."
+		"sport_year_hint": "Aus dem Termin vorbelegt (Beginn 1. Oktober). Zählt ein Turnier schon zum folgenden Sportjahr, hier ändern. Referenz für die Klassen der Teilnehmer.",
+		"sport_year_auto": "aus Termin",
+		"sport_year_reset": "Zurück auf {year}"
 	},
 	"klassen": {
 		"title": "Wettkampfklassen",

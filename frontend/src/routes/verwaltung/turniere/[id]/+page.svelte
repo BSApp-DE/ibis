@@ -66,8 +66,11 @@
 	let kind = $state<TournamentKind>('TURNIER');
 	let competitionType = $state<CompetitionType | ''>('');
 	let dateFrom = $state('');
-	/** Sportjahr zum Termin (Regel im Backend); Referenz für die Klassen der Teilnehmer */
+	/** Sportjahr des Turniers = Referenz für die Klassen der Teilnehmer. Vorbelegt aus dem Termin
+	 * (Regel im Backend), abweichend um ±1 Jahr wählbar. */
 	let sportYear = $state<number | null>(null);
+	let sportYearAuto = $state<number | null>(null);
+	let sportYearManual = $state(false);
 	let dateTo = $state('');
 	let deadline = $state(''); // YYYY-MM-DDTHH:mm, Ortszeit
 	let location = $state('');
@@ -130,6 +133,9 @@
 				competitionType = t.competition_type;
 				dateFrom = t.date_from;
 				dateTo = t.date_to !== t.date_from ? t.date_to : '';
+				// gespeicherten Wert behalten, bis der berechnete Wert feststeht
+				sportYear = t.sport_year;
+				sportYearManual = true;
 				deadline = t.registration_deadline.slice(0, 16);
 				location = t.location;
 				forwardingEnabled = t.forwarding_enabled;
@@ -264,15 +270,18 @@
 	$effect(() => {
 		const day = dateFrom;
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-			sportYear = null;
+			sportYearAuto = null;
 			return;
 		}
 		masterdataApi
 			.sportYear(day)
 			.then((s) => {
-				if (day === dateFrom) sportYear = s.sport_year;
+				if (day !== dateFrom) return;
+				sportYearAuto = s.sport_year;
+				if (!sportYearManual) sportYear = s.sport_year;
+				else if (sportYear === s.sport_year) sportYearManual = false;
 			})
-			.catch(() => (sportYear = null));
+			.catch(() => (sportYearAuto = null));
 	});
 
 	function onKindChange() {
@@ -296,6 +305,7 @@
 			competition_type: competitionType as CompetitionType,
 			date_from: dateFrom,
 			date_to: dateTo || null,
+			sport_year: sportYear,
 			registration_deadline: deadline,
 			location: location.trim(),
 			forwarding_enabled: forwardingEnabled,
@@ -584,12 +594,6 @@
 							<div class="mt-n2 mb-3">
 								<div class="form-text">{$_('turniere.date_to_hint')}</div>
 								{@render sourceHint('date')}
-								{#if sportYear}
-									<div class="form-text">
-										<Icon name="calendar3" class="me-1" />{$_('turniere.sport_year')}:
-										<strong>{sportYear}</strong> – {$_('turniere.sport_year_hint')}
-									</div>
-								{/if}
 								{#if prefilled.has('date') && extraction?.additional_dates.length}
 									<div class="form-text">
 										{$_('turniere.additional_dates', {
@@ -598,6 +602,40 @@
 									</div>
 								{/if}
 							</div>
+
+							{#if sportYearAuto}
+								<FormGroup>
+									<Label for="sport_year">{$_('turniere.sport_year')} *</Label>
+									<div class="d-flex gap-2 align-items-center">
+										<Input
+											id="sport_year"
+											type="select"
+											bind:value={sportYear}
+											onchange={() => (sportYearManual = sportYear !== sportYearAuto)}
+											class="w-auto"
+										>
+											{#each [sportYearAuto - 1, sportYearAuto, sportYearAuto + 1] as y (y)}
+												<option value={y}>
+													{y}{y === sportYearAuto ? ` (${$_('turniere.sport_year_auto')})` : ''}
+												</option>
+											{/each}
+										</Input>
+										{#if sportYear !== sportYearAuto}
+											<Button
+												color="link"
+												size="sm"
+												onclick={() => {
+													sportYear = sportYearAuto;
+													sportYearManual = false;
+												}}
+											>
+												{$_('turniere.sport_year_reset', { values: { year: sportYearAuto } })}
+											</Button>
+										{/if}
+									</div>
+									<div class="form-text">{$_('turniere.sport_year_hint')}</div>
+								</FormGroup>
+							{/if}
 
 							<FormGroup>
 								<Label for="deadline">{$_('turniere.registration_deadline')} *</Label>

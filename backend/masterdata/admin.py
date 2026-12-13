@@ -15,6 +15,6 @@ class AgeClassAdmin(admin.ModelAdmin):
 
 @admin.register(CompetitionClass)
 class CompetitionClassAdmin(admin.ModelAdmin):
-    list_display = ('number', 'name', 'discipline', 'age_class', 'gender', 'valid_from', 'valid_until')
+    list_display = ('number', 'name', 'discipline', 'age_class', 'gender')
     list_filter = ('discipline', 'age_class', 'gender')
     search_fields = ('name', 'number')

@@ -54,6 +54,8 @@ export interface TournamentData {
 	competition_type: CompetitionType;
 	date_from: string;
 	date_to: string | null;
+	/** null = aus date_from berechnen */
+	sport_year: number | null;
 	/** `YYYY-MM-DDTHH:mm`, Ortszeit */
 	registration_deadline: string;
 	location: string;
