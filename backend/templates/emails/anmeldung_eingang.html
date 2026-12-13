@@ -1,12 +1,22 @@
 {% extends 'emails/base.html' %}
 {% block content %}
-<p style="margin:0 0 16px 0;">Die Anmeldung ist eingegangen:</p>
-<table role="presentation" cellpadding="4" cellspacing="0" border="0" style="margin:0 0 16px 0;">
-<tr><td style="color:#888888;">Turnier</td><td><strong>{{ r.tournament.title }}</strong></td></tr>
-<tr><td style="color:#888888;">Termin</td><td>{{ r.tournament.date_from|date:"d.m.Y" }}{% if r.tournament.date_to != r.tournament.date_from %} – {{ r.tournament.date_to|date:"d.m.Y" }}{% endif %}, {{ r.tournament.location }}</td></tr>
-<tr><td style="color:#888888;">Schütze</td><td>{{ r.snapshot_first_name }} {{ r.snapshot_last_name }} ({{ r.snapshot_birth_year }})</td></tr>
-<tr><td style="color:#888888;">Klasse</td><td>{{ r.competition_class.number }} {{ r.competition_class.name }}{% if r.is_promoted %} (Höhermeldung){% endif %}</td></tr>
-<tr><td style="color:#888888;">Anmeldenummer</td><td>{{ r.id }}</td></tr>
-</table>
+{% if r.confirmed_at %}
+<p style="margin:0 0 16px 0;">Die Anmeldung ist eingegangen und <strong>bestätigt</strong>:</p>
+{% else %}
+<p style="margin:0 0 16px 0;">Die Anmeldung ist eingegangen. Sie ist <strong>vorläufig</strong>, bis die Eingangsvoraussetzungen erfüllt sind:</p>
+{% endif %}
+{% include 'emails/_anmeldung_details.html' %}
+{% if open_items %}
+<p style="margin:0 0 8px 0;"><strong>Noch offen bis zum Meldeschluss am {{ deadline|date:"d.m.Y" }}:</strong></p>
+<ul style="margin:0 0 16px 0;">{% for item in open_items %}<li>{{ item }}</li>{% endfor %}</ul>
+{% if t.requires_fee %}
+<p style="margin:0 0 16px 0;">Bitte überweise <strong>{{ r.fee_amount }} €</strong> mit dem Verwendungszweck<br><strong>{{ r.payment_purpose }}</strong><br>
+Die Bankverbindung steht in der Ausschreibung.</p>
+{% endif %}
+{% if t.requires_document %}
+<p style="margin:0 0 16px 0;">Den Schießzettel (Foto oder PDF) lädst du unter „Meine Anmeldungen“ hoch: {{ frontend_url }}/melder</p>
+{% endif %}
+<p style="margin:0 0 16px 0;">Fehlt zum Meldeschluss etwas davon, wird die Anmeldung abgelehnt.</p>
+{% endif %}
 <p style="margin:0 0 16px 0;">Bis zum Meldeschluss ({{ deadline|date:"d.m.Y" }}) kannst du die Anmeldung unter „Meine Anmeldungen“ stornieren: {{ frontend_url }}/melder</p>
 {% endblock %}

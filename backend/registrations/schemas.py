@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
@@ -71,6 +72,7 @@ class ClassPreviewSchema(BaseModel):
     is_promoted: bool
     promotion_obsolete: bool
     already_registered: bool
+    class_group: str | None  # JUGEND / ERWACHSENE (Gebühr)
 
 
 class CreateRegistrationSchema(BaseModel):
@@ -78,9 +80,34 @@ class CreateRegistrationSchema(BaseModel):
     discipline_id: int
     forwarding_requested: bool = False
     publication_consent: bool
+    affiliation_id: int | None = None  # Pflicht, wenn das Turnier Zugehörigkeiten für die Gebühr hat
 
 
-class RegistrationSchema(BaseModel):
+class RejectDocumentSchema(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
+
+
+class _RequirementFields(BaseModel):
+    """Stand der Eingangsvoraussetzungen (01, 3.3.2)."""
+    reference: str  # Anmeldenummer, z. B. A-0042
+    confirmed_at: datetime.datetime | None  # finale Bestätigung; None = vorläufig
+    rejection_reason: str
+    open_items: list[str]  # DOKUMENT_FEHLT, DOKUMENT_OFFEN, DOKUMENT_ABGELEHNT, ZAHLUNG_OFFEN
+    requires_document: bool
+    requires_fee: bool
+    fee_on_site: bool
+    fee_amount: Decimal | None
+    affiliation_name: str
+    payment_purpose: str
+    payment_confirmed_at: datetime.datetime | None
+    has_document: bool
+    document_filename: str
+    document_content_type: str
+    document_status: str
+    document_reject_reason: str
+
+
+class RegistrationSchema(_RequirementFields):
     id: int
     tournament_id: int
     tournament_title: str
@@ -101,9 +128,10 @@ class RegistrationSchema(BaseModel):
     created_at: datetime.datetime
     cancelled_at: datetime.datetime | None
     can_cancel: bool
+    can_upload: bool
 
 
-class ParticipantSchema(BaseModel):
+class ParticipantSchema(_RequirementFields):
     """Teilnehmerliste für den Sportleiter."""
     id: int
     last_name: str
@@ -130,6 +158,8 @@ class ParticipantSchema(BaseModel):
     peg: str
     merged_into: int | None
     group: str
+    needs_review: bool
+    can_reject_document: bool
 
 
 class PublicTournamentSchema(BaseModel):
@@ -148,3 +178,9 @@ class PublicTournamentSchema(BaseModel):
     forwarding_enabled: bool
     forwarding_target: str
     allow_multiple_starts: bool
+    requires_document: bool
+    document_hint: str
+    fee_enabled: bool
+    fee_on_site: bool
+    affiliations: list[dict]  # [{id, name}]
+    fees: list[dict]  # [{class_group, affiliation_id, amount}]

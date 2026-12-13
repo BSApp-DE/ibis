@@ -8,6 +8,7 @@
 """
 import hashlib
 import secrets
+import uuid
 from datetime import timedelta
 
 from django.conf import settings
@@ -113,10 +114,25 @@ class ArcherContact(models.Model):
         )
 
 
+def document_upload_to(instance, filename: str) -> str:
+    # Zufälliger Name; Endung aus dem geprüften Format (nie vom Client)
+    ext = '.pdf' if filename.lower().endswith('.pdf') else '.jpg'
+    return f'documents/{uuid.uuid4().hex}{ext}'
+
+
 class Registration(models.Model):
+    """Ein Start. Ohne Eingangsvoraussetzungen sofort bestätigt (`confirmed_at`), sonst vorläufig bis Dokument
+    akzeptiert und/oder Zahlung bestätigt sind (01, 3.3.2)."""
+
     class Status(models.TextChoices):
         AKTIV = 'AKTIV', 'Aktiv'
         STORNIERT = 'STORNIERT', 'Storniert'
+        ABGELEHNT = 'ABGELEHNT', 'Abgelehnt'  # zum Meldeschluss (Dokument fehlt/abgelehnt oder Gebühr offen)
+
+    class DocumentStatus(models.TextChoices):
+        OFFEN = 'OFFEN', 'offen'
+        AKZEPTIERT = 'AKZEPTIERT', 'akzeptiert'
+        ABGELEHNT = 'ABGELEHNT', 'abgelehnt'
 
     tournament = models.ForeignKey('tournaments.Tournament', on_delete=models.CASCADE, related_name='registrations')
     archer = models.ForeignKey(Archer, on_delete=models.PROTECT, related_name='registrations')
@@ -138,6 +154,34 @@ class Registration(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
 
+    # Anmeldenummer je Turnier (für den Verwendungszweck)
+    reference_no = models.PositiveIntegerField()
+    # Finale Bestätigung (alle Voraussetzungen erfüllt bzw. keine gefordert)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.CharField(max_length=300, blank=True, default='')
+
+    # Gebühr (Snapshot zum Zeitpunkt der Anmeldung)
+    affiliation = models.ForeignKey(
+        'tournaments.TournamentAffiliation', null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
+    affiliation_name = models.CharField(max_length=60, blank=True, default='')
+    fee_amount = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    payment_confirmed_at = models.DateTimeField(null=True, blank=True)
+    payment_confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
+
+    # Dokument (Schießzettel als Bild oder PDF); nur das aktuelle wird aufbewahrt
+    document = models.FileField(upload_to=document_upload_to, null=True, blank=True)
+    document_filename = models.CharField(max_length=255, blank=True, default='')
+    document_uploaded_at = models.DateTimeField(null=True, blank=True)
+    document_status = models.CharField(max_length=20, choices=DocumentStatus.choices, blank=True, default='')
+    document_reject_reason = models.CharField(max_length=300, blank=True, default='')
+    document_checked_at = models.DateTimeField(null=True, blank=True)
+    document_checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
+
     class Meta:
         ordering = ['competition_class__number', 'snapshot_last_name', 'snapshot_first_name']
         constraints = [
@@ -146,9 +190,30 @@ class Registration(models.Model):
                 fields=['tournament', 'archer', 'discipline'], condition=Q(status='AKTIV'),
                 name='uniq_active_start',
             ),
+            models.UniqueConstraint(fields=['tournament', 'reference_no'], name='uniq_reference_no'),
         ]
         verbose_name = 'Anmeldung'
         verbose_name_plural = 'Anmeldungen'
 
     def __str__(self):
         return f'{self.snapshot_last_name}, {self.snapshot_first_name} – {self.competition_class}'
+
+    @property
+    def reference(self) -> str:
+        return f'A-{self.reference_no:04d}'
+
+    @property
+    def payment_purpose(self) -> str:
+        """Verwendungszweck: Turnierbezeichnung + Anmeldenummer (keine Bankdaten im System)."""
+        return f'{self.tournament.title[:60]} – {self.reference}'
+
+    def delete_document(self) -> None:
+        if self.document:
+            self.document.delete(save=False)
+        self.document = None
+        self.document_filename = ''
+        self.document_uploaded_at = None
+        self.document_status = ''
+        self.document_reject_reason = ''
+        self.document_checked_at = None
+        self.document_checked_by = None

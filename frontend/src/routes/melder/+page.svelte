@@ -16,6 +16,9 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import ArcherForm from '$lib/components/ArcherForm.svelte';
+	import DocumentModal from '$lib/components/DocumentModal.svelte';
+	import { fmtEuro, registrationState } from '$lib/requirements';
+	import { onDestroy } from 'svelte';
 	import {
 		Container,
 		Card,
@@ -45,8 +48,61 @@
 	let cancelTarget = $state<MyRegistration | null>(null);
 	let busy = $state(false);
 
+	// Schießzettel hochladen/ansehen
+	let uploadTarget = $state<MyRegistration | null>(null);
+	let uploadInput = $state<HTMLInputElement | null>(null);
+	let uploading = $state<number | null>(null);
+	let docView = $state<{ r: MyRegistration; url: string | null } | null>(null);
+
+	function chooseFile(r: MyRegistration) {
+		uploadTarget = r;
+		uploadInput?.click();
+	}
+
+	async function uploadFile(file: File | undefined) {
+		const r = uploadTarget;
+		if (uploadInput) uploadInput.value = '';
+		if (!file || !r) return;
+		if (file.size > 10 * 1024 * 1024) {
+			toasts.error($_('anmeldung.document_too_large'));
+			return;
+		}
+		uploading = r.id;
+		try {
+			const updated = await registrantApi.uploadDocument(r.id, file, registrant.token!);
+			registrations = registrations.map((x) => (x.id === updated.id ? updated : x));
+			toasts.success($_('melder.document_uploaded'));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			uploading = null;
+		}
+	}
+
+	async function showDocument(r: MyRegistration) {
+		docView = { r, url: null };
+		try {
+			const blob = await registrantApi.document(r.id, registrant.token!);
+			if (docView?.r.id === r.id) docView = { r, url: URL.createObjectURL(blob) };
+		} catch (e) {
+			docView = null;
+			toastFromError(e);
+		}
+	}
+
+	function closeDocument() {
+		if (docView?.url) URL.revokeObjectURL(docView.url);
+		docView = null;
+	}
+	onDestroy(closeDocument);
+
 	const active = $derived(registrations.filter((r) => r.status === 'AKTIV'));
 	const cancelled = $derived(registrations.filter((r) => r.status !== 'AKTIV'));
+	const docColor: Record<string, string> = {
+		OFFEN: 'secondary',
+		AKZEPTIERT: 'success',
+		ABGELEHNT: 'danger'
+	};
 
 	let started = false;
 	$effect(() => {
@@ -196,14 +252,13 @@
 											<Badge color="secondary" class="ms-1">{$_('anmeldung.forwarding')}</Badge>
 										{/if}
 									</td>
-									<td>#{r.id}</td>
+									<td class="text-nowrap">{r.reference}</td>
 									<td>
-										{#if r.status === 'AKTIV'}
-											<Badge color="warning" class="text-dark"
-												>{$_('melder.status_provisional')}</Badge
+										{#if true}
+											{@const st = registrationState(r)}
+											<Badge color={st.color} class={st.color === 'warning' ? 'text-dark' : ''}
+												>{$_(`melder.state_${st.key}`)}</Badge
 											>
-										{:else}
-											<Badge color="secondary">{$_('melder.status_cancelled')}</Badge>
 										{/if}
 									</td>
 									<td class="text-end">
@@ -219,6 +274,82 @@
 										{/if}
 									</td>
 								</tr>
+								{#if r.status !== 'STORNIERT' && (r.requires_document || r.fee_amount || r.rejection_reason)}
+									<tr class="small">
+										<td colspan="7" class="border-top-0 pt-0 ps-4 text-body-secondary">
+											{#if r.rejection_reason}
+												<div class="text-danger">
+													<Icon name="x-octagon" class="me-1" />{r.rejection_reason}
+												</div>
+											{/if}
+											{#each r.open_items as item (item)}
+												<div>
+													<Icon name="hourglass-split" class="me-1" />{$_(`melder.open_${item}`)}
+												</div>
+											{/each}
+											{#if r.document_status === 'ABGELEHNT' && r.document_reject_reason}
+												<div class="text-danger">
+													{$_('melder.document_rejected_reason')}: {r.document_reject_reason}
+												</div>
+											{/if}
+											{#if r.fee_amount}
+												<div>
+													<Icon name="cash-coin" class="me-1" />{$_('anmeldung.fee')}:
+													<strong>{fmtEuro(r.fee_amount, $locale)}</strong>
+													{#if r.affiliation_name}({r.affiliation_name}){/if}
+													{#if r.fee_on_site}
+														· {$_('anmeldung.fee_on_site_short')}
+													{:else if r.payment_confirmed_at}
+														· <span class="text-success">{$_('melder.payment_received')}</span>
+													{:else if r.status === 'AKTIV'}
+														· {$_('melder.payment_purpose')}:
+														<strong class="user-select-all">{r.payment_purpose}</strong>
+													{/if}
+												</div>
+											{/if}
+											{#if r.requires_document}
+												<div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+													<span>
+														<Icon name="file-earmark-image" class="me-1" />{$_(
+															'anmeldung.document'
+														)}:
+														{#if r.has_document}
+															<Badge color={docColor[r.document_status] ?? 'secondary'}
+																>{$_(`melder.doc_${r.document_status}`)}</Badge
+															>
+														{:else}
+															{$_('melder.doc_missing')}
+														{/if}
+													</span>
+													{#if r.has_document}
+														<Button
+															size="sm"
+															color="link"
+															class="p-0"
+															onclick={() => showDocument(r)}
+														>
+															{$_('melder.doc_show')}
+														</Button>
+													{/if}
+													{#if r.can_upload}
+														<Button
+															size="sm"
+															color="outline-primary"
+															disabled={uploading === r.id}
+															onclick={() => chooseFile(r)}
+														>
+															{#if uploading === r.id}<Spinner size="sm" class="me-1" />{:else}<Icon
+																	name="upload"
+																	class="me-1"
+																/>{/if}
+															{r.has_document ? $_('melder.doc_replace') : $_('melder.doc_upload')}
+														</Button>
+													{/if}
+												</div>
+											{/if}
+										</td>
+									</tr>
+								{/if}
 							{/each}
 						</tbody>
 					</Table>
@@ -285,6 +416,22 @@
 				{/if}
 			</CardBody>
 		</Card>
+		<input
+			bind:this={uploadInput}
+			type="file"
+			class="d-none"
+			accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"
+			onchange={(e) => uploadFile((e.target as HTMLInputElement).files?.[0])}
+		/>
+		<DocumentModal
+			open={docView !== null}
+			url={docView?.url ?? null}
+			contentType={docView?.r.document_content_type ?? ''}
+			title={docView
+				? `${docView.r.document_filename} – ${docView.r.last_name}, ${docView.r.first_name}`
+				: ''}
+			onClose={closeDocument}
+		/>
 		<Alert color="light" class="border small mt-3 mb-0">
 			<Icon name="shield-lock" class="me-1" />{$_('melder.privacy_hint')}
 		</Alert>

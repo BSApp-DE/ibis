@@ -13,7 +13,9 @@ from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.http import FileResponse
 from django.utils import timezone
+from ninja import File
 from ninja.errors import HttpError
+from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
@@ -34,6 +36,9 @@ from masterdata.models import (
 from tournaments.api import _get_tournament
 from tournaments.models import Tournament
 
+from . import workflow
+from .documents import content_type_of, normalize_document
+
 from .auth import RegistrantAuth, issue_token
 from .models import Archer, ArcherContact, MagicLinkToken, Registrant, Registration
 from .schemas import (
@@ -49,6 +54,7 @@ from .schemas import (
     RegistrantSchema,
     RegistrantTokenSchema,
     RegistrationSchema,
+    RejectDocumentSchema,
     VerifySchema,
 )
 
@@ -80,6 +86,13 @@ def _public_dict(t: Tournament) -> dict:
         'location': t.location, 'has_announcement': bool(t.announcement_pdf),
         'registration_open': registration_open(t), 'forwarding_enabled': t.forwarding_enabled,
         'forwarding_target': t.forwarding_target, 'allow_multiple_starts': t.allow_multiple_starts,
+        'requires_document': t.requires_document, 'document_hint': t.document_hint,
+        'fee_enabled': t.fee_enabled, 'fee_on_site': t.fee_on_site,
+        'affiliations': [{'id': a.id, 'name': a.name} for a in t.affiliations.all()],
+        'fees': [
+            {'class_group': fe.class_group, 'affiliation_id': fe.affiliation_id, 'amount': fe.amount}
+            for fe in t.fees.all()
+        ],
     }
 
 
@@ -144,7 +157,43 @@ def _registration_dict(r: Registration) -> dict:
         'forwarding_requested': r.forwarding_requested, 'status': r.status, 'created_at': r.created_at,
         'cancelled_at': r.cancelled_at,
         'can_cancel': r.status == Registration.Status.AKTIV and not t.deadline_passed(),
+        **_requirement_fields(r),
+        'can_upload': r.status == Registration.Status.AKTIV and t.requires_document and not t.deadline_passed(),
     }
+
+
+def _requirement_fields(r: Registration) -> dict:
+    """Stand der Eingangsvoraussetzungen, gleich für Melder und Sportleiter."""
+    t = r.tournament
+    return {
+        'reference': r.reference,
+        'confirmed_at': r.confirmed_at,
+        'rejection_reason': r.rejection_reason,
+        'open_items': workflow.open_items(r) if r.status == Registration.Status.AKTIV else [],
+        'requires_document': t.requires_document,
+        'requires_fee': t.requires_fee,
+        'fee_on_site': t.fee_enabled and t.fee_on_site,
+        'fee_amount': r.fee_amount,
+        'affiliation_name': r.affiliation_name,
+        'payment_purpose': r.payment_purpose if t.fee_enabled else '',
+        'payment_confirmed_at': r.payment_confirmed_at,
+        'has_document': bool(r.document),
+        'document_filename': r.document_filename,
+        'document_content_type': content_type_of(r.document.name) if r.document else '',
+        'document_status': r.document_status,
+        'document_reject_reason': r.document_reject_reason,
+    }
+
+
+def _serve_document(r: Registration):
+    if not r.document:
+        raise HttpError(404, 'Kein Dokument hochgeladen')
+    try:
+        fh = r.document.open('rb')
+    except FileNotFoundError:
+        raise HttpError(404, 'Kein Dokument hochgeladen')
+    return FileResponse(fh, content_type=content_type_of(r.document.name), as_attachment=False,
+                        filename=r.document_filename or r.document.name.rsplit('/', 1)[-1])
 
 
 def _check_person(gender: str | None, birth_year: int | None) -> None:
@@ -322,6 +371,7 @@ class RegistrantController:
                 'competition_class_id': cc.id if cc else None, 'competition_class_number': cc.number if cc else None,
                 'competition_class_name': cc.name if cc else None, 'is_promoted': r.is_promoted,
                 'promotion_obsolete': r.promotion_obsolete, 'already_registered': d.id in registered,
+                'class_group': ('JUGEND' if cc.age_class.is_youth else 'ERWACHSENE') if cc else None,
             })
         return result
 
@@ -347,9 +397,26 @@ class RegistrantController:
             raise HttpError(409, 'Dieser Schütze ist in dieser Disziplin bereits angemeldet.')
         if active.exists() and not t.allow_multiple_starts:
             raise HttpError(400, 'Bei diesem Turnier ist nur ein Start je Schütze möglich.')
+
+        affiliation, fee_amount = None, None
+        if t.fee_enabled:
+            affiliations = list(t.affiliations.all())
+            if affiliations:
+                affiliation = next((a for a in affiliations if a.id == data.affiliation_id), None)
+                if affiliation is None:
+                    raise HttpError(400, 'Bitte die Zugehörigkeit für die Gebühr wählen.')
+            fee_amount = t.fee_for(result.competition_class.age_class.is_youth, affiliation.id if affiliation else None)
+            if fee_amount is None:
+                raise HttpError(400, 'Für diese Klasse ist keine Gebühr hinterlegt. Bitte den Ausrichter informieren.')
         try:
             with transaction.atomic():
+                Tournament.objects.select_for_update().get(pk=t.pk)  # Anmeldenummern fortlaufend vergeben
+                last = Registration.objects.filter(tournament=t).order_by('-reference_no').first()
                 r = Registration.objects.create(
+                    reference_no=(last.reference_no if last else 0) + 1,
+                    affiliation=affiliation, affiliation_name=affiliation.name if affiliation else '',
+                    fee_amount=fee_amount,
+                    confirmed_at=None if t.has_requirements else timezone.now(),
                     tournament=t, archer=contact.archer, discipline=discipline,
                     competition_class=result.competition_class, is_promoted=result.is_promoted,
                     forwarding_requested=data.forwarding_requested and t.forwarding_enabled,
@@ -360,18 +427,54 @@ class RegistrantController:
                 )
         except IntegrityError:
             raise HttpError(409, 'Dieser Schütze ist in dieser Disziplin bereits angemeldet.')
-        send_branded_mail(
-            f'Anmeldung eingegangen: {t.title}', 'emails/anmeldung_eingang.html',
-            {'r': r, 'deadline': t.registration_deadline}, [request.auth.email],
-        )
+        workflow.send_receipt(r)
         return 201, _registration_dict(r)
 
     @route.get('/registrations', response=list[RegistrationSchema])
     def my_registrations(self, request):
+        for t in Tournament.objects.filter(
+            registrations__registered_by=request.auth, deadline_processed_at__isnull=True,
+            registration_deadline__lt=timezone.localdate(),
+        ).distinct():
+            workflow.process_deadline(t)
         qs = Registration.objects.select_related('tournament', 'discipline', 'competition_class').filter(
             registered_by=request.auth,
         ).order_by('-tournament__date_from', 'snapshot_last_name')
         return [_registration_dict(r) for r in qs]
+
+    def _own(self, request, registration_id: int) -> Registration:
+        r = Registration.objects.select_related('tournament', 'discipline', 'competition_class', 'registered_by').filter(
+            pk=registration_id, registered_by=request.auth,
+        ).first()
+        if r is None:
+            raise HttpError(404, 'Anmeldung nicht gefunden')
+        return r
+
+    @route.post('/registrations/{registration_id}/document', response=RegistrationSchema)
+    def upload_document(self, request, registration_id: int, file: UploadedFile = File(...)):
+        """Schießzettel hochladen oder austauschen (bis zum Meldeschluss). Setzt die Prüfung auf „offen“."""
+        r = self._own(request, registration_id)
+        t = r.tournament
+        if not t.requires_document:
+            raise HttpError(400, 'Für dieses Turnier ist kein Dokument vorgesehen.')
+        if r.status != Registration.Status.AKTIV:
+            raise HttpError(400, 'Die Anmeldung ist nicht mehr aktiv.')
+        if t.deadline_passed():
+            raise HttpError(400, 'Nach dem Meldeschluss kann kein Dokument mehr hochgeladen werden.')
+        content, _ = normalize_document(file)
+        original = (file.name or content.name)[:255]
+        r.delete_document()
+        r.document = content
+        r.document_filename = original
+        r.document_uploaded_at = timezone.now()
+        r.document_status = Registration.DocumentStatus.OFFEN
+        r.save()
+        workflow.unconfirm(r)
+        return _registration_dict(r)
+
+    @route.get('/registrations/{registration_id}/document')
+    def download_document(self, request, registration_id: int):
+        return _serve_document(self._own(request, registration_id))
 
     @route.post('/registrations/{registration_id}/cancel', response=RegistrationSchema)
     def cancel(self, request, registration_id: int):
@@ -381,7 +484,7 @@ class RegistrantController:
         if r is None:
             raise HttpError(404, 'Anmeldung nicht gefunden')
         if r.status != Registration.Status.AKTIV:
-            raise HttpError(400, 'Die Anmeldung ist bereits storniert.')
+            raise HttpError(400, 'Die Anmeldung ist nicht mehr aktiv.')
         if r.tournament.deadline_passed():
             raise HttpError(400, 'Nach dem Meldeschluss ist kein Storno mehr möglich.')
         r.status = Registration.Status.STORNIERT
@@ -413,12 +516,35 @@ def _setup_fields(s) -> dict:
     }
 
 
+def _participant_row(r: Registration, setup=None, possible_duplicate: bool = False) -> dict:
+    if setup is None:
+        setup = shooting_setup(r.competition_class, r.tournament.competition_type, r.snapshot_gender)
+    return {
+        **_setup_fields(setup),
+        'age_class_name': r.competition_class.age_class.name,
+        'id': r.id, 'last_name': r.snapshot_last_name, 'first_name': r.snapshot_first_name,
+        'birth_year': r.snapshot_birth_year, 'gender': r.snapshot_gender, 'club_name': r.snapshot_club_name,
+        'federation_code': r.archer.federation.code, 'member_no': r.archer.member_no,
+        'discipline_name': r.discipline.name, 'competition_class_number': r.competition_class.number,
+        'competition_class_name': r.competition_class.name, 'is_promoted': r.is_promoted,
+        'forwarding_requested': r.forwarding_requested, 'status': r.status,
+        'registrant_email': r.registered_by.email if r.registered_by else None,
+        'created_at': r.created_at, 'data_mismatch': _mismatch(r), 'possible_duplicate': possible_duplicate,
+        **_requirement_fields(r),
+        'needs_review': workflow.needs_review(r),
+        'can_reject_document': (
+            r.status == Registration.Status.AKTIV and bool(r.document) and not r.tournament.deadline_passed()
+        ),
+    }
+
+
 @api_controller('/tournaments', tags=['Turniere'], auth=JWTAuth())
 class TournamentRegistrationController:
 
     @route.get('/{tournament_id}/registrations', response=list[ParticipantSchema])
     def participants(self, request, tournament_id: int):
         t = _get_tournament(request.user, tournament_id, 'view')
+        workflow.process_deadline(t)
         qs = list(t.registrations.select_related(
             'archer__federation', 'discipline', 'competition_class__age_class', 'registered_by',
         ))
@@ -457,18 +583,69 @@ class TournamentRegistrationController:
             )
 
         qs.sort(key=sort_key)
-        return [
-            {
-                **_setup_fields(setup_of(r)),
-                'age_class_name': r.competition_class.age_class.name,
-                'id': r.id, 'last_name': r.snapshot_last_name, 'first_name': r.snapshot_first_name,
-                'birth_year': r.snapshot_birth_year, 'gender': r.snapshot_gender, 'club_name': r.snapshot_club_name,
-                'federation_code': r.archer.federation.code, 'member_no': r.archer.member_no,
-                'discipline_name': r.discipline.name, 'competition_class_number': r.competition_class.number,
-                'competition_class_name': r.competition_class.name, 'is_promoted': r.is_promoted,
-                'forwarding_requested': r.forwarding_requested, 'status': r.status,
-                'registrant_email': r.registered_by.email if r.registered_by else None,
-                'created_at': r.created_at, 'data_mismatch': _mismatch(r), 'possible_duplicate': duplicate(r),
-            }
-            for r in qs
-        ]
+        return [_participant_row(r, setup_of(r), duplicate(r)) for r in qs]
+
+    # ── Eingangsvoraussetzungen prüfen (01, 3.3.2) ──────────────────────────
+
+    def _registration(self, request, tournament_id: int, registration_id: int, perm: str = 'change') -> Registration:
+        t = _get_tournament(request.user, tournament_id, perm)
+        r = t.registrations.select_related(
+            'tournament', 'archer__federation', 'discipline', 'competition_class__age_class', 'registered_by',
+        ).filter(pk=registration_id).first()
+        if r is None:
+            raise HttpError(404, 'Anmeldung nicht gefunden')
+        return r
+
+    @route.get('/{tournament_id}/registrations/{registration_id}/document')
+    def document(self, request, tournament_id: int, registration_id: int):
+        return _serve_document(self._registration(request, tournament_id, registration_id, 'view'))
+
+    @route.post('/{tournament_id}/registrations/{registration_id}/document/accept', response=ParticipantSchema)
+    def accept_document(self, request, tournament_id: int, registration_id: int):
+        r = self._registration(request, tournament_id, registration_id)
+        if r.status != Registration.Status.AKTIV or not r.document:
+            raise HttpError(400, 'Es gibt kein Dokument zu prüfen.')
+        r.document_status = Registration.DocumentStatus.AKZEPTIERT
+        r.document_reject_reason = ''
+        r.document_checked_at, r.document_checked_by = timezone.now(), request.user
+        r.save()
+        workflow.maybe_confirm(r)
+        return _participant_row(r)
+
+    @route.post('/{tournament_id}/registrations/{registration_id}/document/reject', response=ParticipantSchema)
+    def reject_document(self, request, tournament_id: int, registration_id: int, data: RejectDocumentSchema):
+        r = self._registration(request, tournament_id, registration_id)
+        if r.status != Registration.Status.AKTIV or not r.document:
+            raise HttpError(400, 'Es gibt kein Dokument zu prüfen.')
+        if r.tournament.deadline_passed():
+            # Späte Ablehnung wäre benachteiligend: Der Teilnehmer könnte nicht mehr reagieren (01, 3.3.2)
+            raise HttpError(400, 'Nach dem Meldeschluss kann ein Dokument nicht mehr abgelehnt werden.')
+        r.document_status = Registration.DocumentStatus.ABGELEHNT
+        r.document_reject_reason = data.reason.strip()
+        r.document_checked_at, r.document_checked_by = timezone.now(), request.user
+        r.save()
+        workflow.unconfirm(r)
+        workflow.notify_document_rejected(r)
+        return _participant_row(r)
+
+    @route.post('/{tournament_id}/registrations/{registration_id}/payment/confirm', response=ParticipantSchema)
+    def confirm_payment(self, request, tournament_id: int, registration_id: int):
+        r = self._registration(request, tournament_id, registration_id)
+        if not r.tournament.fee_enabled or r.status != Registration.Status.AKTIV:
+            raise HttpError(400, 'Für diese Anmeldung ist keine Zahlung zu bestätigen.')
+        if not r.payment_confirmed_at:
+            r.payment_confirmed_at, r.payment_confirmed_by = timezone.now(), request.user
+            r.save(update_fields=['payment_confirmed_at', 'payment_confirmed_by'])
+        workflow.maybe_confirm(r)
+        return _participant_row(r)
+
+    @route.post('/{tournament_id}/registrations/{registration_id}/payment/revoke', response=ParticipantSchema)
+    def revoke_payment(self, request, tournament_id: int, registration_id: int):
+        """Versehentlich bestätigte Zahlung zurücknehmen (die Anmeldung wird wieder vorläufig)."""
+        r = self._registration(request, tournament_id, registration_id)
+        if r.status != Registration.Status.AKTIV:
+            raise HttpError(400, 'Die Anmeldung ist nicht mehr aktiv.')
+        r.payment_confirmed_at, r.payment_confirmed_by = None, None
+        r.save(update_fields=['payment_confirmed_at', 'payment_confirmed_by'])
+        workflow.unconfirm(r)
+        return _participant_row(r)

@@ -9,6 +9,7 @@ gespeichert) → Sportleiter prüft → `POST /tournaments` → `PATCH /tourname
 """
 from types import SimpleNamespace
 
+from django.db import transaction
 from django.http import FileResponse
 from ninja import File
 from ninja.errors import HttpError
@@ -21,7 +22,7 @@ from vereinsverwaltung.models import Verein
 from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids
 
 from .extraction import extract_from_pdf
-from .models import Tournament
+from .models import Tournament, TournamentAffiliation, TournamentFee
 from .schemas import (
     EDITABLE_STATUS,
     CreateTournamentSchema,
@@ -58,6 +59,16 @@ def _to_dict(t: Tournament, full: bool = True) -> dict:
             forwarding_enabled=t.forwarding_enabled,
             forwarding_target=t.forwarding_target,
             allow_multiple_starts=t.allow_multiple_starts,
+            requires_document=t.requires_document,
+            document_hint=t.document_hint,
+            fee_enabled=t.fee_enabled,
+            fee_on_site=t.fee_on_site,
+            affiliations=[a.name for a in t.affiliations.all()],
+            fees=[
+                {'class_group': f.class_group, 'affiliation': f.affiliation.name if f.affiliation else None,
+                 'amount': f.amount}
+                for f in t.fees.select_related('affiliation')
+            ],
             value1_label=t.value1_label,
             value1_type=t.value1_type,
             value2_enabled=t.value2_enabled,
@@ -101,6 +112,52 @@ def _validate_or_400(t) -> None:
         validate_tournament(t)
     except ValueError as e:
         raise HttpError(400, str(e))
+
+
+def _apply_fees(t: Tournament, affiliations: list[str] | None, fees: list | None) -> None:
+    """Zugehörigkeiten (per Name, vorhandene bleiben erhalten) und Gebührentabelle (komplett ersetzt) speichern."""
+    if affiliations is not None:
+        names = [n.strip() for n in affiliations]
+        if any(not n or len(n) > 60 for n in names):
+            raise HttpError(400, 'Zugehörigkeiten brauchen eine Bezeichnung (höchstens 60 Zeichen).')
+        if len({n.casefold() for n in names}) != len(names):
+            raise HttpError(400, 'Jede Zugehörigkeit darf nur einmal vorkommen.')
+        t.affiliations.exclude(name__in=names).delete()
+        for i, name in enumerate(names):
+            TournamentAffiliation.objects.update_or_create(tournament=t, name=name, defaults={'sort_order': i})
+    if fees is not None:
+        by_name = {a.name: a for a in t.affiliations.all()}
+        seen = set()
+        rows = []
+        for f in fees:
+            f = f if isinstance(f, dict) else f.model_dump()
+            if f['class_group'] not in TournamentFee.ClassGroup.values:
+                raise HttpError(400, 'Unbekannte Klassengruppe.')
+            name = (f.get('affiliation') or '').strip() or None
+            if name is not None and name not in by_name:
+                raise HttpError(400, f'Unbekannte Zugehörigkeit „{name}“.')
+            if name is None and by_name:
+                raise HttpError(400, 'Bitte die Gebühr je Zugehörigkeit angeben.')
+            key = (f['class_group'], name)
+            if key in seen:
+                raise HttpError(400, 'Doppelter Eintrag in der Gebührentabelle.')
+            seen.add(key)
+            rows.append(TournamentFee(tournament=t, class_group=f['class_group'],
+                                      affiliation=by_name.get(name) if name else None, amount=f['amount']))
+        t.fees.all().delete()
+        TournamentFee.objects.bulk_create(rows)
+    elif affiliations is not None:
+        # Gebühren gelöschter Zugehörigkeiten sind per CASCADE weg; Einträge „ohne Zugehörigkeit“ passen nicht mehr
+        if t.affiliations.exists():
+            t.fees.filter(affiliation__isnull=True).delete()
+
+
+def _check_publishable(t: Tournament) -> None:
+    if t.status != Tournament.Status.VEROEFFENTLICHT:
+        return
+    missing = t.missing_fees()
+    if missing:
+        raise HttpError(400, 'Zum Veröffentlichen fehlt die Gebühr für: ' + ', '.join(missing) + '.')
 
 
 def _read_pdf(upload: UploadedFile) -> UploadedFile:
@@ -149,13 +206,16 @@ class TournamentController:
             raise HttpError(403, 'Forbidden')
         verein = _check_verein(request.user, data.verein_id)
         _validate_or_400(data)
-        values = data.model_dump(exclude={'verein_id'})
+        values = data.model_dump(exclude={'verein_id', 'affiliations', 'fees'})
+        values['document_hint'] = values['document_hint'].strip()
         values['date_to'] = values['date_to'] or values['date_from']
         values['sport_year'] = values['sport_year'] or sport_year_for(values['date_from'])
         values['value2_type'] = values['value2_type'] or ''
         if not values['value2_enabled']:
             values['value2_label'], values['value2_type'] = '', ''
-        t = Tournament.objects.create(verein=verein, created_by=request.user, **values)
+        with transaction.atomic():
+            t = Tournament.objects.create(verein=verein, created_by=request.user, **values)
+            _apply_fees(t, data.affiliations, data.fees)
         return 201, _to_dict(t)
 
     @route.get('/{tournament_id}', response=TournamentSchema)
@@ -166,8 +226,11 @@ class TournamentController:
     def update_tournament(self, request, tournament_id: int, data: UpdateTournamentSchema):
         t = _get_tournament(request.user, tournament_id, 'change')
         changes = data.model_dump(exclude_unset=True)
+        affiliations = changes.pop('affiliations', None)
+        fees = changes.pop('fees', None)
         for key in ('title', 'kind', 'competition_type', 'date_from', 'location', 'value1_label',
-                    'value1_type', 'forwarding_enabled', 'allow_multiple_starts', 'value2_enabled'):
+                    'value1_type', 'forwarding_enabled', 'allow_multiple_starts', 'value2_enabled',
+                    'requires_document', 'fee_enabled', 'fee_on_site'):
             if key in changes and changes[key] is None:
                 raise HttpError(400, f'Feld „{key}“ darf nicht leer sein.')
         if 'status' in changes and changes['status'] not in EDITABLE_STATUS:
@@ -179,18 +242,21 @@ class TournamentController:
             changes['sport_year'] = sport_year_for(changes.get('date_from', t.date_from))
         if 'date_to' in changes and changes['date_to'] is None:
             changes['date_to'] = changes.get('date_from', t.date_from)
-        for key in ('forwarding_target', 'value2_label', 'value2_type'):
+        for key in ('forwarding_target', 'value2_label', 'value2_type', 'document_hint'):
             if key in changes and changes[key] is None:
                 changes[key] = ''
 
         merged = SimpleNamespace(**{**_to_dict(t), **changes})
         _validate_or_400(merged)
 
-        for key, value in changes.items():
-            setattr(t, key, value)
-        if not t.value2_enabled:
-            t.value2_label, t.value2_type = '', ''
-        t.save()
+        with transaction.atomic():
+            for key, value in changes.items():
+                setattr(t, key, value.strip() if key == 'document_hint' else value)
+            if not t.value2_enabled:
+                t.value2_label, t.value2_type = '', ''
+            t.save()
+            _apply_fees(t, affiliations, fees)
+            _check_publishable(t)
         return _to_dict(t)
 
     @route.delete('/{tournament_id}', response={204: None})

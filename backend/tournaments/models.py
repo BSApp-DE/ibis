@@ -2,7 +2,10 @@
 
 Ein Turnier = genau ein Wettkampf. Liga-Wettkämpfe und Vereinsmeisterschaften sind ebenfalls
 Turniere (`kind`). Das Sportjahr (`sport_year`) ist die Referenz für die Klassenzuordnung; es wird
-aus dem Beginn vorbelegt und kann um ein Jahr abweichen. Die Eingangsvoraussetzungen folgen mit der Anmeldung.
+aus dem Beginn vorbelegt und kann um ein Jahr abweichen.
+
+Eingangsvoraussetzungen (01, 3.3.2): Dokument (Schießzettel) und/oder Gebühr. Die Gebühr hängt von der Klassengruppe
+(Jugend/Erwachsene) und der Zugehörigkeit ab (`TournamentAffiliation`, `TournamentFee`). Keine Bankdaten.
 """
 import uuid
 
@@ -70,6 +73,16 @@ class Tournament(models.Model):
     forwarding_target = models.CharField(max_length=100, blank=True, default='')
     allow_multiple_starts = models.BooleanField(default=False)
 
+    # Eingangsvoraussetzungen (01, 3.3.2)
+    requires_document = models.BooleanField(default=False)
+    document_hint = models.CharField(max_length=300, blank=True, default='')
+    fee_enabled = models.BooleanField(default=False)
+    # Gebühr vor Ort: Betrag wird ausgewiesen, ist aber keine Voraussetzung (Anmeldung gleich fix)
+    fee_on_site = models.BooleanField(default=False)
+    # Idempotenz für den Job zum Meldeschluss bzw. die Erinnerung (registrations.deadline)
+    deadline_processed_at = models.DateTimeField(null=True, blank=True)
+    reminder_sent_at = models.DateTimeField(null=True, blank=True)
+
     value1_label = models.CharField(max_length=30, default='Ringe')
     value1_type = models.CharField(max_length=10, choices=ValueType.choices, default=ValueType.POINTS)
     value2_enabled = models.BooleanField(default=False)
@@ -101,9 +114,74 @@ class Tournament(models.Model):
     def deadline_passed(self) -> bool:
         return timezone.localdate() > self.registration_deadline
 
+    @property
+    def requires_fee(self) -> bool:
+        """Gebühr als Eingangsvoraussetzung (nicht bei „Gebühr vor Ort“)."""
+        return self.fee_enabled and not self.fee_on_site
+
+    @property
+    def has_requirements(self) -> bool:
+        return self.requires_document or self.requires_fee
+
+    def fee_for(self, is_youth: bool, affiliation_id: int | None):
+        """Betrag aus der Gebührentabelle oder None."""
+        group = TournamentFee.ClassGroup.JUGEND if is_youth else TournamentFee.ClassGroup.ERWACHSENE
+        fee = self.fees.filter(class_group=group, affiliation_id=affiliation_id).first()
+        return fee.amount if fee else None
+
+    def missing_fees(self) -> list[str]:
+        """Fehlende Einträge der Gebührentabelle (Klassengruppe × Zugehörigkeit)."""
+        if not self.fee_enabled:
+            return []
+        affiliations = list(self.affiliations.all()) or [None]
+        have = {(f.class_group, f.affiliation_id) for f in self.fees.all()}
+        missing = []
+        for group in TournamentFee.ClassGroup:
+            for a in affiliations:
+                if (group.value, a.id if a else None) not in have:
+                    missing.append(f'{group.label}{" / " + a.name if a else ""}')
+        return missing
+
     def delete_announcement(self) -> None:
         if self.announcement_pdf:
             self.announcement_pdf.delete(save=False)
         self.announcement_pdf = None
         self.announcement_filename = ''
         self.extraction = None
+
+
+class TournamentAffiliation(models.Model):
+    """Zugehörigkeit für die Gebühr, z. B. „Vereinsmitglied“ / „Extern“. Der Melder wählt sie bei der Anmeldung."""
+
+    tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name='affiliations')
+    name = models.CharField(max_length=60)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['sort_order', 'id']
+        constraints = [models.UniqueConstraint(fields=['tournament', 'name'], name='uniq_affiliation_name')]
+        verbose_name = 'Zugehörigkeit'
+        verbose_name_plural = 'Zugehörigkeiten'
+
+    def __str__(self):
+        return self.name
+
+
+class TournamentFee(models.Model):
+    """Gebührentabelle: Klassengruppe × Zugehörigkeit (leer = ohne Zugehörigkeit) → Betrag."""
+
+    class ClassGroup(models.TextChoices):
+        JUGEND = 'JUGEND', 'Jugend'
+        ERWACHSENE = 'ERWACHSENE', 'Erwachsene'
+
+    tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name='fees')
+    class_group = models.CharField(max_length=20, choices=ClassGroup.choices)
+    affiliation = models.ForeignKey(TournamentAffiliation, null=True, blank=True, on_delete=models.CASCADE, related_name='fees')
+    amount = models.DecimalField(max_digits=7, decimal_places=2)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['tournament', 'class_group', 'affiliation'], name='uniq_fee'),
+        ]
+        verbose_name = 'Gebühr'
+        verbose_name_plural = 'Gebühren'

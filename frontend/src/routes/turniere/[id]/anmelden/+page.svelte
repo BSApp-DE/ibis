@@ -17,6 +17,7 @@
 	import { registrant } from '$lib/stores/registrant.svelte';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import { fmtDate, fmtRange } from '$lib/format';
+	import { fmtEuro, registrationState } from '$lib/requirements';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PdfViewer from '$lib/components/PdfViewer.svelte';
 	import ArcherForm from '$lib/components/ArcherForm.svelte';
@@ -57,16 +58,47 @@
 	let forwarding = $state(false);
 	let consent = $state(false);
 	let submitting = $state(false);
+	let affiliationId = $state<number | null>(null);
+	let documentFile = $state<File | null>(null);
+	let fileInput = $state<HTMLInputElement | null>(null);
+
+	const needsAffiliation = $derived(
+		!!tournament?.fee_enabled && (tournament?.affiliations.length ?? 0) > 0
+	);
+	/** Gebühr für den gewählten Start (Klassengruppe aus der Wettkampfklasse × Zugehörigkeit). */
+	const feeAmount = $derived.by(() => {
+		if (!tournament?.fee_enabled || !selectedPreview?.class_group) return null;
+		const aff = needsAffiliation ? Number(affiliationId) || null : null;
+		if (needsAffiliation && !aff) return null;
+		return (
+			tournament.fees.find(
+				(f) => f.class_group === selectedPreview.class_group && f.affiliation_id === aff
+			)?.amount ?? null
+		);
+	});
+
+	function pickFile(file: File | undefined) {
+		if (!file) return;
+		if (file.size > 10 * 1024 * 1024) {
+			toasts.error($_('anmeldung.document_too_large'));
+			return;
+		}
+		documentFile = file;
+	}
 
 	const selectedPreview = $derived(preview.find((p) => p.discipline_id === Number(disciplineId)));
 	const tournamentRegistrations = $derived(
 		registrations.filter((r) => r.tournament_id === tournamentId && r.status === 'AKTIV')
+	);
+	const feeSum = $derived(
+		tournamentRegistrations.reduce((s, r) => s + (r.fee_amount ? Number(r.fee_amount) : 0), 0)
 	);
 	const canSubmit = $derived(
 		!!archerId &&
 			!!selectedPreview?.competition_class_id &&
 			!selectedPreview.already_registered &&
 			consent &&
+			(!needsAffiliation || !!affiliationId) &&
 			!submitting
 	);
 
@@ -160,15 +192,29 @@
 					archer_id: archerId!,
 					discipline_id: Number(disciplineId),
 					forwarding_requested: tournament.forwarding_enabled && forwarding,
-					publication_consent: consent
+					publication_consent: consent,
+					affiliation_id: needsAffiliation ? Number(affiliationId) : null
 				},
 				registrant.token!
 			);
-			registrations = [r, ...registrations];
+			let saved = r;
+			if (documentFile && r.can_upload) {
+				try {
+					saved = await registrantApi.uploadDocument(r.id, documentFile, registrant.token!);
+				} catch (err) {
+					// Anmeldung ist gespeichert; das Dokument kann unter „Meine Anmeldungen“ nachgereicht werden
+					toastFromError(err);
+				}
+			}
+			registrations = [saved, ...registrations];
 			toasts.success(
-				$_('anmeldung.registered', { values: { name: `${r.first_name} ${r.last_name}` } })
+				$_(saved.confirmed_at ? 'anmeldung.registered' : 'anmeldung.registered_provisional', {
+					values: { name: `${r.first_name} ${r.last_name}` }
+				})
 			);
 			forwarding = false;
+			documentFile = null;
+			if (fileInput) fileInput.value = '';
 			await selectArcher(archerId);
 		} catch (err) {
 			toastFromError(err);
@@ -232,6 +278,30 @@
 				{:else}
 					{#if tournament.kind === 'LIGA'}
 						<Alert color="info" class="small">{$_('turniere.kind_hint_liga')}</Alert>
+					{/if}
+					{#if tournament.requires_document || tournament.fee_enabled}
+						<Alert color="light" class="border small">
+							<div class="fw-semibold mb-1">
+								<Icon name="clipboard-check" class="me-1" />{$_('anmeldung.requirements_title')}
+							</div>
+							<ul class="mb-1 ps-3">
+								{#if tournament.requires_document}
+									<li>
+										{$_('anmeldung.req_document')}{#if tournament.document_hint}: {tournament.document_hint}{/if}
+									</li>
+								{/if}
+								{#if tournament.fee_enabled}
+									<li>
+										{tournament.fee_on_site
+											? $_('anmeldung.req_fee_on_site')
+											: $_('anmeldung.req_fee_transfer')}
+									</li>
+								{/if}
+							</ul>
+							{#if tournament.requires_document || !tournament.fee_on_site}
+								<div class="text-muted">{$_('anmeldung.req_provisional')}</div>
+							{/if}
+						</Alert>
 					{/if}
 					<Card class="mb-3">
 						<CardHeader class="fw-semibold d-flex justify-content-between align-items-center">
@@ -323,6 +393,39 @@
 											</Alert>
 										{/if}
 
+										{#if needsAffiliation}
+											<FormGroup>
+												<Label for="affiliation">{$_('turniere.affiliation')} *</Label>
+												<Input id="affiliation" type="select" bind:value={affiliationId}>
+													<option value={null}>–</option>
+													{#each tournament.affiliations as a (a.id)}
+														<option value={a.id}>{a.name}</option>
+													{/each}
+												</Input>
+											</FormGroup>
+										{/if}
+										{#if feeAmount !== null}
+											<p class="small">
+												<Icon name="cash-coin" class="me-1" />{$_('anmeldung.fee')}:
+												<strong>{fmtEuro(feeAmount, $locale)}</strong>
+												{#if tournament.fee_on_site}({$_('anmeldung.fee_on_site_short')}){/if}
+											</p>
+										{/if}
+										{#if tournament.requires_document}
+											<FormGroup>
+												<Label for="document">{$_('anmeldung.document')}</Label>
+												<input
+													bind:this={fileInput}
+													id="document"
+													type="file"
+													class="form-control"
+													accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"
+													onchange={(e) => pickFile((e.target as HTMLInputElement).files?.[0])}
+												/>
+												<div class="form-text">{$_('anmeldung.document_hint')}</div>
+											</FormGroup>
+										{/if}
+
 										{#if tournament.forwarding_enabled}
 											<FormGroup check>
 												<Input
@@ -366,15 +469,29 @@
 							<CardBody class="p-0">
 								<ul class="list-group list-group-flush">
 									{#each tournamentRegistrations as r (r.id)}
-										<li class="list-group-item d-flex justify-content-between">
-											<span>{r.last_name}, {r.first_name}</span>
-											<span class="text-muted small">
+										{@const st = registrationState(r)}
+										<li class="list-group-item d-flex justify-content-between gap-2">
+											<span>
+												{r.last_name}, {r.first_name}
+												<Badge
+													color={st.color}
+													class={st.color === 'warning' ? 'text-dark ms-1' : 'ms-1'}
+													>{$_(`melder.state_${st.key}`)}</Badge
+												>
+											</span>
+											<span class="text-muted small text-end">
 												{r.competition_class_number}
-												{r.competition_class_name} · #{r.id}
+												{r.competition_class_name} · {r.reference}
+												{#if r.fee_amount}· {fmtEuro(r.fee_amount, $locale)}{/if}
 											</span>
 										</li>
 									{/each}
 								</ul>
+								{#if feeSum > 0 && tournamentRegistrations.length > 1}
+									<div class="px-3 py-2 small border-top">
+										{$_('anmeldung.fee_sum', { values: { sum: fmtEuro(feeSum, $locale) } })}
+									</div>
+								{/if}
 							</CardBody>
 						</Card>
 						<div class="small mt-2">

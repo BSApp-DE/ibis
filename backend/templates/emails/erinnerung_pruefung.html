@@ -1,0 +1,12 @@
+{% extends 'emails/base.html' %}
+{% block content %}
+<p style="margin:0 0 16px 0;">Für das Turnier <strong>{{ t.title }}</strong> ist am <strong>{{ t.registration_deadline|date:"d.m.Y" }}</strong> Meldeschluss.
+Noch zu prüfen:</p>
+<ul style="margin:0 0 16px 0;">
+{% if docs %}<li>{{ docs }} ungeprüfte{% if docs == 1 %}r Schießzettel{% else %} Schießzettel{% endif %}</li>{% endif %}
+{% if pays %}<li>{{ pays }} offene Zahlung{% if pays != 1 %}en{% endif %}</li>{% endif %}
+</ul>
+<p style="margin:0 0 16px 0;">Bitte vor dem Meldeschluss prüfen: Nach dem Meldeschluss kann ein Schießzettel nicht mehr abgelehnt werden.
+Ungeprüfte Schießzettel gelten dann als gültig, Anmeldungen ohne bestätigte Zahlung werden abgelehnt.</p>
+<p style="margin:0 0 16px 0;"><a href="{{ link }}" style="color:#487AF5;">Zur Ansicht „zu prüfen“</a></p>
+{% endblock %}

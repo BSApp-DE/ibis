@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
@@ -13,6 +14,12 @@ Status = Tournament.Status
 
 # Über die Maske wählbar; ERGEBNISSE_FREIGEGEBEN setzt später die Ergebniserfassung.
 EDITABLE_STATUS = {Status.ENTWURF, Status.VEROEFFENTLICHT, Status.ABGESAGT}
+
+
+class FeeSchema(BaseModel):
+    class_group: str  # JUGEND / ERWACHSENE
+    affiliation: str | None = None  # Name der Zugehörigkeit, None = ohne
+    amount: Decimal = Field(ge=0, le=9999, decimal_places=2)
 
 
 class TournamentSchema(BaseModel):
@@ -33,6 +40,12 @@ class TournamentSchema(BaseModel):
     forwarding_enabled: bool
     forwarding_target: str
     allow_multiple_starts: bool
+    requires_document: bool
+    document_hint: str
+    fee_enabled: bool
+    fee_on_site: bool
+    affiliations: list[str]
+    fees: list[FeeSchema]
     value1_label: str
     value1_type: str
     value2_enabled: bool
@@ -73,6 +86,12 @@ class _TournamentFields(BaseModel):
     forwarding_enabled: bool = False
     forwarding_target: str = Field(default='', max_length=100)
     allow_multiple_starts: bool = False
+    requires_document: bool = False
+    document_hint: str = Field(default='', max_length=300)
+    fee_enabled: bool = False
+    fee_on_site: bool = False
+    affiliations: list[str] = Field(default=[], max_length=10)
+    fees: list[FeeSchema] = Field(default=[], max_length=30)
     value1_label: str = Field(default='Ringe', min_length=1, max_length=30)
     value1_type: ValueType = ValueType.POINTS
     value2_enabled: bool = False
@@ -98,6 +117,12 @@ class UpdateTournamentSchema(BaseModel):
     forwarding_enabled: bool | None = None
     forwarding_target: str | None = Field(default=None, max_length=100)
     allow_multiple_starts: bool | None = None
+    requires_document: bool | None = None
+    document_hint: str | None = Field(default=None, max_length=300)
+    fee_enabled: bool | None = None
+    fee_on_site: bool | None = None
+    affiliations: list[str] | None = Field(default=None, max_length=10)
+    fees: list[FeeSchema] | None = Field(default=None, max_length=30)
     value1_label: str | None = Field(default=None, min_length=1, max_length=30)
     value1_type: ValueType | None = None
     value2_enabled: bool | None = None

@@ -168,7 +168,22 @@ Alter = Sportjahr − Geburtsjahr, `birth_years(sport_year)`. Referenz ist das *
 | value2_enabled | Bool, Standard false | |
 | value2_label / value2_type | optional | |
 | status | Choice | siehe Statusmodell |
+| requires_document | Bool | ✅ Eingangsvoraussetzung Schießzettel (Foto/PDF) |
+| document_hint | Char(300) | Hinweis für den Melder, welcher Nachweis verlangt ist |
+| fee_enabled | Bool | ✅ Startgebühr nach Gebührentabelle. **Keine Bankdaten** (IBAN steht in der Ausschreibung) |
+| fee_on_site | Bool | Gebühr vor Ort: Betrag wird angezeigt, ist aber **keine** Voraussetzung |
+| deadline_processed_at | DateTime null | Ablehnungen zum Meldeschluss wurden durchgeführt (idempotent) |
+| reminder_sent_at | DateTime null | Erinnerungsmail an die Sportleiter verschickt (einmalig) |
 | created_by, created_at, updated_at | | |
+
+`requires_fee` = `fee_enabled and not fee_on_site`; `has_requirements` = Schießzettel oder `requires_fee`.
+Veröffentlichen ist nur mit vollständiger Gebührentabelle möglich (jede Kombination Klassengruppe × Zugehörigkeit).
+
+**TournamentAffiliation** ✅: Zugehörigkeit, die der Melder wählt (z. B. „Kreismitglied“/„Extern“): tournament, name(60), sort_order,
+UNIQUE(tournament, name). Ohne Zugehörigkeiten gilt ein Betrag je Klassengruppe.
+
+**TournamentFee** ✅: tournament, class_group `JUGEND` (Schüler, Jugend, Junioren) / `ERWACHSENE`, affiliation FK null, amount Decimal(7,2),
+UNIQUE(tournament, class_group, affiliation).
 
 Statusmodell:
 
@@ -241,9 +256,19 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 | registered_by | FK Registrant null | Melder |
 | entered_by | FK User null | wenn der Sportleiter manuell nachmeldet |
 | publication_consent_at | DateTime | Häkchen „Veröffentlichung Start-/Ergebnisliste“ |
-| status | Choice: `AKTIV`, `STORNIERT` | |
+| status | Choice: `AKTIV`, `STORNIERT`, `ABGELEHNT` | `ABGELEHNT` = zum Meldeschluss abgelehnt (`rejection_reason`) |
 | created_at, cancelled_at | | |
+| reference_no | PositiveInt | ✅ Anmeldenummer, fortlaufend **je Turnier** (Anzeige `A-0042`), UNIQUE(tournament, reference_no) |
+| confirmed_at | DateTime null | gesetzt = bestätigt (Mail „Finale Bestätigung“), leer = vorläufig. Ohne Voraussetzungen sofort gesetzt |
+| affiliation / affiliation_name | FK TournamentAffiliation null / Char | Zugehörigkeit, Name als Snapshot |
+| fee_amount | Decimal null | Gebühr als Snapshot |
+| payment_confirmed_at / _by | DateTime / FK User | Zahlungseingang, manuell durch den Sportleiter |
+| document, document_filename, document_uploaded_at | File | nur das aktuelle Dokument, `MEDIA_ROOT/documents/<uuid>`; Bilder als JPEG neu kodiert (ohne EXIF), PDF nur mit `%PDF-`, max. 10 MB; Auslieferung nur über die API |
+| document_status | Choice: `OFFEN`, `AKZEPTIERT`, `ABGELEHNT` | Prüfstatus; neuer Upload setzt `OFFEN` |
+| document_reject_reason, document_checked_at / _by | | Begründung geht per Mail an den Melder |
 | | | **UNIQUE(tournament, archer, discipline) WHERE status = AKTIV** |
+
+Verwendungszweck (`payment_purpose`): Turniertitel + Anmeldenummer.
 
 ### 3.5 Ergebnisse (`results`)
 
@@ -290,6 +315,15 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 - Zweite aktive Anmeldung in einer anderen Disziplin nur bei `allow_multiple_starts`.
 - Stornieren durch den Melder ist bis zum Meldeschluss möglich, danach nur durch den Sportleiter.
 
+### 4.3a Eingangsvoraussetzungen ✅ (`registrations/workflow.py`)
+- Offene Punkte je Anmeldung: `DOKUMENT_FEHLT`, `DOKUMENT_OFFEN`, `DOKUMENT_ABGELEHNT`, `ZAHLUNG_OFFEN`. Sind alle erfüllt
+  (Dokument akzeptiert, Zahlung bestätigt), wird `confirmed_at` gesetzt und die Mail „Finale Bestätigung“ verschickt.
+- Austausch des Dokuments bis zum Meldeschluss; ein neues Dokument macht eine bestätigte Anmeldung wieder vorläufig.
+- Zum Meldeschluss (`process_deadline`, idempotent): Ablehnung bei fehlendem oder abgelehntem Dokument oder unbestätigter Gebühr.
+  Ein **ungeprüftes Dokument gilt als gültig**. Nach dem Meldeschluss kann der Sportleiter kein Dokument mehr ablehnen, nur akzeptieren.
+- Erinnerungsmail an die Sportleiter 3 Tage vor dem Meldeschluss (`REMINDER_DAYS_BEFORE`), wenn noch etwas zu prüfen ist.
+- Auslösung: täglich `python manage.py process_registrations` (Cron) und zusätzlich beim Abruf der Teilnehmerliste bzw. „Meine Anmeldungen“.
+
 ### 4.4a Weitermeldung (Vereinsmeisterschaft)
 - Ein Start gilt als **weitergemeldet**, wenn `forwarding_requested` gesetzt ist, das Ergebnis den Status `OK` hat und das Turnier
   im Status `ERGEBNISSE_FREIGEGEBEN` ist. Das wird berechnet, nicht gespeichert.
@@ -328,16 +362,6 @@ mit globalen Permissions bleibt zusätzlich, damit `PermGuard` im Frontend Menü
 - PostgreSQL für Produktion. Die bedingte Eindeutigkeit (`UniqueConstraint(condition=…)`) funktioniert in SQLite und PostgreSQL.
 
 ## 7. Offene Punkte
-- ❓ Eingangsvoraussetzungen (01, 3.3.2) noch nicht modelliert. Skizze:
-  - `Tournament`: `requires_document`, `document_hint`, `requires_fee`, `fee_payable_on_site` (Gebühr vor Ort → keine Voraussetzung). **Keine Bankdaten**
-  - `TournamentAffiliation`: tournament, Bezeichnung (z. B. „Kreismitglied“/„Extern“), Auswahl durch den Melder
-  - `TournamentFee`: tournament, Klassengruppe `JUGEND` (Schüler, Jugend, Junioren) / `ERWACHSENE`, FK Zugehörigkeit, Betrag
-  - `Registration`: Dokument (File, nur Bild/PDF, nur das aktuelle; Prüfstatus `OFFEN/AKZEPTIERT/ABGELEHNT`, Begründung, geprüft von/am),
-    `reference_number` (Anmeldenummer, eindeutig je Turnier, für den Verwendungszweck), Zugehörigkeit, `fee_amount` (Snapshot), `payment_confirmed_at/by`, `confirmed_at` (Versand „Finale Bestätigung“)
-  - Status `VORLAEUFIG` und `ABGELEHNT` zusätzlich zu `AKTIV`/`STORNIERT`. Ablehnung zum Meldeschluss bei fehlendem/abgelehntem Dokument
-    oder unbestätigter Gebühr (ungeprüftes Dokument gilt als gültig). Nach dem Meldeschluss keine Ablehnung mehr möglich.
-  - Erinnerungsmail an die Sportleiter des Ausrichters X Tage vor Meldeschluss bei offenen Prüfungen (periodischer Job, z. B. täglich per Management-Command)
-    (periodischer Job bzw. Prüfung beim nächsten Zugriff)
 - ❓ Datenschutz: Löschfrist für Melder ohne Anmeldungen und für alte Snapshots (Vorschlag: Melder nach 24 Monaten Inaktivität löschen)
 - ❓ Soll der Melder die Stammdaten eines Schützen ändern dürfen (z. B. Vereinswechsel)? Vorschlag: ja, wenn der Schütze in seiner Liste ist.
   Bestehende Anmeldungen bleiben dank Snapshot unverändert.

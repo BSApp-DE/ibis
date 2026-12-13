@@ -1,0 +1,8 @@
+<table role="presentation" cellpadding="4" cellspacing="0" border="0" style="margin:0 0 16px 0;">
+<tr><td style="color:#888888;">Turnier</td><td><strong>{{ t.title }}</strong></td></tr>
+<tr><td style="color:#888888;">Termin</td><td>{{ t.date_from|date:"d.m.Y" }}{% if t.date_to != t.date_from %} – {{ t.date_to|date:"d.m.Y" }}{% endif %}, {{ t.location }}</td></tr>
+<tr><td style="color:#888888;">Schütze</td><td>{{ r.snapshot_first_name }} {{ r.snapshot_last_name }} ({{ r.snapshot_birth_year }})</td></tr>
+<tr><td style="color:#888888;">Klasse</td><td>{{ r.competition_class.number }} {{ r.competition_class.name }}{% if r.is_promoted %} (Höhermeldung){% endif %}</td></tr>
+<tr><td style="color:#888888;">Anmeldenummer</td><td><strong>{{ r.reference }}</strong></td></tr>
+{% if r.fee_amount is not None %}<tr><td style="color:#888888;">Gebühr</td><td>{{ r.fee_amount }} €{% if r.affiliation_name %} ({{ r.affiliation_name }}){% endif %}{% if t.fee_on_site %} – vor Ort zu zahlen{% endif %}</td></tr>{% endif %}
+</table>

@@ -11,6 +11,8 @@
 		VALUE_TYPES,
 		type CompetitionType,
 		type Extraction,
+		type Fee,
+		type Tournament,
 		type TournamentData,
 		type TournamentKind,
 		type TournamentStatus,
@@ -39,7 +41,8 @@
 		Spinner,
 		Icon,
 		Alert,
-		Badge
+		Badge,
+		Table
 	} from '@sveltestrap/sveltestrap';
 
 	// Turnier anlegen/bearbeiten: links die Ausschreibung (PDF), rechts das Formular (01, 3.2).
@@ -80,6 +83,64 @@
 	let forwardingEnabled = $state(false);
 	let forwardingTarget = $state('');
 	let allowMultipleStarts = $state(false);
+	// Eingangsvoraussetzungen (01, 3.3.2)
+	let requiresDocument = $state(false);
+	let documentHint = $state('');
+	let feeEnabled = $state(false);
+	let feeOnSite = $state(false);
+	let useAffiliations = $state(false);
+	interface FeeRow {
+		name: string;
+		youth: number | null;
+		adult: number | null;
+	}
+	let feeRows = $state<FeeRow[]>([{ name: '', youth: null, adult: null }]);
+
+	function toggleAffiliations(on: boolean) {
+		useAffiliations = on;
+		if (on && feeRows.length === 1 && !feeRows[0].name) {
+			feeRows = [
+				{
+					name: $_('turniere.affiliation_default_member'),
+					youth: feeRows[0].youth,
+					adult: feeRows[0].adult
+				},
+				{ name: $_('turniere.affiliation_default_external'), youth: null, adult: null }
+			];
+		} else if (!on) {
+			feeRows = [{ name: '', youth: feeRows[0]?.youth ?? null, adult: feeRows[0]?.adult ?? null }];
+		}
+	}
+
+	function loadFees(t: Tournament) {
+		useAffiliations = t.affiliations.length > 0;
+		const names = useAffiliations ? t.affiliations : [''];
+		const amount = (group: string, name: string) => {
+			const f = t.fees.find((x) => x.class_group === group && (x.affiliation ?? '') === name);
+			return f ? Number(f.amount) : null;
+		};
+		feeRows = names.map((name) => ({
+			name,
+			youth: amount('JUGEND', name),
+			adult: amount('ERWACHSENE', name)
+		}));
+	}
+
+	function feePayload(): { affiliations: string[]; fees: Fee[] } {
+		const fees: Fee[] = [];
+		for (const row of feeRows) {
+			const affiliation = useAffiliations ? row.name.trim() : null;
+			for (const [group, value] of [
+				['JUGEND', row.youth],
+				['ERWACHSENE', row.adult]
+			] as const) {
+				if (value !== null && value !== undefined && String(value) !== '') {
+					fees.push({ class_group: group, affiliation, amount: Number(value).toFixed(2) });
+				}
+			}
+		}
+		return { affiliations: useAffiliations ? feeRows.map((r) => r.name.trim()) : [], fees };
+	}
 	let value1Label = $state('Ringe');
 	let value1Type = $state<ValueType>('POINTS');
 	let value2Enabled = $state(false);
@@ -144,6 +205,11 @@
 				forwardingEnabled = t.forwarding_enabled;
 				forwardingTarget = t.forwarding_target;
 				allowMultipleStarts = t.allow_multiple_starts;
+				requiresDocument = t.requires_document;
+				documentHint = t.document_hint;
+				feeEnabled = t.fee_enabled;
+				feeOnSite = t.fee_on_site;
+				loadFees(t);
 				value1Label = t.value1_label;
 				value1Type = t.value1_type;
 				value2Enabled = t.value2_enabled;
@@ -313,6 +379,11 @@
 			forwarding_enabled: forwardingEnabled,
 			forwarding_target: forwardingEnabled ? forwardingTarget.trim() : '',
 			allow_multiple_starts: allowMultipleStarts,
+			requires_document: requiresDocument,
+			document_hint: requiresDocument ? documentHint.trim() : '',
+			fee_enabled: feeEnabled,
+			fee_on_site: feeEnabled && feeOnSite,
+			...feePayload(),
 			value1_label: value1Label.trim(),
 			value1_type: value1Type,
 			value2_enabled: value2Enabled,
@@ -788,6 +859,137 @@
 									label={$_('turniere.allow_multiple_starts')}
 								/>
 							</FormGroup>
+						</CardBody>
+					</Card>
+
+					<Card class="mb-4">
+						<CardHeader class="fw-semibold">
+							<Icon name="clipboard-check" class="me-1" />{$_('turniere.section_requirements')}
+						</CardHeader>
+						<CardBody>
+							<div class="form-text mt-0 mb-3">{$_('turniere.requirements_hint')}</div>
+							<FormGroup>
+								<Input
+									id="requires_document"
+									type="switch"
+									bind:checked={requiresDocument}
+									label={$_('turniere.requires_document')}
+								/>
+								<div class="form-text">{$_('turniere.requires_document_hint')}</div>
+							</FormGroup>
+							{#if requiresDocument}
+								<FormGroup>
+									<Label for="document_hint">{$_('turniere.document_hint')}</Label>
+									<Input
+										id="document_hint"
+										type="text"
+										bind:value={documentHint}
+										maxlength={300}
+										placeholder={$_('turniere.document_hint_placeholder')}
+									/>
+								</FormGroup>
+							{/if}
+							<FormGroup>
+								<Input
+									id="fee_enabled"
+									type="switch"
+									bind:checked={feeEnabled}
+									label={$_('turniere.fee_enabled')}
+								/>
+							</FormGroup>
+							{#if feeEnabled}
+								<FormGroup>
+									<Input
+										id="fee_on_site"
+										type="checkbox"
+										bind:checked={feeOnSite}
+										label={$_('turniere.fee_on_site')}
+									/>
+									<div class="form-text">
+										{feeOnSite ? $_('turniere.fee_on_site_hint') : $_('turniere.fee_transfer_hint')}
+									</div>
+								</FormGroup>
+								<FormGroup>
+									<Input
+										id="use_affiliations"
+										type="checkbox"
+										checked={useAffiliations}
+										onchange={(e) => toggleAffiliations((e.target as HTMLInputElement).checked)}
+										label={$_('turniere.use_affiliations')}
+									/>
+								</FormGroup>
+								<Table size="sm" class="align-middle mb-2">
+									<thead>
+										<tr>
+											{#if useAffiliations}<th>{$_('turniere.affiliation')}</th>{/if}
+											<th>{$_('turniere.fee_youth')} (€)</th>
+											<th>{$_('turniere.fee_adult')} (€)</th>
+											{#if useAffiliations}<th></th>{/if}
+										</tr>
+									</thead>
+									<tbody>
+										{#each feeRows as row, i (i)}
+											<tr>
+												{#if useAffiliations}
+													<td>
+														<Input
+															bsSize="sm"
+															bind:value={row.name}
+															maxlength={60}
+															required
+															aria-label={$_('turniere.affiliation')}
+														/>
+													</td>
+												{/if}
+												<td>
+													<Input
+														bsSize="sm"
+														type="number"
+														min={0}
+														step={0.5}
+														bind:value={row.youth}
+														aria-label={$_('turniere.fee_youth')}
+													/>
+												</td>
+												<td>
+													<Input
+														bsSize="sm"
+														type="number"
+														min={0}
+														step={0.5}
+														bind:value={row.adult}
+														aria-label={$_('turniere.fee_adult')}
+													/>
+												</td>
+												{#if useAffiliations}
+													<td class="text-end">
+														<Button
+															size="sm"
+															color="outline-danger"
+															disabled={feeRows.length <= 1}
+															onclick={() => (feeRows = feeRows.filter((_, j) => j !== i))}
+															title={$_('turniere.affiliation_remove')}
+														>
+															<Icon name="trash" />
+														</Button>
+													</td>
+												{/if}
+											</tr>
+										{/each}
+									</tbody>
+								</Table>
+								{#if useAffiliations}
+									<Button
+										size="sm"
+										color="outline-secondary"
+										disabled={feeRows.length >= 10}
+										onclick={() => (feeRows = [...feeRows, { name: '', youth: null, adult: null }])}
+									>
+										<Icon name="plus-lg" class="me-1" />{$_('turniere.affiliation_add')}
+									</Button>
+								{/if}
+								<div class="form-text">{$_('turniere.fee_groups_hint')}</div>
+							{/if}
 						</CardBody>
 					</Card>
 

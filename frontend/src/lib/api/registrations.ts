@@ -1,9 +1,35 @@
 import { apiClient } from './client';
-import type { CompetitionType, TournamentKind } from './tournaments';
+import type { ClassGroup, CompetitionType, TournamentKind } from './tournaments';
 
 export type Gender = 'M' | 'W';
 export type PromotionTarget = '' | 'HERREN_DAMEN' | 'MASTER';
-export type RegistrationStatus = 'AKTIV' | 'STORNIERT';
+export type RegistrationStatus = 'AKTIV' | 'STORNIERT' | 'ABGELEHNT';
+export type DocumentStatus = '' | 'OFFEN' | 'AKZEPTIERT' | 'ABGELEHNT';
+export type OpenItem = 'DOKUMENT_FEHLT' | 'DOKUMENT_OFFEN' | 'DOKUMENT_ABGELEHNT' | 'ZAHLUNG_OFFEN';
+
+/** Stand der Eingangsvoraussetzungen (01, 3.3.2), gleich für Melder und Sportleiter. */
+export interface RequirementFields {
+	/** Anmeldenummer, z. B. A-0042 */
+	reference: string;
+	/** finale Bestätigung; null = vorläufig */
+	confirmed_at: string | null;
+	rejection_reason: string;
+	open_items: OpenItem[];
+	requires_document: boolean;
+	requires_fee: boolean;
+	fee_on_site: boolean;
+	/** Dezimalzahl als String */
+	fee_amount: string | null;
+	affiliation_name: string;
+	/** Verwendungszweck für die Überweisung */
+	payment_purpose: string;
+	payment_confirmed_at: string | null;
+	has_document: boolean;
+	document_filename: string;
+	document_content_type: string;
+	document_status: DocumentStatus;
+	document_reject_reason: string;
+}
 
 export interface PublicTournament {
 	id: number;
@@ -21,6 +47,12 @@ export interface PublicTournament {
 	forwarding_enabled: boolean;
 	forwarding_target: string;
 	allow_multiple_starts: boolean;
+	requires_document: boolean;
+	document_hint: string;
+	fee_enabled: boolean;
+	fee_on_site: boolean;
+	affiliations: { id: number; name: string }[];
+	fees: { class_group: ClassGroup; affiliation_id: number | null; amount: string }[];
 }
 
 export interface RegistrantToken {
@@ -55,9 +87,10 @@ export interface ClassPreview {
 	is_promoted: boolean;
 	promotion_obsolete: boolean;
 	already_registered: boolean;
+	class_group: ClassGroup | null;
 }
 
-export interface MyRegistration {
+export interface MyRegistration extends RequirementFields {
 	id: number;
 	tournament_id: number;
 	tournament_title: string;
@@ -78,9 +111,10 @@ export interface MyRegistration {
 	created_at: string;
 	cancelled_at: string | null;
 	can_cancel: boolean;
+	can_upload: boolean;
 }
 
-export interface Participant {
+export interface Participant extends RequirementFields {
 	id: number;
 	last_name: string;
 	first_name: string;
@@ -110,6 +144,9 @@ export interface Participant {
 	merged_into: number | null;
 	/** gleiche Entfernung + Auflage/Pflock */
 	group: string;
+	/** ungeprüftes Dokument oder offene Zahlung */
+	needs_review: boolean;
+	can_reject_document: boolean;
 }
 
 /** Öffentlich (ohne Login). */
@@ -147,6 +184,7 @@ export const registrantApi = {
 			discipline_id: number;
 			forwarding_requested: boolean;
 			publication_consent: boolean;
+			affiliation_id: number | null;
 		},
 		token: string
 	) =>
@@ -158,11 +196,50 @@ export const registrantApi = {
 	registrations: (token: string) =>
 		apiClient.get<MyRegistration[]>('/registrant/registrations', token),
 	cancel: (id: number, token: string) =>
-		apiClient.post<MyRegistration>(`/registrant/registrations/${id}/cancel`, {}, token)
+		apiClient.post<MyRegistration>(`/registrant/registrations/${id}/cancel`, {}, token),
+	/** Schießzettel hochladen/austauschen (Foto oder PDF, bis 10 MB) */
+	uploadDocument: (id: number, file: File, token: string) => {
+		const fd = new FormData();
+		fd.append('file', file);
+		return apiClient.uploadFile<MyRegistration>(
+			`/registrant/registrations/${id}/document`,
+			fd,
+			token,
+			'POST'
+		);
+	},
+	document: (id: number, token: string) =>
+		apiClient.getBlob(`/registrant/registrations/${id}/document`, token)
 };
 
 /** Teilnehmerliste für den Sportleiter (Verwaltungs-Token). */
 export const participantsApi = {
 	list: (tournamentId: number, token: string) =>
-		apiClient.get<Participant[]>(`/tournaments/${tournamentId}/registrations`, token)
+		apiClient.get<Participant[]>(`/tournaments/${tournamentId}/registrations`, token),
+	document: (tournamentId: number, id: number, token: string) =>
+		apiClient.getBlob(`/tournaments/${tournamentId}/registrations/${id}/document`, token),
+	acceptDocument: (tournamentId: number, id: number, token: string) =>
+		apiClient.post<Participant>(
+			`/tournaments/${tournamentId}/registrations/${id}/document/accept`,
+			{},
+			token
+		),
+	rejectDocument: (tournamentId: number, id: number, reason: string, token: string) =>
+		apiClient.post<Participant>(
+			`/tournaments/${tournamentId}/registrations/${id}/document/reject`,
+			{ reason },
+			token
+		),
+	confirmPayment: (tournamentId: number, id: number, token: string) =>
+		apiClient.post<Participant>(
+			`/tournaments/${tournamentId}/registrations/${id}/payment/confirm`,
+			{},
+			token
+		),
+	revokePayment: (tournamentId: number, id: number, token: string) =>
+		apiClient.post<Participant>(
+			`/tournaments/${tournamentId}/registrations/${id}/payment/revoke`,
+			{},
+			token
+		)
 };

@@ -26,7 +26,8 @@ Neueste Einträge oben.
   „Meine Schützen“, Anmeldung mit Klassenermittlung inkl. Höhermeldung, öffentliche Turnierliste `/turniere`, Anmeldeformular mit PDF,
   „Meine Anmeldungen“ mit Storno, Teilnehmerliste für den Sportleiter. Noch ohne Eingangsvoraussetzungen, Nachmeldung durch den Sportleiter und Sammelmeldung.
 - Liga-Wettkämpfe und Vereinsmeisterschaften sind Turniere (Turnierart `kind`). Neues Attribut „Weitermeldung“ an der Anmeldung (02a).
-- Neu: Eingangsvoraussetzungen für die Anmeldung (Dokument und/oder Gebühr, Bestätigung durch den Sportleiter), siehe 01, 3.3.2. Datenmodell dafür fehlt noch (02a).
+- **Eingangsvoraussetzungen umgesetzt** (2026-12-13): Schießzettel (Upload, Prüfung durch den Sportleiter), Gebühr nach Klassengruppe × Zugehörigkeit,
+  Gebühr vor Ort, vorläufig → finale Bestätigung, Ablehnung zum Meldeschluss, Erinnerungsmail 3 Tage vorher (01, 3.3.2; 02a, 4.3a).
 - Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse?
 
 ## Entscheidungslog
@@ -99,7 +100,7 @@ Neueste Einträge oben.
 ## Nächste Schritte
 
 0. Turniermaske und Anmeldung im Browser durchspielen (Rückmeldung Auftraggeber)
-0a. Eingangsvoraussetzungen: Dokument (Schießzettel), Gebühren, finale Bestätigung, Erinnerungsmail an den Sportleiter
+0a. Betrieb: täglichen Cron für `python manage.py process_registrations` einrichten (Docker hat noch keinen Scheduler; bis dahin läuft die Verarbeitung beim Abruf der Listen, die Erinnerungsmail aber nur per Cron)
 0b. Nachmeldung und Storno durch den Sportleiter, Excel-Export der Teilnehmerliste
 0c. Startseite: nächste Turniere je Rolle, Kurzbeschreibung, News (01, 3.8; Modell und Seiten noch zu entwerfen)
 
@@ -109,6 +110,17 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – Eingangsvoraussetzungen umgesetzt
+- Turniermaske: Karte „Eingangsvoraussetzungen“ (Schießzettel mit Hinweistext, Gebühr mit Tabelle Jugend/Erwachsene je Zugehörigkeit, Gebühr vor Ort).
+  Veröffentlichen nur mit vollständiger Gebührentabelle. Keine Bankdaten.
+- Anmeldung: Zugehörigkeit wählen, Gebühr wird angezeigt, Schießzettel optional gleich mit hochladen. Anmeldenummer `A-0001` je Turnier,
+  Verwendungszweck = Turniertitel + Anmeldenummer. Sammelmeldung: Betrag je Teilnehmer und Summe.
+- Schießzettel: Bilder werden als JPEG neu kodiert (EXIF/Standort entfernt), PDF nur mit gültiger Signatur, max. 10 MB, Austausch bis Meldeschluss.
+- Sportleiter: Spalte „Voraussetzungen“ in der Teilnehmerliste, Schießzettel ansehen/akzeptieren/ablehnen (mit Begründung, Mail an den Melder),
+  Zahlung bestätigen/zurücknehmen, Filter „Nur zu prüfen“ (`?pruefen=1` aus der Erinnerungsmail).
+- Mails: Eingangsbestätigung (bestätigt oder vorläufig mit offenen Punkten), Finale Bestätigung, Schießzettel abgelehnt, Anmeldung abgelehnt, Erinnerung.
+- Entscheidung: Ungeprüfter Schießzettel gilt zum Meldeschluss als gültig; nach dem Meldeschluss keine Ablehnung des Schießzettels mehr.
 
 ### 2026-12-13 – Teilnehmerliste nach Entfernung und Auflage
 - Neues Modell `masterdata.ClassSetup` mit allen 187 Angaben der WSV-Tabelle (aus dem PDF über die Spaltenpositionen ausgelesen).

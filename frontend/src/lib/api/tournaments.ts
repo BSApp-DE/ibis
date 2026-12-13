@@ -39,6 +39,12 @@ export interface Tournament extends TournamentListItem {
 	forwarding_enabled: boolean;
 	forwarding_target: string;
 	allow_multiple_starts: boolean;
+	requires_document: boolean;
+	document_hint: string;
+	fee_enabled: boolean;
+	fee_on_site: boolean;
+	affiliations: string[];
+	fees: Fee[];
 	value1_label: string;
 	value1_type: ValueType;
 	value2_enabled: boolean;
@@ -56,17 +62,35 @@ export interface TournamentData {
 	date_to: string | null;
 	/** null = aus date_from berechnen */
 	sport_year: number | null;
-	/** `YYYY-MM-DDTHH:mm`, Ortszeit */
+	/** `YYYY-MM-DD`, Meldeschluss-Tag zählt ganz mit */
 	registration_deadline: string;
 	location: string;
 	forwarding_enabled: boolean;
 	forwarding_target: string;
 	allow_multiple_starts: boolean;
+	requires_document: boolean;
+	document_hint: string;
+	fee_enabled: boolean;
+	fee_on_site: boolean;
+	/** Zugehörigkeiten für die Gebühr (z. B. Vereinsmitglied, Extern); leer = keine Unterscheidung */
+	affiliations: string[];
+	fees: Fee[];
 	value1_label: string;
 	value1_type: ValueType;
 	value2_enabled: boolean;
 	value2_label: string;
 	value2_type: ValueType | null;
+}
+
+export type ClassGroup = 'JUGEND' | 'ERWACHSENE';
+
+/** Gebührentabelle: Klassengruppe × Zugehörigkeit → Betrag (01, 3.3.2). */
+export interface Fee {
+	class_group: ClassGroup;
+	/** Name der Zugehörigkeit; null = ohne */
+	affiliation: string | null;
+	/** Dezimalzahl als String, z. B. "12.50" */
+	amount: string;
 }
 
 export interface CreateTournamentData extends TournamentData {

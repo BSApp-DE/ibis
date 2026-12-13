@@ -5,7 +5,10 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { tournamentsApi, type Tournament } from '$lib/api/tournaments';
 	import { participantsApi, type Participant } from '$lib/api/registrations';
-	import { toastFromError } from '$lib/stores/toast.svelte';
+	import { toastFromError, toasts } from '$lib/stores/toast.svelte';
+	import { fmtEuro, registrationState } from '$lib/requirements';
+	import DocumentModal from '$lib/components/DocumentModal.svelte';
+	import { onDestroy } from 'svelte';
 	import { fmtDate, fmtDateTime, fmtRange } from '$lib/format';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
@@ -17,7 +20,13 @@
 		Alert,
 		FormGroup,
 		Input,
-		Table
+		Table,
+		Button,
+		ButtonGroup,
+		Modal,
+		ModalHeader,
+		ModalBody,
+		ModalFooter
 	} from '@sveltestrap/sveltestrap';
 
 	// Teilnehmerliste eines Turniers für den Sportleiter (bis Meldeschluss vorläufig).
@@ -34,9 +43,20 @@
 	let participants = $state<Participant[]>([]);
 	let loading = $state(true);
 	let showCancelled = $state(false);
+	// „zu prüfen“: Schießzettel ungeprüft oder Zahlung offen (Link aus der Erinnerungsmail: ?pruefen=1)
+	let onlyReview = $state(page.url.searchParams.get('pruefen') === '1');
+	const canChange = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('tournaments.change_tournament'))
+	);
 
 	const rows = $derived(
-		showCancelled ? participants : participants.filter((p) => p.status === 'AKTIV')
+		participants.filter((p) =>
+			onlyReview ? p.needs_review : showCancelled || p.status === 'AKTIV'
+		)
+	);
+	const reviewCount = $derived(participants.filter((p) => p.needs_review).length);
+	const hasRequirements = $derived(
+		!!tournament && (tournament.requires_document || tournament.fee_enabled)
 	);
 	const activeCount = $derived(participants.filter((p) => p.status === 'AKTIV').length);
 	const mismatchCount = $derived(
@@ -48,7 +68,14 @@
 		const q = search.trim().toLowerCase();
 		if (!q) return rows;
 		return rows.filter((p) =>
-			[nameOf(p), p.club_name, p.member_no, p.registrant_email ?? '', String(p.id)]
+			[
+				nameOf(p),
+				p.club_name,
+				p.member_no,
+				p.registrant_email ?? '',
+				p.reference,
+				p.affiliation_name
+			]
 				.join(' ')
 				.toLowerCase()
 				.includes(q)
@@ -74,7 +101,7 @@
 		}
 		return out;
 	});
-	const COLS = 8;
+	const COLS = $derived(hasRequirements ? 9 : 8);
 
 	function nameOf(p: Participant) {
 		return `${p.last_name}, ${p.first_name}`;
@@ -87,6 +114,85 @@
 			load();
 		}
 	});
+
+	// Prüfaktionen: Antwort ersetzt die Zeile (Gruppierung bleibt erhalten)
+	let busy = $state<number | null>(null);
+	async function act(row: Participant, fn: () => Promise<Participant>, message: string) {
+		busy = row.id;
+		try {
+			const updated = await fn();
+			participants = participants.map((p) => (p.id === updated.id ? updated : p));
+			if (docView?.row.id === updated.id) docView = { ...docView, row: updated };
+			toasts.success(message);
+			return true;
+		} catch (e) {
+			toastFromError(e);
+			return false;
+		} finally {
+			busy = null;
+		}
+	}
+	const token = () => auth.accessToken!;
+
+	const accept = (row: Participant) =>
+		act(
+			row,
+			() => participantsApi.acceptDocument(tournamentId, row.id, token()),
+			$_('teilnehmer.doc_accepted')
+		);
+	const confirmPayment = (row: Participant) =>
+		act(
+			row,
+			() => participantsApi.confirmPayment(tournamentId, row.id, token()),
+			$_('teilnehmer.payment_confirmed')
+		);
+	const revokePayment = (row: Participant) =>
+		act(
+			row,
+			() => participantsApi.revokePayment(tournamentId, row.id, token()),
+			$_('teilnehmer.payment_revoked')
+		);
+
+	let rejectTarget = $state<Participant | null>(null);
+	let rejectReason = $state('');
+	function openReject(row: Participant) {
+		rejectTarget = row;
+		rejectReason = '';
+	}
+	async function submitReject() {
+		const row = rejectTarget;
+		if (!row || rejectReason.trim().length < 3) return;
+		const ok = await act(
+			row,
+			() => participantsApi.rejectDocument(tournamentId, row.id, rejectReason.trim(), token()),
+			$_('teilnehmer.doc_rejected')
+		);
+		if (ok) rejectTarget = null;
+	}
+
+	let docView = $state<{ row: Participant; url: string | null } | null>(null);
+	async function showDocument(row: Participant) {
+		docView = { row, url: null };
+		try {
+			const blob = await participantsApi.document(tournamentId, row.id, token());
+			if (docView?.row.id === row.id)
+				docView = { row: docView.row, url: URL.createObjectURL(blob) };
+		} catch (e) {
+			docView = null;
+			toastFromError(e);
+		}
+	}
+	function closeDocument() {
+		if (docView?.url) URL.revokeObjectURL(docView.url);
+		docView = null;
+	}
+	onDestroy(closeDocument);
+
+	const docColor: Record<string, string> = {
+		OFFEN: 'warning',
+		AKZEPTIERT: 'success',
+		ABGELEHNT: 'danger'
+	};
 
 	async function load() {
 		loading = true;
@@ -129,16 +235,38 @@
 				})}
 			</Alert>
 		{/if}
-		<FormGroup check class="mb-2">
-			<Input
-				id="show-cancelled"
-				type="checkbox"
-				bind:checked={showCancelled}
-				label={$_('teilnehmer.show_cancelled')}
-			/>
-		</FormGroup>
+		{#if reviewCount > 0 && !onlyReview}
+			<Alert color="info" class="small">
+				<Icon name="clipboard-check" class="me-1" />{$_('teilnehmer.review_hint', {
+					values: { count: reviewCount }
+				})}
+			</Alert>
+		{/if}
+		<div class="d-flex flex-wrap gap-3 mb-2">
+			{#if hasRequirements}
+				<FormGroup check class="mb-0">
+					<Input
+						id="only-review"
+						type="checkbox"
+						bind:checked={onlyReview}
+						label={`${$_('teilnehmer.only_review')} (${reviewCount})`}
+					/>
+				</FormGroup>
+			{/if}
+			<FormGroup check class="mb-0">
+				<Input
+					id="show-cancelled"
+					type="checkbox"
+					disabled={onlyReview}
+					bind:checked={showCancelled}
+					label={$_('teilnehmer.show_cancelled')}
+				/>
+			</FormGroup>
+		</div>
 		{#if rows.length === 0}
-			<Alert color="secondary">{$_('teilnehmer.empty')}</Alert>
+			<Alert color="secondary"
+				>{onlyReview ? $_('teilnehmer.empty_review') : $_('teilnehmer.empty')}</Alert
+			>
 		{:else}
 			<Input
 				type="search"
@@ -159,6 +287,7 @@
 						<th>{$_('teilnehmer.col_registrant')}</th>
 						<th>{$_('teilnehmer.col_created')}</th>
 						<th>{$_('melder.registration_no')}</th>
+						{#if hasRequirements}<th>{$_('teilnehmer.col_requirements')}</th>{/if}
 					</tr>
 				</thead>
 				<tbody>
@@ -222,7 +351,82 @@
 								<td class="text-nowrap">{row.federation_code} {row.member_no}</td>
 								<td>{row.registrant_email ?? ''}</td>
 								<td class="text-nowrap">{fmtDateTime(row.created_at, $locale)}</td>
-								<td>#{row.id}</td>
+								<td class="text-nowrap">
+									{row.reference}
+									{#if true}
+										{@const st = registrationState(row)}
+										<Badge
+											color={st.color}
+											class={`ms-1 ${st.color === 'warning' ? 'text-dark' : ''}`}
+											title={row.rejection_reason ?? ''}>{$_(`melder.state_${st.key}`)}</Badge
+										>
+									{/if}
+								</td>
+								{#if hasRequirements}
+									<td class="small">
+										{#if row.requires_document && row.status !== 'STORNIERT'}
+											<div class="d-flex align-items-center gap-1 flex-wrap mb-1">
+												<Icon name="file-earmark-image" />
+												{#if row.has_document}
+													<Button
+														size="sm"
+														color="link"
+														class="p-0"
+														onclick={() => showDocument(row)}
+													>
+														{$_('teilnehmer.doc_short')}
+													</Button>
+													<Badge
+														color={docColor[row.document_status] ?? 'secondary'}
+														class={row.document_status === 'OFFEN' ? 'text-dark' : ''}
+														title={row.document_reject_reason ?? ''}
+														>{$_(`melder.doc_${row.document_status}`)}</Badge
+													>
+												{:else}
+													<span class="text-danger">{$_('teilnehmer.doc_missing')}</span>
+												{/if}
+											</div>
+										{/if}
+										{#if row.fee_amount && row.status !== 'STORNIERT'}
+											<div class="d-flex align-items-center gap-1 flex-wrap">
+												<Icon name="cash-coin" />
+												{fmtEuro(row.fee_amount, $locale)}
+												{#if row.affiliation_name}
+													<span class="text-muted">({row.affiliation_name})</span>
+												{/if}
+												{#if row.fee_on_site}
+													<Badge color="secondary">{$_('anmeldung.fee_on_site_short')}</Badge>
+												{:else if row.payment_confirmed_at}
+													<Badge color="success">{$_('teilnehmer.paid')}</Badge>
+													{#if canChange && row.status === 'AKTIV'}
+														<Button
+															size="sm"
+															color="link"
+															class="p-0 text-muted"
+															disabled={busy === row.id}
+															title={$_('teilnehmer.payment_revoke')}
+															onclick={() => revokePayment(row)}
+														>
+															<Icon name="arrow-counterclockwise" />
+														</Button>
+													{/if}
+												{:else if canChange && row.status === 'AKTIV'}
+													<Button
+														size="sm"
+														color="outline-success"
+														class="py-0"
+														disabled={busy === row.id}
+														onclick={() => confirmPayment(row)}
+													>
+														{$_('teilnehmer.payment_confirm')}
+													</Button>
+												{:else}
+													<Badge color="warning" class="text-dark">{$_('teilnehmer.unpaid')}</Badge>
+												{/if}
+											</div>
+										{/if}
+									</td>
+								{/if}
 							</tr>
 						{/each}
 					{/each}
@@ -230,4 +434,73 @@
 			</Table>
 		{/if}
 	{/if}
+
+	<DocumentModal
+		open={docView !== null}
+		url={docView?.url ?? null}
+		contentType={docView?.row.document_content_type ?? ''}
+		title={docView ? `${nameOf(docView.row)} · ${docView.row.reference}` : ''}
+		onClose={closeDocument}
+	>
+		{#if docView}
+			{@const r = docView.row}
+			<div class="small text-muted mb-2">
+				{r.competition_class_number}
+				{r.competition_class_name} · {$_('melder.birth_year')}
+				{r.birth_year} · {r.club_name} · {r.document_filename}
+				<Badge
+					color={docColor[r.document_status] ?? 'secondary'}
+					class={`ms-1 ${r.document_status === 'OFFEN' ? 'text-dark' : ''}`}
+					>{$_(`melder.doc_${r.document_status}`)}</Badge
+				>
+			</div>
+			{#if r.document_reject_reason && r.document_status === 'ABGELEHNT'}
+				<Alert color="danger" class="small py-2">
+					{$_('melder.document_rejected_reason')}: {r.document_reject_reason}
+				</Alert>
+			{/if}
+		{/if}
+		{#snippet footer()}
+			{#if docView && canChange && docView.row.status === 'AKTIV'}
+				{@const r = docView.row}
+				<ButtonGroup>
+					{#if r.can_reject_document && r.document_status !== 'ABGELEHNT'}
+						<Button color="outline-danger" disabled={busy === r.id} onclick={() => openReject(r)}>
+							<Icon name="x-lg" class="me-1" />{$_('teilnehmer.doc_reject')}
+						</Button>
+					{/if}
+					{#if r.document_status !== 'AKZEPTIERT'}
+						<Button color="success" disabled={busy === r.id} onclick={() => accept(r)}>
+							<Icon name="check-lg" class="me-1" />{$_('teilnehmer.doc_accept')}
+						</Button>
+					{/if}
+				</ButtonGroup>
+			{/if}
+			<Button color="secondary" onclick={closeDocument}>{$_('common.close')}</Button>
+		{/snippet}
+	</DocumentModal>
+
+	<Modal isOpen={rejectTarget !== null} toggle={() => (rejectTarget = null)}>
+		<ModalHeader toggle={() => (rejectTarget = null)}>{$_('teilnehmer.doc_reject')}</ModalHeader>
+		<ModalBody>
+			<p class="small text-muted">{$_('teilnehmer.reject_hint')}</p>
+			<Input
+				type="textarea"
+				rows={3}
+				maxlength={300}
+				bind:value={rejectReason}
+				placeholder={$_('teilnehmer.reject_placeholder')}
+			/>
+		</ModalBody>
+		<ModalFooter>
+			<Button color="secondary" onclick={() => (rejectTarget = null)}>{$_('admin.cancel')}</Button>
+			<Button
+				color="danger"
+				disabled={rejectReason.trim().length < 3 || busy !== null}
+				onclick={submitReject}
+			>
+				{$_('teilnehmer.doc_reject')}
+			</Button>
+		</ModalFooter>
+	</Modal>
 </Container>
