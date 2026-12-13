@@ -135,6 +135,77 @@ class CompetitionClass(models.Model):
         return f'{self.number} {self.name}'
 
 
+class ClassSetup(models.Model):
+    """Entfernung und Auflage (Halle/Freien) bzw. Pflock (Feld/3D) einer Klasse je Wettkampf (WSV-Tabelle).
+
+    `merged_into` = „bXXX“: Die Klasse wird bei Klasse XXX gewertet und schießt wie diese
+    („10/11“ = männlich bei 10, weiblich bei 11).
+    """
+
+    class CompetitionType(models.TextChoices):
+        HALLE = 'HALLE', 'Halle'
+        WA_FREIEN = 'WA_FREIEN', 'WA im Freien'
+        FELD = 'FELD', 'Feldbogen'
+        THREE_D = '3D', '3D'
+
+    competition_class = models.ForeignKey(CompetitionClass, on_delete=models.CASCADE, related_name='setups')
+    competition_type = models.CharField(max_length=20, choices=CompetitionType.choices)
+    distance_m = models.PositiveSmallIntegerField(null=True, blank=True)  # bei Bereichen: größte Entfernung
+    distance_label = models.CharField(max_length=20, blank=True, default='')  # „18 m“, „5–40 m“
+    face = models.CharField(max_length=20, blank=True, default='')  # „122 cm“, „80er Spot“, „Spots“
+    peg = models.CharField(max_length=10, blank=True, default='')  # Feld/3D: gelb, blau, rot
+    merged_into = models.CharField(max_length=20, blank=True, default='')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['competition_class', 'competition_type'], name='uniq_class_setup'),
+        ]
+        verbose_name = 'Entfernung/Auflage'
+        verbose_name_plural = 'Entfernungen/Auflagen'
+
+    def __str__(self):
+        return f'{self.competition_class.number} {self.competition_type}: {self.distance_label} {self.face or self.peg}'
+
+
+@dataclass
+class ShootingSetup:
+    distance_m: int | None
+    distance_label: str
+    face: str
+    peg: str
+    merged_into: int | None  # Klassennummer, bei der gewertet wird
+
+
+PEG_ORDER = {'gelb': 0, 'blau': 1, 'rot': 2}
+
+
+def face_rank(face: str) -> tuple[int, int]:
+    """Größere Auflagen zuerst, bei gleicher Größe die ganze Auflage vor dem Spot. „Spots“ = 40er Spot."""
+    m = re.search(r'\d+', face)
+    size = int(m[0]) if m else (40 if face else 0)
+    return (-size, 1 if 'spot' in face.lower() else 0)
+
+
+def shooting_setup(cc: CompetitionClass, competition_type: str | None, gender: str) -> ShootingSetup | None:
+    """Entfernung/Auflage einer Klasse im Wettkampf; zusammengelegte Klassen („bXXX“) schießen wie die Zielklasse."""
+    if not competition_type:
+        return None
+    merged = None
+    for _ in range(4):
+        s = ClassSetup.objects.filter(competition_class=cc, competition_type=competition_type).first()
+        if s is None:
+            return None
+        if not s.merged_into:
+            return ShootingSetup(s.distance_m, s.distance_label, s.face, s.peg, merged)
+        targets = s.merged_into.split('/')
+        number = int(targets[1] if gender == 'W' and len(targets) > 1 else targets[0])
+        merged = merged or number
+        cc = CompetitionClass.objects.filter(number=number).first()
+        if cc is None:
+            return None
+    return None
+
+
 def find_age_class(birth_year: int, sport_year: int) -> AgeClass | None:
     age = sport_year - birth_year
     return next((a for a in AgeClass.objects.all() if a.contains_age(age)), None)

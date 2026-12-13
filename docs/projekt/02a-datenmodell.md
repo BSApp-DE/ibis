@@ -125,7 +125,23 @@ Alter = Sportjahr − Geburtsjahr, `birth_years(sport_year)`. Referenz ist das *
   `01a-wettkampfklassen-2027.md` geladen. Pflege im Django-Admin. Ändert der Verband Altersgrenzen oder Klassen, werden sie dort angepasst.
   ✅ Klassen haben **keine Gültigkeit** (2026-12-13, Vorgabe Auftraggeber): Alle Klassen gelten in jedem Sportjahr.
 - Fehlt eine Kombination (z. B. Compound Schüler C), ist in dieser Disziplin **keine Anmeldung möglich**.
-- `Federation` folgt mit der Anmeldung (App `registrations`).
+- `Federation` ✅ umgesetzt (siehe oben).
+
+**ClassSetup** ✅ (2026-12-13): Entfernung und Auflage bzw. Pflock je Klasse und Wettkampf (WSV-Tabelle, Spalten 6.1x Freien,
+6.2x Halle, 6.3x/6.4x Feld, 6.6x 3D). Data-Migration `masterdata/0007_seed_class_setups`.
+
+| Feld | Typ | Hinweis |
+|---|---|---|
+| competition_class | FK CompetitionClass | |
+| competition_type | Choice wie `Tournament.competition_type` | UNIQUE(competition_class, competition_type) |
+| distance_m | SmallInt null | bei Bereichen (Feld/3D) die größte Entfernung, für die Sortierung |
+| distance_label | Char | „18 m“, „5–40 m“ |
+| face | Char | „122 cm“, „80er Spot“, „Spots“ (Halle/Freien) |
+| peg | Char | „gelb“, „blau“, „rot“ (Feld/3D) |
+| merged_into | Char | „bXXX“: „10/11“ = bei 10 (m) bzw. 11 (w) gewertet, schießt wie diese |
+
+- `shooting_setup(class, competition_type, gender)` löst Zusammenlegungen auf. Fehlt ein Eintrag (z. B. Traditioneller Bogen in der
+  Halle), gibt es keine Angabe.
 - API (öffentlich, nur lesen): `GET /api/masterdata/sport-year?date=`, `/disciplines`, `/age-classes?sport_year=`, `/classes?sport_year=`.
 
 ### 3.3 Turnier (`tournaments`)

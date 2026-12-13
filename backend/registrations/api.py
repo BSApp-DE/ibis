@@ -25,7 +25,10 @@ from masterdata.models import (
     Federation,
     Gender,
     determine_class,
+    PEG_ORDER,
+    face_rank,
     find_age_class,
+    shooting_setup,
     sport_year_for,
 )
 from tournaments.api import _get_tournament
@@ -399,6 +402,17 @@ def _mismatch(r: Registration) -> bool:
     )
 
 
+def _setup_fields(s) -> dict:
+    return {
+        'distance_label': s.distance_label if s else '',
+        'face': s.face if s else '',
+        'peg': s.peg if s else '',
+        'merged_into': s.merged_into if s else None,
+        # Gruppe = gleiche Entfernung und gleiche Auflage bzw. gleicher Pflock
+        'group': f'{s.distance_label}|{s.face}|{s.peg}' if s else '',
+    }
+
+
 @api_controller('/tournaments', tags=['Turniere'], auth=JWTAuth())
 class TournamentRegistrationController:
 
@@ -406,7 +420,7 @@ class TournamentRegistrationController:
     def participants(self, request, tournament_id: int):
         t = _get_tournament(request.user, tournament_id, 'view')
         qs = list(t.registrations.select_related(
-            'archer__federation', 'discipline', 'competition_class', 'registered_by',
+            'archer__federation', 'discipline', 'competition_class__age_class', 'registered_by',
         ))
         # „möglicherweise doppelt gemeldet“: gleicher Name + Jahrgang, aber anderer Schütze (Mitgliedsnummer)
         persons: dict[tuple, set[int]] = {}
@@ -419,8 +433,34 @@ class TournamentRegistrationController:
             key = (r.snapshot_last_name.casefold(), r.snapshot_first_name.casefold(), r.snapshot_birth_year)
             return len(persons.get(key, ())) > 1
 
+        # Sortierung für die Scheibeneinteilung (01, 3.3.3): Entfernung (kurz zuerst) → Auflage bzw. Pflock →
+        # Altersklasse → Klasse → Name. Zusammengelegte Klassen („bXXX“) schießen wie die Zielklasse.
+        setups: dict[tuple, object] = {}
+
+        def setup_of(r):
+            key = (r.competition_class_id, r.snapshot_gender)
+            if key not in setups:
+                setups[key] = shooting_setup(r.competition_class, t.competition_type, r.snapshot_gender)
+            return setups[key]
+
+        def sort_key(r):
+            s = setup_of(r)
+            return (
+                s is None,
+                s.distance_m if s and s.distance_m is not None else 999,
+                face_rank(s.face) if s else (0, 0),
+                PEG_ORDER.get(s.peg, 9) if s else 9,
+                r.competition_class.age_class.sort_order,
+                r.competition_class.number,
+                r.snapshot_last_name.casefold(),
+                r.snapshot_first_name.casefold(),
+            )
+
+        qs.sort(key=sort_key)
         return [
             {
+                **_setup_fields(setup_of(r)),
+                'age_class_name': r.competition_class.age_class.name,
                 'id': r.id, 'last_name': r.snapshot_last_name, 'first_name': r.snapshot_first_name,
                 'birth_year': r.snapshot_birth_year, 'gender': r.snapshot_gender, 'club_name': r.snapshot_club_name,
                 'federation_code': r.archer.federation.code, 'member_no': r.archer.member_no,

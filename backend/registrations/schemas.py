@@ -123,6 +123,13 @@ class ParticipantSchema(BaseModel):
     created_at: datetime.datetime
     data_mismatch: bool
     possible_duplicate: bool
+    age_class_name: str
+    # Entfernung und Auflage (Halle/Freien) bzw. Pflock (Feld/3D) laut WSV-Tabelle; leer = keine Angabe
+    distance_label: str
+    face: str
+    peg: str
+    merged_into: int | None
+    group: str
 
 
 class PublicTournamentSchema(BaseModel):

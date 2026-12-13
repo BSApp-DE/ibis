@@ -237,6 +237,24 @@ class RegistrationApiTests(BaseAPITestCase):
 		self.assertTrue(res.json()[0]['data_mismatch'])
 		self.assertEqual(res.json()[0]['registrant_email'], 'zwei@test.de')
 
+	def test_participant_list_sorted_by_distance_and_face(self):
+		# Halle: Schüler A (18 m, 60 cm), Herren RB (18 m, Spots), Schüler C (15 m, 80 cm), Senioren RB (18 m, 40 cm)
+		year = self.tournament.sport_year
+		people = [
+			('Herr', year - 30, '111111111111'),
+			('Schueler', year - 13, '222222222222'),
+			('Klein', year - 9, '333333333333'),
+			('Senior', year - 70, '444444444444'),
+		]
+		for name, birth, no in people:
+			a = self.add_archer(last_name=name, birth_year=birth, member_no=no)
+			self.assertEqual(self.register(a['id']).status_code, 201)
+		res = self.client.get(f'/api/tournaments/{self.tournament.id}/registrations', **self.auth(self.sportleiter))
+		rows = res.json()
+		self.assertEqual([r['last_name'] for r in rows], ['Klein', 'Schueler', 'Senior', 'Herr'])
+		self.assertEqual([(r['distance_label'], r['face']) for r in rows],
+			[('15 m', '80 cm'), ('18 m', '60 cm'), ('18 m', '40 cm'), ('18 m', 'Spots')])
+
 	def test_participant_list_foreign_verein(self):
 		fremd = self.make_verein(self.verein.region, name='Fremd', identifier='DWTST002')
 		other = self.make_sportleiter(fremd, username='fremd')

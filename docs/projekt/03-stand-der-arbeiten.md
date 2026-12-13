@@ -53,6 +53,7 @@ Neueste Einträge oben.
 | 2026-12-13 | Startseite: oben die nächsten Turniere für angemeldete Benutzer (nach Datum, direkt anspringbar), Kurzbeschreibung von Ibis, News-Feed nach Vorbild Bennu | Vorgabe Auftraggeber; Details in 01, 3.8 |
 | 2026-12-13 | News schreibt nur der Administrator, Sportleiter nicht | Vorgabe Auftraggeber |
 | 2026-12-13 | Anmeldelink per Mail führt direkt zum Anmeldeformular (Ziel im Link, automatisches Einlösen statt Klick auf einer Zwischenseite) | Wunsch Auftraggeber; Zwischenschritt störte. Kompromiss: JS-ausführende Mail-Scanner können den Link verbrauchen → neuen anfordern |
+| 2026-12-13 | Teilnehmerliste sortiert nach Entfernung (kurz zuerst) → Auflage → Altersklasse; Daten aus der WSV-Tabelle je Wettkampf; Feld/3D nach Pflock; zusammengelegte Klassen wie Zielklasse | Vorgabe Auftraggeber (Scheibeneinteilung); Details in 01, 3.3.3 |
 | 2026-12-03 | Vereinsmodell aus Bennu: `Region`-Hierarchie, `Verein` mit M2M `mitarbeiter`, globale Gruppe „Sportleiter“ mit `manage_own_verein`; ersetzt `Club`/`ClubMembership` | Wunsch Auftraggeber; bewährter Code |
 | 2026-12-03 | Registrierung wie Bennu: Selbstregistrierung mit Vereinsanlage + Captcha; Einladung durch Sportleiter (7 Tage) | Wunsch Auftraggeber |
 | 2026-12-03 | Abweichend von Bennu: Name/Kennung/Region und Anlegen/Löschen von Vereinen nur durch Admin; Sportleiter kann sich nicht selbst entfernen; keine SVG-Logos | Sicherheit, weniger Abhängigkeiten |
@@ -107,6 +108,11 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – Teilnehmerliste nach Entfernung und Auflage
+- Neues Modell `masterdata.ClassSetup` mit allen 187 Angaben der WSV-Tabelle (aus dem PDF über die Spaltenpositionen ausgelesen).
+- Teilnehmerliste gruppiert nach Entfernung + Auflage bzw. Pflock, innerhalb nach Altersklasse, Klasse, Name.
+- Offen: Reihenfolge der Auflagen innerhalb einer Entfernung (Vorschlag: groß → klein) bestätigen.
 
 ### 2026-12-13 – Anmeldelink direkt zum Formular
 - Nachtrag: „Link ungültig“ in der Entwicklung kam von der Konsolen-Ausgabe der Mail (quoted-printable, `=3D` im kopierten Link).

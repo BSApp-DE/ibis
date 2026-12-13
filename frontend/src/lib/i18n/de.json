@@ -443,6 +443,12 @@
 		"mismatch": "Die Angaben des Melders weichen von den gespeicherten Daten des Schützen ab.",
 		"mismatch_hint": "Bei {count} Anmeldung(en) weichen die Angaben von den gespeicherten Daten des Schützen ab (Name, Jahrgang oder Geschlecht). Bitte prüfen.",
 		"duplicate": "doppelt?",
-		"duplicate_hint": "Möglicherweise doppelt gemeldet: gleicher Name und Jahrgang mit anderer Mitgliedsnummer."
+		"duplicate_hint": "Möglicherweise doppelt gemeldet: gleicher Name und Jahrgang mit anderer Mitgliedsnummer.",
+		"face": "Auflage",
+		"peg": "Pflock",
+		"no_setup": "Ohne Angabe zu Entfernung/Auflage",
+		"group_count": "{count} Schützen",
+		"merged_into": "gewertet bei {number}",
+		"search": "Suchen …"
 	}
 }

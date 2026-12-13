@@ -101,6 +101,15 @@ export interface Participant {
 	data_mismatch: boolean;
 	/** gleicher Name + Jahrgang mit anderer Mitgliedsnummer */
 	possible_duplicate: boolean;
+	age_class_name: string;
+	/** Entfernung/Auflage (Halle, Freien) bzw. Pflock (Feld, 3D) laut WSV-Tabelle; leer = keine Angabe */
+	distance_label: string;
+	face: string;
+	peg: string;
+	/** Klasse wird bei dieser Klasse gewertet („bXXX“) und schießt wie diese */
+	merged_into: number | null;
+	/** gleiche Entfernung + Auflage/Pflock */
+	group: string;
 }
 
 /** Öffentlich (ohne Login). */

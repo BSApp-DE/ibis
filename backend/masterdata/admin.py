@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AgeClass, CompetitionClass, Discipline, Federation
+from .models import AgeClass, ClassSetup, CompetitionClass, Discipline, Federation
 
 
 @admin.register(Federation)
@@ -23,3 +23,9 @@ class CompetitionClassAdmin(admin.ModelAdmin):
     list_display = ('number', 'name', 'discipline', 'age_class', 'gender')
     list_filter = ('discipline', 'age_class', 'gender')
     search_fields = ('name', 'number')
+
+
+@admin.register(ClassSetup)
+class ClassSetupAdmin(admin.ModelAdmin):
+    list_display = ('competition_class', 'competition_type', 'distance_label', 'face', 'peg', 'merged_into')
+    list_filter = ('competition_type', 'competition_class__discipline')

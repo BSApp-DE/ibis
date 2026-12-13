@@ -204,6 +204,22 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - Der Sportleiter gleicht den Zahlungseingang **manuell** über Verwendungszweck bzw. Anmeldenummer ab. Die Anmeldenummer ist in der
   Teilnehmerliste suchbar.
 
+### 3.3.3 Sortierung der Teilnehmerliste nach Entfernung und Auflage ✅ (2026-12-13)
+- Hintergrund: In der Klassentabelle stehen je Wettkampf **Entfernung** und **Auflagengröße**. Bei kurzen Entfernungen passen bis zu
+  vier Auflagen (eine je Schütze) auf eine Scheibe. Bei Entfernungen über 30 m schießen bis zu vier Schützen auf dieselbe Scheibe.
+- Die Teilnehmerliste ist so sortiert, dass sich die Scheibeneinteilung direkt ablesen lässt:
+  1. **Entfernung**, kurze Distanzen zuerst
+  2. innerhalb der Entfernung die **Auflage** (💡 große Auflagen zuerst: 122 cm → 80 cm → 60 cm → 40 cm → Spots; bei gleicher Größe die
+     ganze Auflage vor dem Spot)
+  3. innerhalb der Auflage die **Altersklasse** (Schüler C … Senioren), dann Klassennummer und Name
+- Jede Gruppe (gleiche Entfernung + Auflage) bekommt in der Liste eine Überschrift mit der Anzahl der Schützen.
+- Entfernung und Auflage hängen vom **Wettkampf des Turniers** ab (Halle, WA im Freien). 💡 Bei **Feldbogen** und **3D** gibt es keine
+  Auflagen, dort wird stattdessen nach **Pflock** (gelb → blau → rot, mit Entfernungsbereich) gruppiert.
+- Zusammengelegte Klassen („bXXX“, z. B. Compound-Junioren bei Herren/Damen) schießen wie die Zielklasse und stehen dort.
+  Die Liste zeigt den Hinweis „gewertet bei …“.
+- Turniere ohne Wettkampf oder Klassen ohne Angabe stehen am Ende in einer Gruppe „Ohne Angabe“.
+- 💡 Der Excel-Export der Teilnehmerliste soll dieselbe Reihenfolge verwenden.
+
 ### 3.4 Wettkampfklassen ✅
 - Grundlage: **WSV-Jahrgangsstufen Bogen, Sportjahr 2027** (siehe [01a-wettkampfklassen-2027.md](01a-wettkampfklassen-2027.md))
 - Eine Klasse ergibt sich aus **Disziplin × Altersklasse (× Geschlecht)**. Die Altersklasse folgt aus dem **Geburtsjahrgang** und dem **Sportjahr** des Turniers.

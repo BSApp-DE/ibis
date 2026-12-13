@@ -442,6 +442,12 @@
 		"mismatch": "The registrant's details differ from the stored archer data.",
 		"mismatch_hint": "{count} registration(s) differ from the stored archer data (name, year of birth or gender). Please check.",
 		"duplicate": "duplicate?",
-		"duplicate_hint": "Possibly registered twice: same name and year of birth with a different membership number."
+		"duplicate_hint": "Possibly registered twice: same name and year of birth with a different membership number.",
+		"face": "Target face",
+		"peg": "Peg",
+		"no_setup": "No distance/target face given",
+		"group_count": "{count} archers",
+		"merged_into": "scored with {number}",
+		"search": "Search …"
 	}
 }
