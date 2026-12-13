@@ -55,14 +55,14 @@ LOGIN_MESSAGE = 'Falls die Adresse gültig ist, wurde ein Anmeldelink verschickt
 # ── Turniere (öffentlich) ────────────────────────────────────────────────────
 
 def registration_open(t: Tournament) -> bool:
-    return t.status == Tournament.Status.VEROEFFENTLICHT and timezone.now() <= t.registration_deadline
+    return t.status == Tournament.Status.VEROEFFENTLICHT and not t.deadline_passed()
 
 
 def _public_dict(t: Tournament) -> dict:
     return {
         'id': t.id, 'verein_name': t.verein.name, 'title': t.title, 'kind': t.kind,
         'competition_type': t.competition_type, 'date_from': t.date_from, 'date_to': t.date_to,
-        'sport_year': t.sport_year, 'registration_deadline': timezone.localtime(t.registration_deadline),
+        'sport_year': t.sport_year, 'registration_deadline': t.registration_deadline,
         'location': t.location, 'has_announcement': bool(t.announcement_pdf),
         'registration_open': registration_open(t), 'forwarding_enabled': t.forwarding_enabled,
         'forwarding_target': t.forwarding_target, 'allow_multiple_starts': t.allow_multiple_starts,
@@ -122,14 +122,14 @@ def _registration_dict(r: Registration) -> dict:
     t = r.tournament
     return {
         'id': r.id, 'tournament_id': t.id, 'tournament_title': t.title, 'tournament_date_from': t.date_from,
-        'tournament_location': t.location, 'registration_deadline': timezone.localtime(t.registration_deadline),
+        'tournament_location': t.location, 'registration_deadline': t.registration_deadline,
         'last_name': r.snapshot_last_name, 'first_name': r.snapshot_first_name,
         'birth_year': r.snapshot_birth_year, 'gender': r.snapshot_gender, 'club_name': r.snapshot_club_name,
         'discipline_name': r.discipline.name, 'competition_class_number': r.competition_class.number,
         'competition_class_name': r.competition_class.name, 'is_promoted': r.is_promoted,
         'forwarding_requested': r.forwarding_requested, 'status': r.status, 'created_at': r.created_at,
         'cancelled_at': r.cancelled_at,
-        'can_cancel': r.status == Registration.Status.AKTIV and timezone.now() <= t.registration_deadline,
+        'can_cancel': r.status == Registration.Status.AKTIV and not t.deadline_passed(),
     }
 
 
@@ -348,7 +348,7 @@ class RegistrantController:
             raise HttpError(409, 'Dieser Schütze ist in dieser Disziplin bereits angemeldet.')
         send_branded_mail(
             f'Anmeldung eingegangen: {t.title}', 'emails/anmeldung_eingang.html',
-            {'r': r, 'deadline': timezone.localtime(t.registration_deadline)}, [request.auth.email],
+            {'r': r, 'deadline': t.registration_deadline}, [request.auth.email],
         )
         return 201, _registration_dict(r)
 
@@ -368,7 +368,7 @@ class RegistrantController:
             raise HttpError(404, 'Anmeldung nicht gefunden')
         if r.status != Registration.Status.AKTIV:
             raise HttpError(400, 'Die Anmeldung ist bereits storniert.')
-        if timezone.now() > r.tournament.registration_deadline:
+        if r.tournament.deadline_passed():
             raise HttpError(400, 'Nach dem Meldeschluss ist kein Storno mehr möglich.')
         r.status = Registration.Status.STORNIERT
         r.cancelled_at = timezone.now()

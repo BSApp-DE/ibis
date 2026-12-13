@@ -141,7 +141,7 @@ Alter = Sportjahr − Geburtsjahr, `birth_years(sport_year)`. Referenz ist das *
 | forwarding_target | Char(100), optional | Ziel der Weitermeldung, z. B. „Kreismeisterschaft Halle 2027“ |
 | competition_type | Choice: `HALLE`, `WA_FREIEN`, `FELD`, `3D` | Wettkampf |
 | date_from / date_to | Date / Date | date_to = date_from bei eintägigen Turnieren; Liga: erster bis letzter Wettkampftag; Vereinsmeisterschaft: Zeitraum |
-| registration_deadline | DateTime | Meldeschluss. Uhrzeit möglich (Öhringen: 18 Uhr), sonst 23:59 |
+| registration_deadline | Date | Meldeschluss, **immer ein ganzer Tag** (keine Uhrzeit). Anmeldung bis einschließlich dieses Tages (Ortszeit) |
 | location | Text | Freitext inkl. Adresse |
 | sport_year | SmallInt | ✅ Referenz für die Klassenzuordnung. **Vorbelegt** aus `date_from` (`sport_year_for`), **editierbar** (höchstens ±1 Jahr Abweichung), leer = neu berechnen |
 | announcement_pdf | File, optional | unter `MEDIA_ROOT/announcements/` |
@@ -162,7 +162,7 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
    └──────────────┴──► ABGESAGT
 ```
 - `ENTWURF`: nur für die Sportleiter des Vereins sichtbar
-- `VEROEFFENTLICHT`: in der Turnierliste sichtbar. Die **Anmeldung ist offen, solange `now < registration_deadline`** (berechnet, kein eigener Status).
+- `VEROEFFENTLICHT`: in der Turnierliste sichtbar. Die **Anmeldung ist offen bis einschließlich `registration_deadline`** (`Tournament.deadline_passed()`) (berechnet, kein eigener Status).
 - `ERGEBNISSE_FREIGEGEBEN`: Die Ergebnisliste ist öffentlich.
 - `ABGESAGT`: sichtbar mit Hinweis, keine Anmeldung
 

@@ -8,5 +8,5 @@
 <tr><td style="color:#888888;">Klasse</td><td>{{ r.competition_class.number }} {{ r.competition_class.name }}{% if r.is_promoted %} (Höhermeldung){% endif %}</td></tr>
 <tr><td style="color:#888888;">Anmeldenummer</td><td>{{ r.id }}</td></tr>
 </table>
-<p style="margin:0 0 16px 0;">Bis zum Meldeschluss am {{ deadline|date:"d.m.Y H:i" }} Uhr kannst du die Anmeldung unter „Meine Anmeldungen“ stornieren: {{ frontend_url }}/melder</p>
+<p style="margin:0 0 16px 0;">Bis zum Meldeschluss ({{ deadline|date:"d.m.Y" }}) kannst du die Anmeldung unter „Meine Anmeldungen“ stornieren: {{ frontend_url }}/melder</p>
 {% endblock %}

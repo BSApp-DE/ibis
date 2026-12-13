@@ -72,7 +72,7 @@
 	let sportYearAuto = $state<number | null>(null);
 	let sportYearManual = $state(false);
 	let dateTo = $state('');
-	let deadline = $state(''); // YYYY-MM-DDTHH:mm, Ortszeit
+	let deadline = $state(''); // YYYY-MM-DD, Meldeschluss-Tag zählt ganz mit
 	let location = $state('');
 	let forwardingEnabled = $state(false);
 	let forwardingTarget = $state('');
@@ -136,7 +136,7 @@
 				// gespeicherten Wert behalten, bis der berechnete Wert feststeht
 				sportYear = t.sport_year;
 				sportYearManual = true;
-				deadline = t.registration_deadline.slice(0, 16);
+				deadline = t.registration_deadline;
 				location = t.location;
 				forwardingEnabled = t.forwarding_enabled;
 				forwardingTarget = t.forwarding_target;
@@ -180,8 +180,7 @@
 			filled.push('date');
 		}
 		if (ex.registration_deadline) {
-			const time = ex.registration_deadline_time?.slice(0, 5) ?? '23:59';
-			deadline = `${ex.registration_deadline}T${time}`;
+			deadline = ex.registration_deadline;
 			filled.push('registration_deadline');
 		}
 		if (ex.location) {
@@ -641,7 +640,7 @@
 								<Label for="deadline">{$_('turniere.registration_deadline')} *</Label>
 								<Input
 									id="deadline"
-									type="datetime-local"
+									type="date"
 									bind:value={deadline}
 									required
 									class={prefilled.has('registration_deadline') ? 'border-info' : ''}

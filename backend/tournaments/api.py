@@ -7,11 +7,9 @@ Rechte (wie Vereine):
 Ablauf in der Maske: PDF wählen → `POST /tournaments/extract` liefert Vorschläge (nichts wird
 gespeichert) → Sportleiter prüft → `POST /tournaments` → `PATCH /tournaments/{id}/announcement`.
 """
-import datetime
 from types import SimpleNamespace
 
 from django.http import FileResponse
-from django.utils import timezone
 from ninja import File
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
@@ -37,13 +35,6 @@ from .schemas import (
 PDF_MAX_BYTES = 10 * 1024 * 1024
 
 
-def _local(dt: datetime.datetime) -> datetime.datetime:
-    """Eingabe ohne Zeitzone = Ortszeit; Ausgabe immer in Ortszeit."""
-    if timezone.is_naive(dt):
-        dt = timezone.make_aware(dt)
-    return timezone.localtime(dt)
-
-
 def _to_dict(t: Tournament, full: bool = True) -> dict:
     d = {
         'id': t.id,
@@ -55,7 +46,7 @@ def _to_dict(t: Tournament, full: bool = True) -> dict:
         'date_from': t.date_from,
         'date_to': t.date_to,
         'sport_year': t.sport_year,
-        'registration_deadline': timezone.localtime(t.registration_deadline),
+        'registration_deadline': t.registration_deadline,
         'location': t.location,
         'has_announcement': bool(t.announcement_pdf),
         'status': t.status,
@@ -161,7 +152,6 @@ class TournamentController:
         values = data.model_dump(exclude={'verein_id'})
         values['date_to'] = values['date_to'] or values['date_from']
         values['sport_year'] = values['sport_year'] or sport_year_for(values['date_from'])
-        values['registration_deadline'] = _local(values['registration_deadline'])
         values['value2_type'] = values['value2_type'] or ''
         if not values['value2_enabled']:
             values['value2_label'], values['value2_type'] = '', ''
@@ -185,7 +175,6 @@ class TournamentController:
         if 'registration_deadline' in changes:
             if changes['registration_deadline'] is None:
                 raise HttpError(400, 'Der Meldeschluss darf nicht leer sein.')
-            changes['registration_deadline'] = _local(changes['registration_deadline'])
         if 'sport_year' in changes and changes['sport_year'] is None:
             changes['sport_year'] = sport_year_for(changes.get('date_from', t.date_from))
         if 'date_to' in changes and changes['date_to'] is None:
@@ -195,7 +184,6 @@ class TournamentController:
                 changes[key] = ''
 
         merged = SimpleNamespace(**{**_to_dict(t), **changes})
-        merged.registration_deadline = _local(merged.registration_deadline)
         _validate_or_400(merged)
 
         for key, value in changes.items():

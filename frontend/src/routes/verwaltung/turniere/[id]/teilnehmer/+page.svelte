@@ -6,7 +6,7 @@
 	import { tournamentsApi, type Tournament } from '$lib/api/tournaments';
 	import { participantsApi, type Participant } from '$lib/api/registrations';
 	import { toastFromError } from '$lib/stores/toast.svelte';
-	import { fmtDateTime, fmtRange } from '$lib/format';
+	import { fmtDate, fmtDateTime, fmtRange } from '$lib/format';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
@@ -102,10 +102,7 @@
 	{:else if tournament}
 		<div class="text-muted mb-3">
 			{tournament.title} · {fmtRange(tournament.date_from, tournament.date_to, $locale)} ·
-			{$_('turniere.registration_deadline')}: {fmtDateTime(
-				tournament.registration_deadline,
-				$locale
-			)}
+			{$_('turniere.registration_deadline')}: {fmtDate(tournament.registration_deadline, $locale)}
 			· <strong>{$_('teilnehmer.count', { values: { count: activeCount } })}</strong>
 		</div>
 		{#if mismatchCount > 0}

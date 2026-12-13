@@ -25,7 +25,7 @@ class TournamentSchema(BaseModel):
     date_from: datetime.date
     date_to: datetime.date
     sport_year: int
-    registration_deadline: datetime.datetime
+    registration_deadline: datetime.date
     location: str
     has_announcement: bool
     announcement_filename: str
@@ -53,7 +53,7 @@ class TournamentListSchema(BaseModel):
     date_from: datetime.date
     date_to: datetime.date
     sport_year: int
-    registration_deadline: datetime.datetime
+    registration_deadline: datetime.date
     location: str
     has_announcement: bool
     status: str
@@ -68,7 +68,7 @@ class _TournamentFields(BaseModel):
     # Leer = aus date_from berechnet
     sport_year: int | None = None
     # Ohne Zeitzone = Ortszeit (Europe/Berlin)
-    registration_deadline: datetime.datetime
+    registration_deadline: datetime.date
     location: str = Field(min_length=1, max_length=1000)
     forwarding_enabled: bool = False
     forwarding_target: str = Field(default='', max_length=100)
@@ -93,7 +93,7 @@ class UpdateTournamentSchema(BaseModel):
     date_from: datetime.date | None = None
     date_to: datetime.date | None = None
     sport_year: int | None = None
-    registration_deadline: datetime.datetime | None = None
+    registration_deadline: datetime.date | None = None
     location: str | None = Field(default=None, min_length=1, max_length=1000)
     forwarding_enabled: bool | None = None
     forwarding_target: str | None = Field(default=None, max_length=100)
@@ -111,7 +111,7 @@ def validate_tournament(t) -> None:
     date_to = t.date_to or t.date_from
     if date_to < t.date_from:
         raise ValueError('Das Enddatum liegt vor dem Beginn.')
-    if t.registration_deadline.date() > date_to:
+    if t.registration_deadline > date_to:
         raise ValueError('Der Meldeschluss liegt nach dem Turnier.')
     expected = sport_year_for(t.date_from)
     if t.sport_year is not None and abs(t.sport_year - expected) > 1:
@@ -131,7 +131,6 @@ class ExtractionSchema(BaseModel):
     date_from: datetime.date | None = None
     date_to: datetime.date | None = None
     registration_deadline: datetime.date | None = None
-    registration_deadline_time: datetime.time | None = None
     location: str | None = None
     additional_dates: list[datetime.date] = []
     sources: dict[str, str] = {}

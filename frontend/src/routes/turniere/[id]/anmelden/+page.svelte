@@ -16,7 +16,7 @@
 	import { APIError } from '$lib/api/client';
 	import { registrant } from '$lib/stores/registrant.svelte';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
-	import { fmtDateTime, fmtRange } from '$lib/format';
+	import { fmtDate, fmtRange } from '$lib/format';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PdfViewer from '$lib/components/PdfViewer.svelte';
 	import ArcherForm from '$lib/components/ArcherForm.svelte';
@@ -197,10 +197,7 @@
 		<h1 class="h3 mb-1">{tournament.title}</h1>
 		<div class="text-muted mb-3">
 			{fmtRange(tournament.date_from, tournament.date_to, $locale)} · {tournament.location} ·
-			{$_('turniere.registration_deadline')}: {fmtDateTime(
-				tournament.registration_deadline,
-				$locale
-			)}
+			{$_('turniere.registration_deadline')}: {fmtDate(tournament.registration_deadline, $locale)}
 		</div>
 
 		<Row class="g-4">

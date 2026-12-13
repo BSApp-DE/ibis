@@ -74,7 +74,7 @@ Ziel: Aus dem hochgeladenen PDF Datum, Anmeldefrist, Ort usw. vorbelegen (fachli
    | Feld | Schlüsselbegriffe (erweiterbar) | Doppelpunkt | Wert-Erkennung |
    |---|---|---|---|
    | Termin | Termin(e), Datum, Wettkampftag(e), Turniertag(e), Veranstaltungstag(e), Zeitraum | optional | Datum(sbereich), auch über Folgezeilen |
-   | Meldeschluss | Meldeschluss/-schluß, Anmeldeschluss/-schluß, Meldefrist, Anmeldefrist, Nennschluss, Deadline, Anmeldung bis, Meldungen bis; auch mit Vorsilbe (`Abgabe-Deadline`) | optional | erstes Datum + Uhrzeit (`um 18 Uhr`, `18:00 Uhr`) |
+   | Meldeschluss | Meldeschluss/-schluß, Anmeldeschluss/-schluß, Meldefrist, Anmeldefrist, Nennschluss, Deadline, Anmeldung bis, Meldungen bis; auch mit Vorsilbe (`Abgabe-Deadline`) | optional | erstes Datum (eine Uhrzeit wird ignoriert, der Meldeschluss ist immer ein ganzer Tag) |
    | Ort | Ort, Austragungsort, Veranstaltungsort, Wettkampfort, Wettkampfstätte, Sportstätte, Austragungsstätte, Adresse, Anschrift | **Pflicht** | Rest der Zeile + Folgezeilen bis zur PLZ |
    | Titel | …meisterschaft(en), …turnier, …cup, …pokal, …liga | – | Zeile im Kopfbereich |
    | Turnierart | …liga/Landesligen → `LIGA`, Vereinsmeisterschaft → `VEREINSMEISTERSCHAFT`, sonst `TURNIER` | – | Titel, dann Kopfbereich |

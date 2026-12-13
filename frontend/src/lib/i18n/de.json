@@ -294,7 +294,7 @@
 		"date_to": "bis",
 		"date_to_hint": "Leer lassen bei eintägigen Turnieren.",
 		"registration_deadline": "Meldeschluss",
-		"registration_deadline_hint": "Ohne Uhrzeit in der Ausschreibung gilt 23:59 Uhr.",
+		"registration_deadline_hint": "Anmeldung bis einschließlich dieses Tages möglich.",
 		"location": "Ort / Austragungsstätte",
 		"status": "Status",
 		"forwarding_enabled": "Weitermeldung möglich",

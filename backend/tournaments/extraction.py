@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, time
+from datetime import date
 from pathlib import Path
 from typing import BinaryIO
 
@@ -70,7 +70,6 @@ DATE_RE = re.compile(
 	r'|(?<![\d.])(?P<sn_d>\d{1,2})\.(?P<sn_m>\d{1,2})\.(?P<sn_y>\d{4}|\d{2})(?![\d.]\d)',
 	re.IGNORECASE,
 )
-TIME_RE = re.compile(r'\b(\d{1,2})[:.](\d{2})\s*uhr|\bum\s+(\d{1,2})\s*uhr', re.IGNORECASE)
 PLZ_RE = re.compile(r'\b\d{5}\s+[A-ZÄÖÜ]')
 STREET_RE = re.compile(
 	r'(?:str\.|straße|strasse|weg|platz|allee|gasse|ring|damm)\s*\d+\s*[a-z]?\b', re.IGNORECASE
@@ -124,14 +123,6 @@ def find_dates(text: str, context_year: int | None = None) -> list[DateHit]:
 			continue
 		hits.append(DateHit(m.start(), m.end(), d1, d2))
 	return hits
-
-
-def find_time(text: str) -> time | None:
-	m = TIME_RE.search(text)
-	if not m:
-		return None
-	h, mi = (int(m[1]), int(m[2])) if m[1] else (int(m[3]), 0)
-	return time(h, mi) if h < 24 and mi < 60 else None
 
 
 # --------------------------------------------------------------------------- Hilfsfunktionen
@@ -204,7 +195,6 @@ class ExtractionResult:
 	date_from: date | None = None
 	date_to: date | None = None
 	registration_deadline: date | None = None
-	registration_deadline_time: time | None = None
 	location: str | None = None
 	additional_dates: list[date] = field(default_factory=list)
 	sources: dict[str, str] = field(default_factory=dict)
@@ -215,7 +205,7 @@ class ExtractionResult:
 		"""Für `Tournament.extraction` (Werte + Fundstellen)."""
 
 		def conv(v):
-			if isinstance(v, (date, time)):
+			if isinstance(v, date):
 				return v.isoformat()
 			if isinstance(v, list):
 				return [conv(x) for x in v]
@@ -405,7 +395,6 @@ class _Extractor:
 
 	def _set_deadline(self, d: DateHit, text: str, source: str):
 		self.r.registration_deadline = d.date_from
-		self.r.registration_deadline_time = find_time(text[d.end :])
 		self.r.sources['registration_deadline'] = source
 
 	# ----------------------------------------------------------------- Ort
@@ -468,7 +457,7 @@ class _Extractor:
 		r = self.r
 		if r.registration_deadline and r.date_to and r.registration_deadline > r.date_to:
 			r.warnings.append('Meldeschluss liegt nach dem Termin und wurde verworfen.')
-			r.registration_deadline = r.registration_deadline_time = None
+			r.registration_deadline = None
 			r.sources.pop('registration_deadline', None)
 		if r.date_from and self.issue and r.date_from < self.issue:
 			r.warnings.append('Termin liegt vor dem Ausstellungsdatum, bitte prüfen.')

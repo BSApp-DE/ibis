@@ -53,7 +53,7 @@ class TournamentApiTests(BaseAPITestCase):
 			'kind': 'TURNIER',
 			'competition_type': 'HALLE',
 			'date_from': '2026-11-29',
-			'registration_deadline': '2026-11-23T23:59',
+			'registration_deadline': '2026-11-23',
 			'location': 'Fanny-Leicht-Halle, 70563 Stuttgart',
 		}
 		data.update(kw)
@@ -63,7 +63,7 @@ class TournamentApiTests(BaseAPITestCase):
 		return Tournament.objects.create(
 			verein=verein or self.verein, title='T', competition_type='HALLE',
 			date_from='2026-11-29', date_to='2026-11-29',
-			registration_deadline='2026-11-23T23:59+01:00', location='Ort',
+			registration_deadline='2026-11-23', location='Ort',
 		)  # fmt: skip
 
 	def upload(self, url, user, file):
@@ -79,7 +79,7 @@ class TournamentApiTests(BaseAPITestCase):
 		self.assertEqual(body['date_to'], '2026-11-29')
 		self.assertEqual(body['status'], 'ENTWURF')
 		self.assertEqual(body['sport_year'], 2027)  # 29.11.2026 liegt im Sportjahr 2027
-		self.assertTrue(body['registration_deadline'].startswith('2026-11-23T23:59:00+01:00'))
+		self.assertEqual(body['registration_deadline'], '2026-11-23')
 		self.assertEqual(Tournament.objects.get().created_by, self.sportleiter)
 
 	def test_create_for_foreign_verein_forbidden(self):
@@ -93,7 +93,7 @@ class TournamentApiTests(BaseAPITestCase):
 	def test_create_validation(self):
 		bad = [
 			self.payload(date_to='2026-11-28'),
-			self.payload(registration_deadline='2026-12-01T12:00'),
+			self.payload(registration_deadline='2026-12-01'),
 			self.payload(value2_enabled=True),
 			self.payload(competition_type='XYZ'),
 		]
@@ -131,13 +131,13 @@ class TournamentApiTests(BaseAPITestCase):
 	def test_sport_year_prefilled_and_editable(self):
 		res = self.post_json(
 			'/api/tournaments',
-			self.payload(date_from='2026-09-20', registration_deadline='2026-09-10T23:59'),
+			self.payload(date_from='2026-09-20', registration_deadline='2026-09-10'),
 			self.sportleiter,
 		)
 		self.assertEqual(res.json()['sport_year'], 2026)  # berechnet
 		res = self.post_json(
 			'/api/tournaments',
-			self.payload(date_from='2026-09-20', registration_deadline='2026-09-10T23:59', sport_year=2027),
+			self.payload(date_from='2026-09-20', registration_deadline='2026-09-10', sport_year=2027),
 			self.sportleiter,
 		)
 		self.assertEqual(res.json()['sport_year'], 2027)  # folgendes Sportjahr

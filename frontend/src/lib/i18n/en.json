@@ -293,7 +293,7 @@
 		"date_to": "to",
 		"date_to_hint": "Leave empty for one-day tournaments.",
 		"registration_deadline": "Entry deadline",
-		"registration_deadline_hint": "Without a time in the invitation, 23:59 applies.",
+		"registration_deadline_hint": "Registration is possible up to and including this day.",
 		"location": "Venue",
 		"status": "Status",
 		"forwarding_enabled": "Forwarding possible",

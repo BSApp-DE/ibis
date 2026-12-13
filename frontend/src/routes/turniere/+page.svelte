@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { publicTournamentsApi, type PublicTournament } from '$lib/api/registrations';
 	import { toastFromError } from '$lib/stores/toast.svelte';
-	import { fmtDateTime, fmtRange } from '$lib/format';
+	import { fmtDate, fmtRange } from '$lib/format';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import {
@@ -70,7 +70,7 @@
 							</div>
 							<div class="small mb-3">
 								<Icon name="alarm" class="me-1" />{$_('turniere.registration_deadline')}:
-								{fmtDateTime(t.registration_deadline, $locale)}
+								{fmtDate(t.registration_deadline, $locale)}
 							</div>
 							<div class="mt-auto">
 								{#if t.registration_open}

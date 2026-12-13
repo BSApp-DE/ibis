@@ -83,7 +83,6 @@ export interface Extraction {
 	date_from: string | null;
 	date_to: string | null;
 	registration_deadline: string | null;
-	registration_deadline_time: string | null;
 	location: string | null;
 	additional_dates: string[];
 	/** Fundstelle (Textzeile) je Feld */

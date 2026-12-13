@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import date
 from pathlib import Path
 from unittest import skipUnless
 
@@ -14,52 +14,52 @@ EXAMPLES = Path(settings.BASE_DIR).parent / 'docs' / 'Beispiele'
 EXPECTED = {
 	'2027_LM-Halle_Ausschreibung_v2.pdf': (
 		'Württembergische Meisterschaften 2027 -WA Bogen in der Halle', 'TURNIER', 'HALLE',
-		date(2027, 1, 23), date(2027, 1, 24), [], date(2026, 12, 13), None,
+		date(2027, 1, 23), date(2027, 1, 24), [], date(2026, 12, 13),
 		'WeilerSportZentrum – In der Röte – 71093 Weil im Schönbuch',
 	),
 	'dyuf4ytgt8hk2yhk8nunyn2losxka5um.pdf': (
 		'Kreismeisterschaft Bogen WA Halle 2027', 'TURNIER', 'HALLE',
-		date(2026, 12, 13), date(2026, 12, 13), [], date(2026, 12, 2), None,
+		date(2026, 12, 13), date(2026, 12, 13), [], date(2026, 12, 2),
 		'Sporthalle II, Schwarzwaldstraße 12A, 79379 Müllheim',
 	),
 	'nbdspd0utpnj7jpozruiaqkwdbccnlnw.pdf': (
 		'Kreismeisterschaft WA Bogen in der Halle Sportjahr 2027', 'TURNIER', 'HALLE',
-		date(2026, 12, 6), date(2026, 12, 6), [], date(2026, 11, 22), time(18, 0),
+		date(2026, 12, 6), date(2026, 12, 6), [], date(2026, 11, 22),
 		'Alte Turnhalle, Öhringer Str.. 74632 Neuenstein',
 	),
 	'2027_Kreis_Halle_Ausschreibung.pdf': (
 		'Kreismeisterschaft 2027', 'TURNIER', 'HALLE',
-		date(2026, 11, 29), date(2026, 11, 29), [], date(2026, 11, 23), None,
+		date(2026, 11, 29), date(2026, 11, 29), [], date(2026, 11, 23),
 		'Fanny-Leicht-Halle, Fanny-Leicht-Str. 33, 70563 Stuttgart-Vaihingen',
 	),
 	'Ausschreibung LLA.pdf': (
 		'Landesliga A Sportjahr 2026/2027', 'LIGA', 'HALLE',
-		date(2026, 11, 22), date(2027, 2, 21), [date(2027, 2, 21)], date(2026, 10, 27), None,
+		date(2026, 11, 22), date(2027, 2, 21), [date(2027, 2, 21)], date(2026, 10, 27),
 		'Franz-Baum-Halle, Franz-Baumweg, 73642 Welzheim',
 	),
 	'Ausschreibung LLC.pdf': (
 		'Landesliga C Sportjahr 2026/2027', 'LIGA', 'HALLE',
-		date(2026, 11, 21), date(2027, 2, 20), [date(2027, 2, 20)], date(2026, 10, 27), None,
+		date(2026, 11, 21), date(2027, 2, 20), [date(2027, 2, 20)], date(2026, 10, 27),
 		'Franz-Baum-Halle, Franz-Baumweg, 73642 Welzheim',
 	),
 	'Ausschreibung Landesligen Stuttgart im Freien.pdf': (
 		'Landesligen Stuttgart im Freien', 'LIGA', 'WA_FREIEN',
-		date(2026, 7, 18), date(2026, 7, 19), [], date(2026, 6, 1), None,
+		date(2026, 7, 18), date(2026, 7, 19), [], date(2026, 6, 1),
 		'Bogenplatz des BSC Schömberg, Kapfenhardter Str. 53, 75328 Schömberg-Langenbrand',
 	),
 	'Ausschreibung-Vereinsmeisterschaften-Halle-2027.pdf': (
 		'Vereinsmeisterschaft Bogen Halle Sportjahr 2027', 'VEREINSMEISTERSCHAFT', 'HALLE',
-		date(2026, 10, 4), date(2026, 11, 20), [], date(2026, 11, 20), None,
+		date(2026, 10, 4), date(2026, 11, 20), [], date(2026, 11, 20),
 		'Sporthalle Anne-Frank-Gemeinschaftsschule, Hechingerstr. 73, Stuttgart-Möhringen',
 	),
 	'Ausschreibung-Vereinsmeisterschaften2026 imFreien.pdf': (
 		'Vereinsmeisterschaft Bogen im Freien 2026', 'VEREINSMEISTERSCHAFT', 'WA_FREIEN',
-		date(2026, 4, 19), date(2026, 5, 11), [], date(2026, 5, 11), None,
+		date(2026, 4, 19), date(2026, 5, 11), [], date(2026, 5, 11),
 		'Logauweg 21, Stuttgart-Fasanenhof',
 	),
 	'Ausschreibung_Nacht_der_langen_Pfeile.pdf': (
 		'Nacht der langen Pfeile', 'TURNIER', None,
-		date(2027, 3, 5), date(2027, 3, 6), [], date(2027, 2, 14), None,
+		date(2027, 3, 5), date(2027, 3, 6), [], date(2027, 2, 14),
 		'Bogenhalle der SGi Welzheim, Welzheim, Franz-Baum-Weg',
 	),
 }  # fmt: skip
@@ -86,7 +86,7 @@ class ExampleAnnouncementTests(SimpleTestCase):
 				r = extract_from_pdf(path)
 				got = (
 					r.title, r.kind, r.competition_type, r.date_from, r.date_to, r.additional_dates,
-					r.registration_deadline, r.registration_deadline_time, r.location,
+					r.registration_deadline, r.location,
 				)  # fmt: skip
 				self.assertEqual(got, exp)
 

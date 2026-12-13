@@ -24,7 +24,7 @@ class RegistrationApiTests(BaseAPITestCase):
 		self.tournament = Tournament.objects.create(
 			verein=self.verein, title='Kreismeisterschaft', kind='TURNIER', competition_type='HALLE',
 			date_from=today + datetime.timedelta(days=14), date_to=today + datetime.timedelta(days=14),
-			registration_deadline=timezone.now() + datetime.timedelta(days=7), location='Halle',
+			registration_deadline=today + datetime.timedelta(days=7), location='Halle',
 			status=Tournament.Status.VEROEFFENTLICHT, allow_multiple_starts=False, forwarding_enabled=True,
 		)
 		self.wsv = Federation.objects.get(code='WSV')
@@ -170,9 +170,15 @@ class RegistrationApiTests(BaseAPITestCase):
 	def test_consent_and_deadline(self):
 		a = self.add_archer()
 		self.assertEqual(self.register(a['id'], publication_consent=False).status_code, 400)
-		self.tournament.registration_deadline = timezone.now() - datetime.timedelta(minutes=1)
+		# Meldeschluss-Tag zählt noch ganz mit
+		self.tournament.registration_deadline = timezone.localdate()
 		self.tournament.save()
-		self.assertEqual(self.register(a['id']).status_code, 400)
+		self.assertEqual(self.register(a['id']).status_code, 201)
+		self.tournament.registration_deadline = timezone.localdate() - datetime.timedelta(days=1)
+		self.tournament.save()
+		res = self.register(a['id'], discipline=self.cb)
+		self.assertEqual(res.status_code, 400)
+		self.assertIn('Meldeschluss', res.json()['detail'])
 
 	def test_unpublished_tournament(self):
 		self.tournament.status = Tournament.Status.ENTWURF

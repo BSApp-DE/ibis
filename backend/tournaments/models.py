@@ -10,6 +10,7 @@ import datetime
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from masterdata.models import sport_year_for
 
@@ -57,7 +58,8 @@ class Tournament(models.Model):
     # Referenz für die Klassenzuordnung (Alter = Sportjahr − Geburtsjahr). Vorbelegt aus date_from,
     # abweichend einstellbar (z. B. Turnier im September, das schon zum folgenden Sportjahr zählt)
     sport_year = models.PositiveSmallIntegerField()
-    registration_deadline = models.DateTimeField()
+    # Meldeschluss ist immer ein ganzer Tag: Anmeldung bis einschließlich dieses Tages (Ortszeit)
+    registration_deadline = models.DateField()
     location = models.TextField()
 
     announcement_pdf = models.FileField(upload_to=announcement_upload_to, null=True, blank=True)
@@ -95,6 +97,9 @@ class Tournament(models.Model):
         if not self.sport_year:
             self.sport_year = sport_year_for(_as_date(self.date_from))
         super().save(*args, **kwargs)
+
+    def deadline_passed(self) -> bool:
+        return timezone.localdate() > self.registration_deadline
 
     def delete_announcement(self) -> None:
         if self.announcement_pdf:

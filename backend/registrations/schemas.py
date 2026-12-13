@@ -84,7 +84,7 @@ class RegistrationSchema(BaseModel):
     tournament_title: str
     tournament_date_from: datetime.date
     tournament_location: str
-    registration_deadline: datetime.datetime
+    registration_deadline: datetime.date
     last_name: str
     first_name: str
     birth_year: int
@@ -132,7 +132,7 @@ class PublicTournamentSchema(BaseModel):
     date_from: datetime.date
     date_to: datetime.date
     sport_year: int
-    registration_deadline: datetime.datetime
+    registration_deadline: datetime.date
     location: str
     has_announcement: bool
     registration_open: bool
