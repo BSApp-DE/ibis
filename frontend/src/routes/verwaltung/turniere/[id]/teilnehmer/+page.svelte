@@ -333,8 +333,19 @@
 								</td>
 								<td>{row.birth_year}</td>
 								<td>
-									{row.competition_class_number}
-									{row.competition_class_name}
+									{#if row.custom_class_name}
+										<span class="fw-semibold">{row.custom_class_name}</span>
+										<span class="text-muted small d-block">
+											{$_('teilnehmer.custom_base', {
+												values: {
+													cls: `${row.competition_class_number} ${row.competition_class_name}`
+												}
+											})}
+										</span>
+									{:else}
+										{row.competition_class_number}
+										{row.competition_class_name}
+									{/if}
 									{#if row.merged_into}
 										<span class="text-muted small">
 											({$_('teilnehmer.merged_into', { values: { number: row.merged_into } })})
@@ -445,8 +456,8 @@
 		{#if docView}
 			{@const r = docView.row}
 			<div class="small text-muted mb-2">
-				{r.competition_class_number}
-				{r.competition_class_name} · {$_('melder.birth_year')}
+				{r.custom_class_name ?? `${r.competition_class_number} ${r.competition_class_name}`} ·
+				{$_('melder.birth_year')}
 				{r.birth_year} · {r.club_name} · {r.document_filename}
 				<Badge
 					color={docColor[r.document_status] ?? 'secondary'}

@@ -22,6 +22,34 @@ class FeeSchema(BaseModel):
     amount: Decimal = Field(ge=0, le=9999, decimal_places=2)
 
 
+class CustomClassSchema(BaseModel):
+    """Eigene Klasse (Wahlklasse auf Basis von WSV-Klassen). `id` = vorhandene Klasse des Turniers ändern."""
+
+    id: int | None = None
+    name: str = Field(min_length=1, max_length=100)
+    base_class_ids: list[int] = Field(min_length=1, max_length=300)
+    distance_label: str = Field(default='', max_length=20)
+    face: str = Field(default='', max_length=20)
+    peg: str = Field(default='', max_length=10)
+    forwarding_allowed: bool = False
+
+
+class CustomClassOutSchema(CustomClassSchema):
+    id: int
+    registration_count: int
+
+
+class ClassTemplateSchema(BaseModel):
+    id: int
+    name: str
+    base_class_ids: list[int]
+    distance_label: str
+    face: str
+    peg: str
+    forwarding_allowed: bool
+    updated_at: datetime.datetime
+
+
 class TournamentSchema(BaseModel):
     id: int
     verein_id: int
@@ -46,6 +74,8 @@ class TournamentSchema(BaseModel):
     fee_on_site: bool
     affiliations: list[str]
     fees: list[FeeSchema]
+    excluded_class_ids: list[int]
+    custom_classes: list[CustomClassOutSchema]
     value1_label: str
     value1_type: str
     value2_enabled: bool
@@ -92,6 +122,8 @@ class _TournamentFields(BaseModel):
     fee_on_site: bool = False
     affiliations: list[str] = Field(default=[], max_length=10)
     fees: list[FeeSchema] = Field(default=[], max_length=30)
+    excluded_class_ids: list[int] = Field(default=[], max_length=500)
+    custom_classes: list[CustomClassSchema] = Field(default=[], max_length=30)
     value1_label: str = Field(default='Ringe', min_length=1, max_length=30)
     value1_type: ValueType = ValueType.POINTS
     value2_enabled: bool = False
@@ -123,6 +155,8 @@ class UpdateTournamentSchema(BaseModel):
     fee_on_site: bool | None = None
     affiliations: list[str] | None = Field(default=None, max_length=10)
     fees: list[FeeSchema] | None = Field(default=None, max_length=30)
+    excluded_class_ids: list[int] | None = Field(default=None, max_length=500)
+    custom_classes: list[CustomClassSchema] | None = Field(default=None, max_length=30)
     value1_label: str | None = Field(default=None, min_length=1, max_length=30)
     value1_type: ValueType | None = None
     value2_enabled: bool | None = None

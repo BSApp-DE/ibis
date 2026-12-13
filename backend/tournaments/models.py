@@ -6,7 +6,12 @@ aus dem Beginn vorbelegt und kann um ein Jahr abweichen.
 
 Eingangsvoraussetzungen (01, 3.3.2): Dokument (Schießzettel) und/oder Gebühr. Die Gebühr hängt von der Klassengruppe
 (Jugend/Erwachsene) und der Zugehörigkeit ab (`TournamentAffiliation`, `TournamentFee`). Keine Bankdaten.
+
+Wettkampfklassen (01, 3.2.1): Alle WSV-Klassen sind vorbelegt, einzelne können abgewählt werden (`excluded_classes`).
+Eigene Klassen (`TournamentClass`) sind Wahlklassen auf Basis von WSV-Klassen mit eigener Entfernung/Auflage; sie werden
+je Verein als Vorlage gemerkt (`ClassTemplate`).
 """
+import re
 import uuid
 
 import datetime
@@ -15,7 +20,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from masterdata.models import sport_year_for
+from masterdata.models import CompetitionClass, ShootingSetup, shooting_setup, sport_year_for
 
 
 def _as_date(value) -> datetime.date:
@@ -80,6 +85,8 @@ class Tournament(models.Model):
     # Gebühr vor Ort: Betrag wird ausgewiesen, ist aber keine Voraussetzung (Anmeldung gleich fix)
     fee_on_site = models.BooleanField(default=False)
     # Idempotenz für den Job zum Meldeschluss bzw. die Erinnerung (registrations.deadline)
+    # Abgewählte WSV-Klassen: leer = alle Klassen zugelassen (neue Stammdaten-Klassen sind automatisch dabei)
+    excluded_classes = models.ManyToManyField(CompetitionClass, blank=True, related_name='+')
     deadline_processed_at = models.DateTimeField(null=True, blank=True)
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
 
@@ -142,6 +149,18 @@ class Tournament(models.Model):
                     missing.append(f'{group.label}{" / " + a.name if a else ""}')
         return missing
 
+    def class_options(self, cc: CompetitionClass | None) -> list['ClassOption']:
+        """Wählbare Klassen für einen Schützen, dessen WSV-Klasse `cc` ist: die WSV-Klasse (falls nicht abgewählt)
+        und alle eigenen Klassen mit `cc` als Basisklasse. Leer = keine Anmeldung möglich."""
+        if cc is None:
+            return []
+        options = []
+        if not self.excluded_classes.filter(pk=cc.pk).exists():
+            options.append(ClassOption(None, f'{cc.number} {cc.name}', True))
+        for c in self.custom_classes.filter(base_classes=cc):
+            options.append(ClassOption(c, c.name, c.forwarding_allowed))
+        return options
+
     def delete_announcement(self) -> None:
         if self.announcement_pdf:
             self.announcement_pdf.delete(save=False)
@@ -185,3 +204,76 @@ class TournamentFee(models.Model):
         ]
         verbose_name = 'Gebühr'
         verbose_name_plural = 'Gebühren'
+
+
+def distance_from_label(label: str) -> int | None:
+    """Größte Zahl aus „18 m“ bzw. „5–40 m“ (für die Sortierung der Teilnehmerliste)."""
+    numbers = [int(n) for n in re.findall(r'\d+', label or '')]
+    return max(numbers) if numbers else None
+
+
+class _ClassSetupFields(models.Model):
+    """Eigene Klasse: Name, Basisklassen (WSV), Entfernung/Auflage bzw. Pflock, Weitermeldung."""
+
+    name = models.CharField(max_length=100)
+    base_classes = models.ManyToManyField(CompetitionClass, related_name='+')
+    distance_label = models.CharField(max_length=20, blank=True, default='')
+    face = models.CharField(max_length=20, blank=True, default='')
+    peg = models.CharField(max_length=10, blank=True, default='')
+    forwarding_allowed = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def setup_label(self) -> str:
+        return ' · '.join(x for x in (self.distance_label, self.face, self.peg) if x)
+
+
+class ClassTemplate(_ClassSetupFields):
+    """Vorlage für eine eigene Klasse, je Verein gemerkt (wird beim Speichern eines Turniers aktualisiert)."""
+
+    verein = models.ForeignKey('vereinsverwaltung.Verein', on_delete=models.CASCADE, related_name='class_templates')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+        constraints = [models.UniqueConstraint(fields=['verein', 'name'], name='uniq_class_template')]
+        verbose_name = 'Vorlage eigene Klasse'
+        verbose_name_plural = 'Vorlagen eigene Klassen'
+
+
+class TournamentClass(_ClassSetupFields):
+    """Eigene Klasse in einem Turnier (Kopie der Vorlage; spätere Änderungen der Vorlage wirken nicht zurück)."""
+
+    tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name='custom_classes')
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['sort_order', 'name']
+        constraints = [models.UniqueConstraint(fields=['tournament', 'name'], name='uniq_tournament_class')]
+        verbose_name = 'Eigene Klasse'
+        verbose_name_plural = 'Eigene Klassen'
+
+    def shooting_setup(self) -> ShootingSetup:
+        return ShootingSetup(distance_from_label(self.distance_label), self.distance_label, self.face, self.peg, None)
+
+
+class ClassOption:
+    """Eine wählbare Klasse bei der Anmeldung: WSV-Klasse (`custom` None) oder eigene Klasse."""
+
+    def __init__(self, custom: TournamentClass | None, label: str, forwarding_allowed: bool):
+        self.custom = custom
+        self.label = label
+        self.forwarding_allowed = forwarding_allowed
+
+
+def setup_for(competition_class: CompetitionClass, custom: TournamentClass | None, competition_type: str | None,
+              gender: str) -> ShootingSetup | None:
+    """Entfernung/Auflage eines Starts: bei eigener Klasse deren Angaben, sonst aus der WSV-Tabelle."""
+    if custom is not None:
+        return custom.shooting_setup()
+    return shooting_setup(competition_class, competition_type, gender)

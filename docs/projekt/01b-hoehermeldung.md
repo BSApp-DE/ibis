@@ -90,10 +90,12 @@ Klassennummer = Tabelle[Sportjahr][Disziplin][klasse][Geschlecht]  # inkl. m/w-g
 
 Ergebnis: Das System **ermittelt genau eine Klasse** je Schütze und Disziplin. Der Melder wählt sie nicht frei.
 
-### 3.3 Angebotene Klassen je Turnier ✅ entfällt
-- ✅ In einem Turnier können **beliebig viele Klassen** antreten. Es gibt keine Einschränkung je Turnier.
-- Folge: Jede Klasse gilt als ausgeschrieben. Die **Ausweichregel R9/R10 kommt im System nicht zur Anwendung**
-  und muss nicht umgesetzt werden. Ein Feld „angebotene Klassen“ am Turnier ist nicht nötig.
+### 3.3 Angebotene Klassen je Turnier ✅ (geändert 2026-12-13)
+- ✅ Alle WSV-Klassen sind vorbelegt; der Sportleiter kann einzelne Klassen **abwählen** und **eigene Klassen** (Wahlklassen) ergänzen
+  (01, 3.4).
+- ✅ Die **Ausweichregel R9/R10 wird nicht umgesetzt**: Ist die ermittelte Klasse abgewählt, ist keine Anmeldung möglich, außer über eine
+  eigene Klasse mit dieser Basisklasse (Entscheidung Auftraggeber).
+- Die ermittelte Klasse bleibt genau eine; bei eigenen Klassen wählt der Melder nur zwischen ihr und den Wahlklassen.
 
 ## 4. Abgrenzung
 - **Klassenzusammenlegung** (WSV-Tabelle „bXXX“, Ausschreibung „mit Compound Herren (110)“) betrifft die **Wertung** gemeinsamer Klassen,

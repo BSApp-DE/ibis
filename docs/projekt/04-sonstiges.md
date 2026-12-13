@@ -21,7 +21,7 @@
 | Sportjahr | Läuft vom 1.10. bis 30.9.; Sportjahr 2027 = 1.10.2026–30.9.2027. Maßgeblich für die Altersklasse |
 | Wettkampfklasse | Kombination aus Disziplin, Altersklasse und ggf. Geschlecht, mit Klassennummer (z. B. 10 = RB Herren) |
 | Höhermeldung | Dauerhafte Meldung in eine leistungsstärkere Klasse (SpO 0.7.1.1), im Schützenausweis vermerkt, gilt für alle Bogenwettbewerbe |
-| Ausweichregel | SpO: Ist die eigene Klasse nicht ausgeschrieben, darf in der nächsthöheren gestartet werden. Im System nicht relevant, da alle Klassen zugelassen sind |
+| Ausweichregel | SpO: Ist die eigene Klasse nicht ausgeschrieben, darf in der nächsthöheren gestartet werden. Im System nicht umgesetzt: abgewählte Klasse = keine Anmeldung (01, 3.4) |
 | Schützenausweis | Wettkampfpass des Landesverbands (WSV: 8-stellige Ausweisnummer); enthält ggf. die Höhermeldung |
 | Mitgliedsnummer | Nummer des Schützen in seinem Landesverband; zusammen mit dem Landesverband der Personenschlüssel. Pflicht wegen Versicherungsschutz. WSV: nur Ziffern, ca. 12–16 Stellen, nicht identisch mit der Schützenausweisnummer |
 | Landesverband | Z. B. WSV (Württemberg), SBSV (Südbaden). Mitgliedsverbände des DSB |

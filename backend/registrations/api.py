@@ -30,11 +30,10 @@ from masterdata.models import (
     PEG_ORDER,
     face_rank,
     find_age_class,
-    shooting_setup,
     sport_year_for,
 )
 from tournaments.api import _get_tournament
-from tournaments.models import Tournament
+from tournaments.models import Tournament, setup_for
 
 from . import workflow
 from .documents import content_type_of, normalize_document
@@ -154,6 +153,7 @@ def _registration_dict(r: Registration) -> dict:
         'birth_year': r.snapshot_birth_year, 'gender': r.snapshot_gender, 'club_name': r.snapshot_club_name,
         'discipline_name': r.discipline.name, 'competition_class_number': r.competition_class.number,
         'competition_class_name': r.competition_class.name, 'is_promoted': r.is_promoted,
+        'custom_class_name': r.custom_class.name if r.custom_class else None,
         'forwarding_requested': r.forwarding_requested, 'status': r.status, 'created_at': r.created_at,
         'cancelled_at': r.cancelled_at,
         'can_cancel': r.status == Registration.Status.AKTIV and not t.deadline_passed(),
@@ -226,6 +226,15 @@ def _discipline(discipline_id: int) -> Discipline:
     if d is None:
         raise HttpError(404, 'Disziplin nicht gefunden')
     return d
+
+
+def _option_dict(o, t: Tournament, cc, gender: str) -> dict:
+    s = setup_for(cc, o.custom, t.competition_type, gender)
+    return {
+        'custom_class_id': o.custom.id if o.custom else None, 'label': o.label,
+        'setup_label': ' · '.join(x for x in (s.distance_label, s.face, s.peg) if x) if s else '',
+        'forwarding_allowed': o.forwarding_allowed,
+    }
 
 
 def _class_for(contact: ArcherContact, discipline: Discipline, t: Tournament):
@@ -372,6 +381,7 @@ class RegistrantController:
                 'competition_class_name': cc.name if cc else None, 'is_promoted': r.is_promoted,
                 'promotion_obsolete': r.promotion_obsolete, 'already_registered': d.id in registered,
                 'class_group': ('JUGEND' if cc.age_class.is_youth else 'ERWACHSENE') if cc else None,
+                'options': [_option_dict(o, t, cc, contact.gender) for o in t.class_options(cc)],
             })
         return result
 
@@ -391,6 +401,13 @@ class RegistrantController:
             contact.archer.save(update_fields=['promotion_target', 'updated_at'])
         if result.competition_class is None:
             raise HttpError(400, 'Für diesen Schützen gibt es in dieser Disziplin keine Wettkampfklasse.')
+        cc = result.competition_class
+        options = t.class_options(cc)
+        if not options:
+            raise HttpError(400, f'Die Klasse {cc.number} {cc.name} ist in diesem Turnier nicht ausgeschrieben.')
+        option = next((o for o in options if (o.custom.id if o.custom else None) == data.custom_class_id), None)
+        if option is None:
+            raise HttpError(400, 'Bitte eine der angebotenen Klassen wählen.')
 
         active = Registration.objects.filter(tournament=t, archer=contact.archer, status=Registration.Status.AKTIV)
         if active.filter(discipline=discipline).exists():
@@ -419,7 +436,10 @@ class RegistrantController:
                     confirmed_at=None if t.has_requirements else timezone.now(),
                     tournament=t, archer=contact.archer, discipline=discipline,
                     competition_class=result.competition_class, is_promoted=result.is_promoted,
-                    forwarding_requested=data.forwarding_requested and t.forwarding_enabled,
+                    custom_class=option.custom,
+                    forwarding_requested=(
+                        data.forwarding_requested and t.forwarding_enabled and option.forwarding_allowed
+                    ),
                     snapshot_last_name=contact.last_name, snapshot_first_name=contact.first_name,
                     snapshot_birth_year=contact.birth_year, snapshot_gender=contact.gender,
                     snapshot_club_name=contact.club_name, registered_by=request.auth,
@@ -437,13 +457,13 @@ class RegistrantController:
             registration_deadline__lt=timezone.localdate(),
         ).distinct():
             workflow.process_deadline(t)
-        qs = Registration.objects.select_related('tournament', 'discipline', 'competition_class').filter(
+        qs = Registration.objects.select_related('tournament', 'discipline', 'competition_class', 'custom_class').filter(
             registered_by=request.auth,
         ).order_by('-tournament__date_from', 'snapshot_last_name')
         return [_registration_dict(r) for r in qs]
 
     def _own(self, request, registration_id: int) -> Registration:
-        r = Registration.objects.select_related('tournament', 'discipline', 'competition_class', 'registered_by').filter(
+        r = Registration.objects.select_related('tournament', 'discipline', 'competition_class', 'custom_class', 'registered_by').filter(
             pk=registration_id, registered_by=request.auth,
         ).first()
         if r is None:
@@ -478,7 +498,7 @@ class RegistrantController:
 
     @route.post('/registrations/{registration_id}/cancel', response=RegistrationSchema)
     def cancel(self, request, registration_id: int):
-        r = Registration.objects.select_related('tournament', 'discipline', 'competition_class').filter(
+        r = Registration.objects.select_related('tournament', 'discipline', 'competition_class', 'custom_class').filter(
             pk=registration_id, registered_by=request.auth,
         ).first()
         if r is None:
@@ -518,7 +538,7 @@ def _setup_fields(s) -> dict:
 
 def _participant_row(r: Registration, setup=None, possible_duplicate: bool = False) -> dict:
     if setup is None:
-        setup = shooting_setup(r.competition_class, r.tournament.competition_type, r.snapshot_gender)
+        setup = setup_for(r.competition_class, r.custom_class, r.tournament.competition_type, r.snapshot_gender)
     return {
         **_setup_fields(setup),
         'age_class_name': r.competition_class.age_class.name,
@@ -527,6 +547,7 @@ def _participant_row(r: Registration, setup=None, possible_duplicate: bool = Fal
         'federation_code': r.archer.federation.code, 'member_no': r.archer.member_no,
         'discipline_name': r.discipline.name, 'competition_class_number': r.competition_class.number,
         'competition_class_name': r.competition_class.name, 'is_promoted': r.is_promoted,
+        'custom_class_name': r.custom_class.name if r.custom_class else None,
         'forwarding_requested': r.forwarding_requested, 'status': r.status,
         'registrant_email': r.registered_by.email if r.registered_by else None,
         'created_at': r.created_at, 'data_mismatch': _mismatch(r), 'possible_duplicate': possible_duplicate,
@@ -546,7 +567,7 @@ class TournamentRegistrationController:
         t = _get_tournament(request.user, tournament_id, 'view')
         workflow.process_deadline(t)
         qs = list(t.registrations.select_related(
-            'archer__federation', 'discipline', 'competition_class__age_class', 'registered_by',
+            'archer__federation', 'discipline', 'competition_class__age_class', 'custom_class', 'registered_by',
         ))
         # „möglicherweise doppelt gemeldet“: gleicher Name + Jahrgang, aber anderer Schütze (Mitgliedsnummer)
         persons: dict[tuple, set[int]] = {}
@@ -564,9 +585,9 @@ class TournamentRegistrationController:
         setups: dict[tuple, object] = {}
 
         def setup_of(r):
-            key = (r.competition_class_id, r.snapshot_gender)
+            key = (r.competition_class_id, r.custom_class_id, r.snapshot_gender)
             if key not in setups:
-                setups[key] = shooting_setup(r.competition_class, t.competition_type, r.snapshot_gender)
+                setups[key] = setup_for(r.competition_class, r.custom_class, t.competition_type, r.snapshot_gender)
             return setups[key]
 
         def sort_key(r):
@@ -576,6 +597,7 @@ class TournamentRegistrationController:
                 s.distance_m if s and s.distance_m is not None else 999,
                 face_rank(s.face) if s else (0, 0),
                 PEG_ORDER.get(s.peg, 9) if s else 9,
+                r.custom_class_id is not None,  # eigene Klassen nach den WSV-Klassen derselben Scheibe
                 r.competition_class.age_class.sort_order,
                 r.competition_class.number,
                 r.snapshot_last_name.casefold(),
@@ -590,7 +612,7 @@ class TournamentRegistrationController:
     def _registration(self, request, tournament_id: int, registration_id: int, perm: str = 'change') -> Registration:
         t = _get_tournament(request.user, tournament_id, perm)
         r = t.registrations.select_related(
-            'tournament', 'archer__federation', 'discipline', 'competition_class__age_class', 'registered_by',
+            'tournament', 'archer__federation', 'discipline', 'competition_class__age_class', 'custom_class', 'registered_by',
         ).filter(pk=registration_id).first()
         if r is None:
             raise HttpError(404, 'Anmeldung nicht gefunden')

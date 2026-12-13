@@ -9,7 +9,7 @@ from django.conf import settings
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 
-from .models import AgeClass, CompetitionClass, Discipline, Federation, sport_year_for
+from .models import AgeClass, ClassSetup, CompetitionClass, Discipline, Federation, sport_year_for
 from .schemas import (
     AgeClassSchema,
     CompetitionClassSchema,
@@ -69,14 +69,21 @@ class MasterdataController:
         ]
 
     @route.get('/classes', response=list[CompetitionClassSchema])
-    def list_classes(self, request, sport_year: int | None = None):
-        """Wettkampfklassen mit den Jahrgängen dieses Sportjahrs."""
+    def list_classes(self, request, sport_year: int | None = None, competition_type: str | None = None):
+        """Wettkampfklassen mit den Jahrgängen dieses Sportjahrs; mit `competition_type` auch Entfernung/Auflage."""
         year = _sport_year(sport_year)
         qs = CompetitionClass.objects.select_related('discipline', 'age_class')
+        setups = {}
+        if competition_type:
+            for s in ClassSetup.objects.filter(competition_type=competition_type):
+                setups[s.competition_class_id] = (
+                    f'wie {s.merged_into}' if s.merged_into
+                    else ' · '.join(x for x in (s.distance_label, s.face, s.peg) if x)
+                )
         return [
             {'id': c.id, 'number': c.number, 'name': c.name,
              'discipline_code': c.discipline.code, 'discipline_name': c.discipline.name,
              'age_class_code': c.age_class.code, 'age_class_name': c.age_class.name,
-             'gender': c.gender, **_years(c.age_class, year)}
+             'gender': c.gender, **_years(c.age_class, year), 'setup_label': setups.get(c.id, '')}
             for c in qs
         ]

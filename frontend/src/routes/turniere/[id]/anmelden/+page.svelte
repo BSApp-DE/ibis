@@ -8,6 +8,7 @@
 		publicTournamentsApi,
 		registrantApi,
 		type ArcherInput,
+		type ClassOption,
 		type ClassPreview,
 		type MyArcher,
 		type MyRegistration,
@@ -87,6 +88,18 @@
 	}
 
 	const selectedPreview = $derived(preview.find((p) => p.discipline_id === Number(disciplineId)));
+	// Klassenwahl: WSV-Klasse oder eigene Klasse des Turniers (Wahlklasse); vorausgewählt ist die erste Option
+	const optionKey = (o: ClassOption) => String(o.custom_class_id ?? 'wsv');
+	let classChoice = $state('');
+	const options = $derived(selectedPreview?.options ?? []);
+	const selectedOption = $derived(options.find((o) => optionKey(o) === classChoice));
+	$effect(() => {
+		if (!options.some((o) => optionKey(o) === classChoice))
+			classChoice = options[0] ? optionKey(options[0]) : '';
+	});
+	const canForward = $derived(
+		!!tournament?.forwarding_enabled && !!selectedOption?.forwarding_allowed
+	);
 	const tournamentRegistrations = $derived(
 		registrations.filter((r) => r.tournament_id === tournamentId && r.status === 'AKTIV')
 	);
@@ -97,6 +110,7 @@
 		!!archerId &&
 			!!selectedPreview?.competition_class_id &&
 			!selectedPreview.already_registered &&
+			!!selectedOption &&
 			consent &&
 			(!needsAffiliation || !!affiliationId) &&
 			!submitting
@@ -158,7 +172,9 @@
 		previewLoading = true;
 		try {
 			preview = await registrantApi.classPreview(tournamentId, id, registrant.token!);
-			const first = preview.find((p) => p.competition_class_id && !p.already_registered);
+			const first = preview.find(
+				(p) => p.competition_class_id && p.options.length > 0 && !p.already_registered
+			);
 			disciplineId = first?.discipline_id ?? null;
 		} catch (e) {
 			toastFromError(e);
@@ -191,9 +207,10 @@
 				{
 					archer_id: archerId!,
 					discipline_id: Number(disciplineId),
-					forwarding_requested: tournament.forwarding_enabled && forwarding,
+					forwarding_requested: canForward && forwarding,
 					publication_consent: consent,
-					affiliation_id: needsAffiliation ? Number(affiliationId) : null
+					affiliation_id: needsAffiliation ? Number(affiliationId) : null,
+					custom_class_id: selectedOption?.custom_class_id ?? null
 				},
 				registrant.token!
 			);
@@ -359,13 +376,17 @@
 												{#each preview as p (p.discipline_id)}
 													<option
 														value={p.discipline_id}
-														disabled={!p.competition_class_id || p.already_registered}
+														disabled={!p.competition_class_id ||
+															p.options.length === 0 ||
+															p.already_registered}
 													>
 														{disciplineName(p.discipline_id)}{p.already_registered
 															? ` (${$_('anmeldung.already_registered')})`
 															: !p.competition_class_id
 																? ` (${$_('anmeldung.no_class')})`
-																: ''}
+																: p.options.length === 0
+																	? ` (${$_('anmeldung.class_not_offered')})`
+																	: ''}
 													</option>
 												{/each}
 											</Input>
@@ -383,6 +404,9 @@
 														<Badge color="info" class="ms-1">{$_('anmeldung.promoted')}</Badge>
 													{/if}
 												</div>
+												{#if options.length === 1 && options[0].custom_class_id === null && options[0].setup_label}
+													<div class="small text-muted">{options[0].setup_label}</div>
+												{/if}
 												{#if selectedPreview.promotion_obsolete}
 													<div class="small text-warning-emphasis mt-1">
 														<Icon name="info-circle" class="me-1" />{$_(
@@ -390,7 +414,34 @@
 														)}
 													</div>
 												{/if}
+												{#if options.length === 0}
+													<div class="small text-danger mt-1">
+														<Icon name="x-circle" class="me-1" />{$_(
+															'anmeldung.class_not_offered_hint'
+														)}
+													</div>
+												{/if}
 											</Alert>
+											{#if options.length > 1 || (options.length === 1 && options[0].custom_class_id !== null)}
+												<FormGroup tag="fieldset">
+													<Label>{$_('anmeldung.class_choice')} *</Label>
+													{#each options as o (optionKey(o))}
+														<Input
+															id={`class-${optionKey(o)}`}
+															type="radio"
+															name="class-choice"
+															value={optionKey(o)}
+															bind:group={classChoice}
+															label={`${o.label}${o.setup_label ? ` (${o.setup_label})` : ''}${
+																tournament.forwarding_enabled && !o.forwarding_allowed
+																	? ` – ${$_('anmeldung.no_forwarding')}`
+																	: ''
+															}`}
+														/>
+													{/each}
+													<div class="form-text">{$_('anmeldung.class_choice_hint')}</div>
+												</FormGroup>
+											{/if}
 										{/if}
 
 										{#if needsAffiliation}
@@ -426,7 +477,7 @@
 											</FormGroup>
 										{/if}
 
-										{#if tournament.forwarding_enabled}
+										{#if canForward}
 											<FormGroup check>
 												<Input
 													id="forwarding"
@@ -480,8 +531,8 @@
 												>
 											</span>
 											<span class="text-muted small text-end">
-												{r.competition_class_number}
-												{r.competition_class_name} · {r.reference}
+												{r.custom_class_name ??
+													`${r.competition_class_number} ${r.competition_class_name}`} · {r.reference}
 												{#if r.fee_amount}· {fmtEuro(r.fee_amount, $locale)}{/if}
 											</span>
 										</li>

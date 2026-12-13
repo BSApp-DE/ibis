@@ -366,7 +366,40 @@
 		"affiliation_default_external": "Extern",
 		"fee_youth": "Jugend",
 		"fee_adult": "Erwachsene",
-		"fee_groups_hint": "Jugend = Schüler, Jugend und Junioren; Erwachsene = alle anderen Klassen. Zum Veröffentlichen müssen alle Beträge ausgefüllt sein."
+		"fee_groups_hint": "Jugend = Schüler, Jugend und Junioren; Erwachsene = alle anderen Klassen. Zum Veröffentlichen müssen alle Beträge ausgefüllt sein.",
+		"section_classes": "Wettkampfklassen",
+		"classes_hint": "Alle WSV-Klassen sind zugelassen (Jahrgänge zum Sportjahr des Turniers). Wer in einer abgewählten Klasse ist, kann sich nur über eine eigene Klasse anmelden.",
+		"classes_count": "{count} von {total} WSV-Klassen zugelassen",
+		"classes_edit": "Auswahl bearbeiten",
+		"classes_hide": "Auswahl ausblenden",
+		"classes_all": "alle",
+		"classes_none": "keine",
+		"custom_classes": "Eigene Klassen",
+		"custom_hint": "Wahlklassen auf Basis von WSV-Klassen, z. B. „40er Vollscheibe ohne Weitermeldung“. Schützen der Basisklassen wählen bei der Anmeldung zwischen WSV-Klasse und eigener Klasse. Eigene Klassen merkt sich das System als Vorlage für den Verein.",
+		"custom_add": "Eigene Klasse anlegen",
+		"custom_edit": "Eigene Klasse bearbeiten",
+		"custom_delete": "Entfernen",
+		"custom_from_template": "Aus Vorlage",
+		"templates_all_used": "Alle Vorlagen sind schon übernommen",
+		"template_delete": "Vorlage löschen",
+		"template_deleted": "Vorlage gelöscht.",
+		"custom_name": "Bezeichnung",
+		"custom_name_placeholder": "z. B. Recurve 40er Vollscheibe",
+		"custom_name_taken": "Diese Bezeichnung gibt es schon.",
+		"custom_base": "Basisklassen",
+		"custom_base_hint": "Wer in einer dieser WSV-Klassen ist, kann die eigene Klasse wählen.",
+		"custom_base_selected": "{count} Basisklassen gewählt",
+		"custom_setup": "Entfernung · Auflage",
+		"custom_setup_peg": "Entfernung · Pflock",
+		"custom_distance": "Entfernung",
+		"custom_face": "Auflage",
+		"custom_peg": "Pflock",
+		"custom_forwarding": "Weitermeldung möglich",
+		"custom_forwarding_short": "Weitermeldung",
+		"custom_forwarding_hint": "Nur wirksam, wenn das Turnier eine Weitermeldung vorsieht.",
+		"custom_registrations": "{count} Anmeldungen",
+		"custom_has_registrations": "Hat Anmeldungen und kann nicht entfernt werden",
+		"custom_apply": "Übernehmen"
 	},
 	"klassen": {
 		"title": "Wettkampfklassen",
@@ -419,7 +452,12 @@
 		"document": "Schießzettel (Foto oder PDF)",
 		"document_hint": "Optional jetzt, sonst bis zum Meldeschluss unter „Meine Anmeldungen“. Nur den Schießzettel hochladen, keine anderen persönlichen Dokumente. Höchstens 10 MB.",
 		"document_too_large": "Die Datei darf höchstens 10 MB groß sein.",
-		"registered_provisional": "{name} ist vorläufig angemeldet. Was noch fehlt, steht in der E-Mail und unter „Meine Anmeldungen“."
+		"registered_provisional": "{name} ist vorläufig angemeldet. Was noch fehlt, steht in der E-Mail und unter „Meine Anmeldungen“.",
+		"class_not_offered": "Klasse nicht ausgeschrieben",
+		"class_not_offered_hint": "Diese Klasse ist in diesem Turnier nicht ausgeschrieben. Eine Anmeldung in dieser Disziplin ist nicht möglich.",
+		"class_choice": "Klasse",
+		"class_choice_hint": "Der Ausrichter bietet für diese Klasse eine Wahlklasse an (siehe Ausschreibung).",
+		"no_forwarding": "ohne Weitermeldung"
 	},
 	"melder": {
 		"title": "Meine Anmeldungen",
@@ -516,6 +554,7 @@
 		"payment_confirm": "Zahlung bestätigen",
 		"payment_revoke": "Zahlungsbestätigung zurücknehmen",
 		"payment_confirmed": "Zahlungseingang bestätigt.",
-		"payment_revoked": "Zahlungsbestätigung zurückgenommen."
+		"payment_revoked": "Zahlungsbestätigung zurückgenommen.",
+		"custom_base": "statt {cls}"
 	}
 }

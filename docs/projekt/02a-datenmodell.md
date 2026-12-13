@@ -179,6 +179,13 @@ Alter = Sportjahr − Geburtsjahr, `birth_years(sport_year)`. Referenz ist das *
 `requires_fee` = `fee_enabled and not fee_on_site`; `has_requirements` = Schießzettel oder `requires_fee`.
 Veröffentlichen ist nur mit vollständiger Gebührentabelle möglich (jede Kombination Klassengruppe × Zugehörigkeit).
 
+**Wettkampfklassen je Turnier** ✅ (01, 3.4)
+- `Tournament.excluded_classes`: M2M CompetitionClass, abgewählte WSV-Klassen (leer = alle zugelassen).
+- **TournamentClass** (eigene Klasse im Turnier): tournament, name(100), base_classes M2M CompetitionClass, distance_label, face, peg,
+  forwarding_allowed, sort_order; UNIQUE(tournament, name). Kopie der Vorlage, spätere Änderungen der Vorlage wirken nicht zurück.
+- **ClassTemplate** (Vorlage je Verein): verein, gleiche Felder, UNIQUE(verein, name); wird beim Speichern eines Turniers per Name aktualisiert.
+- `Tournament.class_options(cc)`: WSV-Klasse (falls nicht abgewählt) + eigene Klassen mit `cc` als Basisklasse; leer = keine Anmeldung.
+
 **TournamentAffiliation** ✅: Zugehörigkeit, die der Melder wählt (z. B. „Kreismitglied“/„Extern“): tournament, name(60), sort_order,
 UNIQUE(tournament, name). Ohne Zugehörigkeiten gilt ein Betrag je Klassengruppe.
 
@@ -249,7 +256,8 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 | tournament | FK Tournament | |
 | archer | FK Archer | |
 | discipline | FK Discipline | |
-| competition_class | FK CompetitionClass | vom System ermittelt |
+| competition_class | FK CompetitionClass | vom System ermittelt (WSV-Klasse, auch bei eigener Klasse; bestimmt die Gebührengruppe) |
+| custom_class | FK TournamentClass null, PROTECT | gewählte eigene Klasse; Entfernung/Auflage dann von dort |
 | is_promoted | Bool | Start aufgrund einer Höhermeldung |
 | forwarding_requested | Bool, Standard false | **Weitermeldung** gewünscht (nur wenn `tournament.forwarding_enabled`) |
 | snapshot_* | last_name, first_name, birth_year, gender, club_name | **Stand zum Zeitpunkt der Anmeldung**. Listen und Exporte bleiben korrekt, auch wenn sich die Stammdaten später ändern |

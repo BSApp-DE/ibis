@@ -365,7 +365,40 @@
 		"affiliation_default_external": "External",
 		"fee_youth": "Youth",
 		"fee_adult": "Adults",
-		"fee_groups_hint": "Youth = cadets, youth and juniors; adults = all other classes. All amounts must be filled in to publish."
+		"fee_groups_hint": "Youth = cadets, youth and juniors; adults = all other classes. All amounts must be filled in to publish.",
+		"section_classes": "Competition classes",
+		"classes_hint": "All WSV classes are allowed (birth years for the sport year of the tournament). Archers in a deselected class can only register via a custom class.",
+		"classes_count": "{count} of {total} WSV classes allowed",
+		"classes_edit": "Edit selection",
+		"classes_hide": "Hide selection",
+		"classes_all": "all",
+		"classes_none": "none",
+		"custom_classes": "Custom classes",
+		"custom_hint": "Optional classes based on WSV classes, e.g. “40 cm full face without forwarding”. Archers of the base classes choose between the WSV class and the custom class when registering. Custom classes are remembered as templates for the club.",
+		"custom_add": "Add custom class",
+		"custom_edit": "Edit custom class",
+		"custom_delete": "Remove",
+		"custom_from_template": "From template",
+		"templates_all_used": "All templates already used",
+		"template_delete": "Delete template",
+		"template_deleted": "Template deleted.",
+		"custom_name": "Name",
+		"custom_name_placeholder": "e.g. Recurve 40 cm full face",
+		"custom_name_taken": "This name already exists.",
+		"custom_base": "Base classes",
+		"custom_base_hint": "Archers in one of these WSV classes can choose the custom class.",
+		"custom_base_selected": "{count} base classes selected",
+		"custom_setup": "Distance · face",
+		"custom_setup_peg": "Distance · peg",
+		"custom_distance": "Distance",
+		"custom_face": "Target face",
+		"custom_peg": "Peg",
+		"custom_forwarding": "Forwarding possible",
+		"custom_forwarding_short": "Forwarding",
+		"custom_forwarding_hint": "Only applies if the tournament provides forwarding.",
+		"custom_registrations": "{count} registrations",
+		"custom_has_registrations": "Has registrations and cannot be removed",
+		"custom_apply": "Apply"
 	},
 	"klassen": {
 		"title": "Competition classes",
@@ -418,7 +451,12 @@
 		"document": "Score sheet (photo or PDF)",
 		"document_hint": "Optional now, otherwise under “My registrations” until the deadline. Only upload the score sheet, no other personal documents. Max. 10 MB.",
 		"document_too_large": "The file must not exceed 10 MB.",
-		"registered_provisional": "{name} is provisionally registered. What is still missing is in the email and under “My registrations”."
+		"registered_provisional": "{name} is provisionally registered. What is still missing is in the email and under “My registrations”.",
+		"class_not_offered": "class not offered",
+		"class_not_offered_hint": "This class is not offered at this tournament. Registration in this discipline is not possible.",
+		"class_choice": "Class",
+		"class_choice_hint": "The organiser offers an optional class for this class (see announcement).",
+		"no_forwarding": "no forwarding"
 	},
 	"melder": {
 		"title": "My registrations",
@@ -515,6 +553,7 @@
 		"payment_confirm": "Confirm payment",
 		"payment_revoke": "Revoke payment confirmation",
 		"payment_confirmed": "Payment confirmed.",
-		"payment_revoked": "Payment confirmation revoked."
+		"payment_revoked": "Payment confirmation revoked.",
+		"custom_base": "instead of {cls}"
 	}
 }

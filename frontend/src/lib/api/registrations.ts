@@ -88,6 +88,16 @@ export interface ClassPreview {
 	promotion_obsolete: boolean;
 	already_registered: boolean;
 	class_group: ClassGroup | null;
+	/** Wählbare Klassen; leer bei vorhandener Klasse = im Turnier nicht ausgeschrieben */
+	options: ClassOption[];
+}
+
+export interface ClassOption {
+	/** null = ermittelte WSV-Klasse */
+	custom_class_id: number | null;
+	label: string;
+	setup_label: string;
+	forwarding_allowed: boolean;
 }
 
 export interface MyRegistration extends RequirementFields {
@@ -105,6 +115,7 @@ export interface MyRegistration extends RequirementFields {
 	discipline_name: string;
 	competition_class_number: number;
 	competition_class_name: string;
+	custom_class_name: string | null;
 	is_promoted: boolean;
 	forwarding_requested: boolean;
 	status: RegistrationStatus;
@@ -126,6 +137,7 @@ export interface Participant extends RequirementFields {
 	discipline_name: string;
 	competition_class_number: number;
 	competition_class_name: string;
+	custom_class_name: string | null;
 	is_promoted: boolean;
 	forwarding_requested: boolean;
 	status: RegistrationStatus;
@@ -185,6 +197,7 @@ export const registrantApi = {
 			forwarding_requested: boolean;
 			publication_consent: boolean;
 			affiliation_id: number | null;
+			custom_class_id: number | null;
 		},
 		token: string
 	) =>

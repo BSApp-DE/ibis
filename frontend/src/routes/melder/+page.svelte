@@ -243,8 +243,8 @@
 									<td class="text-nowrap">{fmtDate(r.tournament_date_from, $locale)}</td>
 									<td>{r.last_name}, {r.first_name}</td>
 									<td>
-										{r.competition_class_number}
-										{r.competition_class_name}
+										{r.custom_class_name ??
+											`${r.competition_class_number} ${r.competition_class_name}`}
 										{#if r.is_promoted}<Badge color="info" class="ms-1"
 												>{$_('anmeldung.promoted')}</Badge
 											>{/if}

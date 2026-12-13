@@ -9,7 +9,9 @@
 		EDITABLE_STATUS,
 		KINDS,
 		VALUE_TYPES,
+		type ClassTemplate,
 		type CompetitionType,
+		type CustomClass,
 		type Extraction,
 		type Fee,
 		type Tournament,
@@ -19,12 +21,13 @@
 		type ValueType
 	} from '$lib/api/tournaments';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
-	import { masterdataApi } from '$lib/api/masterdata';
+	import { masterdataApi, type CompetitionClass } from '$lib/api/masterdata';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
 	import PdfViewer from '$lib/components/PdfViewer.svelte';
 	import RegistrationLink from '$lib/components/RegistrationLink.svelte';
+	import TournamentClasses from '$lib/components/TournamentClasses.svelte';
 	import { browser } from '$app/environment';
 	import {
 		Container,
@@ -95,6 +98,40 @@
 		adult: number | null;
 	}
 	let feeRows = $state<FeeRow[]>([{ name: '', youth: null, adult: null }]);
+
+	// Wettkampfklassen (01, 3.2.1): alle WSV-Klassen vorbelegt, abgewählte gespeichert; eigene Klassen + Vorlagen
+	let excludedClassIds = $state<number[]>([]);
+	let customClasses = $state<CustomClass[]>([]);
+	let classTemplates = $state<ClassTemplate[]>([]);
+	let classList = $state<CompetitionClass[]>([]);
+
+	$effect(() => {
+		const year = sportYear ?? undefined;
+		const type = competitionType || undefined;
+		masterdataApi
+			.classes(year, type)
+			.then((list) => (classList = list))
+			.catch(toastFromError);
+	});
+
+	$effect(() => {
+		const id = vereinId;
+		if (!id || !auth.accessToken) return;
+		tournamentsApi
+			.classTemplates(auth.accessToken, id)
+			.then((list) => (classTemplates = list))
+			.catch(toastFromError);
+	});
+
+	async function deleteTemplate(t: ClassTemplate) {
+		try {
+			await tournamentsApi.deleteClassTemplate(auth.accessToken!, t.id);
+			classTemplates = classTemplates.filter((x) => x.id !== t.id);
+			toasts.success($_('turniere.template_deleted'));
+		} catch (e) {
+			toastFromError(e);
+		}
+	}
 
 	function toggleAffiliations(on: boolean) {
 		useAffiliations = on;
@@ -210,6 +247,8 @@
 				feeEnabled = t.fee_enabled;
 				feeOnSite = t.fee_on_site;
 				loadFees(t);
+				excludedClassIds = t.excluded_class_ids;
+				customClasses = t.custom_classes;
 				value1Label = t.value1_label;
 				value1Type = t.value1_type;
 				value2Enabled = t.value2_enabled;
@@ -384,6 +423,16 @@
 			fee_enabled: feeEnabled,
 			fee_on_site: feeEnabled && feeOnSite,
 			...feePayload(),
+			excluded_class_ids: excludedClassIds,
+			custom_classes: customClasses.map((c) => ({
+				id: c.id,
+				name: c.name,
+				base_class_ids: c.base_class_ids,
+				distance_label: c.distance_label,
+				face: c.face,
+				peg: c.peg,
+				forwarding_allowed: c.forwarding_allowed
+			})),
 			value1_label: value1Label.trim(),
 			value1_type: value1Type,
 			value2_enabled: value2Enabled,
@@ -418,6 +467,9 @@
 					status
 				});
 				savedStatus = t.status;
+				// IDs neuer eigener Klassen übernehmen; Vorlagen wurden dabei aktualisiert
+				customClasses = t.custom_classes;
+				classTemplates = await tournamentsApi.classTemplates(auth.accessToken!, t.verein_id);
 				toasts.success($_('turniere.saved'));
 			}
 		} catch (e) {
@@ -859,6 +911,23 @@
 									label={$_('turniere.allow_multiple_starts')}
 								/>
 							</FormGroup>
+						</CardBody>
+					</Card>
+
+					<Card class="mb-4">
+						<CardHeader class="fw-semibold">
+							<Icon name="list-check" class="me-1" />{$_('turniere.section_classes')}
+						</CardHeader>
+						<CardBody>
+							<TournamentClasses
+								classes={classList}
+								bind:excluded={excludedClassIds}
+								bind:customs={customClasses}
+								templates={classTemplates}
+								usesPeg={competitionType === 'FELD' || competitionType === '3D'}
+								{forwardingEnabled}
+								onDeleteTemplate={deleteTemplate}
+							/>
 						</CardBody>
 					</Card>
 

@@ -17,14 +17,15 @@ from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from masterdata.models import sport_year_for
+from masterdata.models import CompetitionClass, sport_year_for
 from vereinsverwaltung.models import Verein
 from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids
 
 from .extraction import extract_from_pdf
-from .models import Tournament, TournamentAffiliation, TournamentFee
+from .models import ClassTemplate, Tournament, TournamentAffiliation, TournamentClass, TournamentFee
 from .schemas import (
     EDITABLE_STATUS,
+    ClassTemplateSchema,
     CreateTournamentSchema,
     ExtractionSchema,
     TournamentListSchema,
@@ -69,6 +70,11 @@ def _to_dict(t: Tournament, full: bool = True) -> dict:
                  'amount': f.amount}
                 for f in t.fees.select_related('affiliation')
             ],
+            excluded_class_ids=list(t.excluded_classes.values_list('id', flat=True)),
+            custom_classes=[
+                {**_class_fields(c), 'id': c.id, 'registration_count': c.registrations.count()}
+                for c in t.custom_classes.prefetch_related('base_classes')
+            ],
             value1_label=t.value1_label,
             value1_type=t.value1_type,
             value2_enabled=t.value2_enabled,
@@ -78,6 +84,14 @@ def _to_dict(t: Tournament, full: bool = True) -> dict:
             updated_at=t.updated_at,
         )
     return d
+
+
+def _class_fields(c) -> dict:
+    return {
+        'name': c.name, 'base_class_ids': sorted(b.id for b in c.base_classes.all()),
+        'distance_label': c.distance_label, 'face': c.face, 'peg': c.peg,
+        'forwarding_allowed': c.forwarding_allowed,
+    }
 
 
 def _can_view(user) -> bool:
@@ -152,6 +166,60 @@ def _apply_fees(t: Tournament, affiliations: list[str] | None, fees: list | None
             t.fees.filter(affiliation__isnull=True).delete()
 
 
+def _class_ids(ids: list[int]) -> list[int]:
+    ids = list(dict.fromkeys(ids))
+    if CompetitionClass.objects.filter(pk__in=ids).count() != len(ids):
+        raise HttpError(400, 'Unbekannte Wettkampfklasse.')
+    return ids
+
+
+def _apply_classes(t: Tournament, excluded: list[int] | None, customs: list | None) -> None:
+    """Abgewählte WSV-Klassen und eigene Klassen speichern; eigene Klassen als Vorlage des Vereins merken."""
+    if excluded is not None:
+        t.excluded_classes.set(_class_ids(excluded))
+    if customs is None:
+        return
+    customs = [c if isinstance(c, dict) else c.model_dump() for c in customs]
+    for c in customs:
+        for key in ('name', 'distance_label', 'face', 'peg'):
+            c[key] = (c.get(key) or '').strip()
+        if not c['name']:
+            raise HttpError(400, 'Eigene Klassen brauchen eine Bezeichnung.')
+    if len({c['name'].casefold() for c in customs}) != len(customs):
+        raise HttpError(400, 'Jede eigene Klasse darf nur einmal vorkommen.')
+    existing = {c.id: c for c in t.custom_classes.all()}
+    keep = {c['id'] for c in customs if c.get('id')}
+    if keep - existing.keys():
+        raise HttpError(400, 'Unbekannte eigene Klasse.')
+    for cid, c in existing.items():
+        if cid not in keep:
+            if c.registrations.exists():
+                raise HttpError(400, f'Die eigene Klasse „{c.name}“ hat Anmeldungen und kann nicht entfernt werden.')
+            c.delete()
+    # Namen erst freigeben, dann setzen (Umbenennen/Tauschen ohne Konflikt mit UNIQUE(tournament, name))
+    for i, c in enumerate(customs):
+        if c.get('id'):
+            TournamentClass.objects.filter(pk=c['id']).update(name=f'~tmp~{c["id"]}')
+    for i, c in enumerate(customs):
+        base = _class_ids(c['base_class_ids'])
+        if not base:
+            raise HttpError(400, f'Für „{c["name"]}“ mindestens eine Basisklasse wählen.')
+        fields = {k: c[k] for k in ('name', 'distance_label', 'face', 'peg', 'forwarding_allowed')}
+        if c.get('id'):
+            tc = existing[c['id']]
+            for k, v in fields.items():
+                setattr(tc, k, v)
+            tc.sort_order = i
+            tc.save()
+        else:
+            tc = TournamentClass.objects.create(tournament=t, sort_order=i, **fields)
+        tc.base_classes.set(base)
+        tpl, _ = ClassTemplate.objects.update_or_create(
+            verein=t.verein, name=fields['name'], defaults={k: v for k, v in fields.items() if k != 'name'},
+        )
+        tpl.base_classes.set(base)
+
+
 def _check_publishable(t: Tournament) -> None:
     if t.status != Tournament.Status.VEROEFFENTLICHT:
         return
@@ -193,6 +261,29 @@ class TournamentController:
             qs = qs.filter(verein_id__in=sportleiter_verein_ids(request.user))
         return [_to_dict(t, full=False) for t in qs]
 
+    # ── Vorlagen für eigene Klassen (je Verein) ──────────────────────────────
+
+    @route.get('/class-templates', response=list[ClassTemplateSchema])
+    def list_class_templates(self, request, verein_id: int):
+        if not _can_view(request.user):
+            raise HttpError(403, 'Forbidden')
+        verein = _check_verein(request.user, verein_id)
+        return [
+            {**_class_fields(c), 'id': c.id, 'updated_at': c.updated_at}
+            for c in verein.class_templates.prefetch_related('base_classes')
+        ]
+
+    @route.delete('/class-templates/{template_id}', response={204: None})
+    def delete_class_template(self, request, template_id: int):
+        if not (request.user.is_staff or request.user.has_perm('tournaments.change_tournament')):
+            raise HttpError(403, 'Forbidden')
+        tpl = ClassTemplate.objects.filter(pk=template_id).first()
+        if tpl is None:
+            raise HttpError(404, 'Vorlage nicht gefunden')
+        _check_verein(request.user, tpl.verein_id)
+        tpl.delete()
+        return 204, None
+
     @route.post('/extract', response=ExtractionSchema)
     def extract(self, request, pdf: UploadedFile = File(...)):
         """Liest Turnierdaten aus einer Ausschreibung. Speichert nichts."""
@@ -206,7 +297,7 @@ class TournamentController:
             raise HttpError(403, 'Forbidden')
         verein = _check_verein(request.user, data.verein_id)
         _validate_or_400(data)
-        values = data.model_dump(exclude={'verein_id', 'affiliations', 'fees'})
+        values = data.model_dump(exclude={'verein_id', 'affiliations', 'fees', 'excluded_class_ids', 'custom_classes'})
         values['document_hint'] = values['document_hint'].strip()
         values['date_to'] = values['date_to'] or values['date_from']
         values['sport_year'] = values['sport_year'] or sport_year_for(values['date_from'])
@@ -216,6 +307,7 @@ class TournamentController:
         with transaction.atomic():
             t = Tournament.objects.create(verein=verein, created_by=request.user, **values)
             _apply_fees(t, data.affiliations, data.fees)
+            _apply_classes(t, data.excluded_class_ids, data.custom_classes)
         return 201, _to_dict(t)
 
     @route.get('/{tournament_id}', response=TournamentSchema)
@@ -228,6 +320,8 @@ class TournamentController:
         changes = data.model_dump(exclude_unset=True)
         affiliations = changes.pop('affiliations', None)
         fees = changes.pop('fees', None)
+        excluded = changes.pop('excluded_class_ids', None)
+        customs = changes.pop('custom_classes', None)
         for key in ('title', 'kind', 'competition_type', 'date_from', 'location', 'value1_label',
                     'value1_type', 'forwarding_enabled', 'allow_multiple_starts', 'value2_enabled',
                     'requires_document', 'fee_enabled', 'fee_on_site'):
@@ -256,6 +350,7 @@ class TournamentController:
                 t.value2_label, t.value2_type = '', ''
             t.save()
             _apply_fees(t, affiliations, fees)
+            _apply_classes(t, excluded, customs)
             _check_publishable(t)
         return _to_dict(t)
 

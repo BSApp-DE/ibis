@@ -137,7 +137,11 @@ class Registration(models.Model):
     tournament = models.ForeignKey('tournaments.Tournament', on_delete=models.CASCADE, related_name='registrations')
     archer = models.ForeignKey(Archer, on_delete=models.PROTECT, related_name='registrations')
     discipline = models.ForeignKey(Discipline, on_delete=models.PROTECT)
-    competition_class = models.ForeignKey(CompetitionClass, on_delete=models.PROTECT)
+    competition_class = models.ForeignKey(CompetitionClass, on_delete=models.PROTECT)  # ermittelte WSV-Klasse
+    # Gewählte eigene Klasse des Turniers (Wahlklasse auf Basis von `competition_class`), sonst leer
+    custom_class = models.ForeignKey(
+        'tournaments.TournamentClass', null=True, blank=True, on_delete=models.PROTECT, related_name='registrations',
+    )
     is_promoted = models.BooleanField(default=False)
     forwarding_requested = models.BooleanField(default=False)
 

@@ -28,12 +28,14 @@ Neueste Einträge oben.
 - Liga-Wettkämpfe und Vereinsmeisterschaften sind Turniere (Turnierart `kind`). Neues Attribut „Weitermeldung“ an der Anmeldung (02a).
 - **Eingangsvoraussetzungen umgesetzt** (2026-12-13): Schießzettel (Upload, Prüfung durch den Sportleiter), Gebühr nach Klassengruppe × Zugehörigkeit,
   Gebühr vor Ort, vorläufig → finale Bestätigung, Ablehnung zum Meldeschluss, Erinnerungsmail 3 Tage vorher (01, 3.3.2; 02a, 4.3a).
+- **Klassenauswahl je Turnier umgesetzt** (2026-12-13): WSV-Klassen abwählbar, eigene Klassen (Wahlklassen) mit Vorlagen je Verein (01, 3.4).
 - Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse?
 
 ## Entscheidungslog
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Zugelassene Klassen je Turnier: alle WSV-Klassen vorbelegt, abwählbar; abgewählte Klasse = keine Anmeldung (keine Ausweichregel); eigene Klassen als Wahlklassen auf Basis von WSV-Klassen, Vorlagen je Verein | Vorgabe Auftraggeber (z. B. 40er Vollscheibe ohne Weitermeldung); ersetzt „keine Auswahl angebotener Klassen“ |
 | 2026-12-13 | Klassen ohne Gültigkeit (alle gelten immer); Sportjahr des Turniers aus dem Termin vorbelegt, aber editierbar (±1 Jahr) | Vorgabe Auftraggeber: Turniere können schon zum folgenden Sportjahr zählen |
 | 2026-12-13 | Klassen sind altersabhängig, nicht jahresabhängig; Jahrgänge werden je Sportjahr berechnet; Referenz = Sportjahr des Turniers (aus dem Termin, Beginn 1. Oktober) | Vorgabe Auftraggeber; kein Modell `SportYear`, keine Klassentabelle je Jahr |
 | 2026-12-13 | Keine Bankdaten im System; Zahlungszuordnung manuell über Verwendungszweck (Turnierbezeichnung + Anmeldenummer) | Datensparsamkeit; Bankverbindung steht in der Ausschreibung |
@@ -110,6 +112,15 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – Wettkampfklassen je Turnier
+- Turniermaske: Karte „Wettkampfklassen“ mit allen WSV-Klassen (Jahrgänge zum Sportjahr, Entfernung/Auflage zum Wettkampf), je Disziplin
+  „alle/keine“. Gespeichert werden nur die abgewählten Klassen (neue Stammdaten-Klassen sind automatisch zugelassen).
+- Eigene Klassen: Bezeichnung, Basisklassen, Entfernung, Auflage/Pflock, Weitermeldung ja/nein. Beim Speichern als Vorlage des Vereins gemerkt,
+  im nächsten Turnier über „Aus Vorlage“ übernehmbar.
+- Anmeldung: Bei mehreren Möglichkeiten wählt der Melder die Klasse (WSV-Klasse vorausgewählt); „ohne Weitermeldung“ blendet das Häkchen aus.
+  Abgewählte Klasse ohne eigene Klasse = Disziplin nicht wählbar („Klasse nicht ausgeschrieben“).
+- Teilnehmerliste: eigene Klasse mit „statt <WSV-Klasse>“, Einteilung nach ihrer Entfernung/Auflage.
 
 ### 2026-12-13 – Eingangsvoraussetzungen umgesetzt
 - Turniermaske: Karte „Eingangsvoraussetzungen“ (Schießzettel mit Hinweistext, Gebühr mit Tabelle Jugend/Erwachsene je Zugehörigkeit, Gebühr vor Ort).

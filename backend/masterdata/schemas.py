@@ -41,6 +41,8 @@ class CompetitionClassSchema(BaseModel):
     birth_year_from: int | None
     birth_year_to: int | None
     birth_years_label: str
+    # Nur mit `competition_type`: Entfernung · Auflage bzw. Pflock; „wie 12“ bei zusammengelegten Klassen
+    setup_label: str = ''
 
 
 class SportYearSchema(BaseModel):

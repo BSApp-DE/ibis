@@ -63,6 +63,14 @@ class ArcherSchema(BaseModel):
     promotion_target: str
 
 
+class ClassOptionSchema(BaseModel):
+    """Wählbare Klasse: WSV-Klasse (`custom_class_id` None) oder eigene Klasse des Turniers."""
+    custom_class_id: int | None
+    label: str
+    setup_label: str
+    forwarding_allowed: bool
+
+
 class ClassPreviewSchema(BaseModel):
     discipline_id: int
     age_class: str | None
@@ -73,6 +81,7 @@ class ClassPreviewSchema(BaseModel):
     promotion_obsolete: bool
     already_registered: bool
     class_group: str | None  # JUGEND / ERWACHSENE (Gebühr)
+    options: list[ClassOptionSchema]  # leer bei vorhandener Klasse = im Turnier nicht ausgeschrieben
 
 
 class CreateRegistrationSchema(BaseModel):
@@ -81,6 +90,7 @@ class CreateRegistrationSchema(BaseModel):
     forwarding_requested: bool = False
     publication_consent: bool
     affiliation_id: int | None = None  # Pflicht, wenn das Turnier Zugehörigkeiten für die Gebühr hat
+    custom_class_id: int | None = None  # gewählte eigene Klasse; None = ermittelte WSV-Klasse
 
 
 class RejectDocumentSchema(BaseModel):
@@ -122,6 +132,7 @@ class RegistrationSchema(_RequirementFields):
     discipline_name: str
     competition_class_number: int
     competition_class_name: str
+    custom_class_name: str | None  # gewählte eigene Klasse (Wahlklasse), sonst None
     is_promoted: bool
     forwarding_requested: bool
     status: str
@@ -144,6 +155,7 @@ class ParticipantSchema(_RequirementFields):
     discipline_name: str
     competition_class_number: int
     competition_class_name: str
+    custom_class_name: str | None  # gewählte eigene Klasse (Wahlklasse), sonst None
     is_promoted: bool
     forwarding_requested: bool
     status: str

@@ -33,7 +33,9 @@ def _jpeg_with_exif() -> bytes:
 
 
 @override_settings(MEDIA_ROOT=_MEDIA)
-class RequirementTests(BaseAPITestCase):
+class RegistrationFlowBase(BaseAPITestCase):
+	"""Turnier eines Vereins + Melder; Helfer für Anmeldung und Sportleiter-Aktionen."""
+
 	@classmethod
 	def tearDownClass(cls):
 		shutil.rmtree(_MEDIA, ignore_errors=True)
@@ -96,7 +98,8 @@ class RequirementTests(BaseAPITestCase):
 	def fees(self, adult='12.00', youth='6.00'):
 		return [{'class_group': 'ERWACHSENE', 'amount': adult}, {'class_group': 'JUGEND', 'amount': youth}]
 
-	# ── Tests ────────────────────────────────────────────────────────────────
+
+class RequirementTests(RegistrationFlowBase):
 
 	def test_without_requirements_confirmed_immediately(self):
 		self.configure()

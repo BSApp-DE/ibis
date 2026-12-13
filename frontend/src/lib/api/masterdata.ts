@@ -19,6 +19,8 @@ export interface CompetitionClass {
 	birth_year_from: number | null;
 	birth_year_to: number | null;
 	birth_years_label: string;
+	/** Nur mit Wettkampf abgefragt: „18 m · 40 cm“, „wie 12“ bei zusammengelegten Klassen */
+	setup_label: string;
 }
 
 export interface Federation {
@@ -47,8 +49,11 @@ export const masterdataApi = {
 	disciplines: () => apiClient.get<Discipline[]>('/masterdata/disciplines'),
 
 	/** Wettkampfklassen mit den Jahrgängen des Sportjahrs. */
-	classes: (sportYear?: number) =>
-		apiClient.get<CompetitionClass[]>(
-			`/masterdata/classes${sportYear ? `?sport_year=${sportYear}` : ''}`
-		)
+	classes: (sportYear?: number, competitionType?: string) => {
+		const q = new URLSearchParams();
+		if (sportYear) q.set('sport_year', String(sportYear));
+		if (competitionType) q.set('competition_type', competitionType);
+		const qs = q.toString();
+		return apiClient.get<CompetitionClass[]>(`/masterdata/classes${qs ? `?${qs}` : ''}`);
+	}
 };

@@ -227,7 +227,17 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - **Sportjahr:** Das Sportjahr 2027 gilt ab 1.10.2026. Ein Turnier am 15.11.2026 fällt also ins Sportjahr 2027.
 - ✅ Das System **ermittelt die Klasse** aus Jahrgang, Geschlecht, Disziplin und der Höhermeldung des Schützen (siehe 4.1 und [01b-hoehermeldung.md](01b-hoehermeldung.md)).
 - ✅ Für die **Höhermeldung** gelten die Regeln des DSB (SpO 0.7.1.1).
-- ✅ In einem Turnier können **beliebig viele Klassen** antreten. Es gibt keine Auswahl angebotener Klassen, die Ausweichregel entfällt damit.
+- ✅ **Zugelassene Klassen je Turnier** (2026-12-13, ersetzt „keine Auswahl angebotener Klassen“): In der Turniermaske sind **alle
+  WSV-Klassen vorbelegt** (mit Jahrgängen zum Sportjahr und Entfernung/Auflage zum Wettkampf). Der Sportleiter kann einzelne Klassen
+  **abwählen**. Ist die ermittelte Klasse eines Schützen abgewählt, ist **keine Anmeldung** in dieser Disziplin möglich (keine
+  Ausweichregel R9/R10), außer über eine eigene Klasse.
+- ✅ **Eigene Klassen** (2026-12-13), z. B. „40er Vollscheibe ohne Weitermeldung an die LM“: **Wahlklasse auf Basis von WSV-Klassen**.
+  Der Sportleiter wählt die Basisklassen und gibt Bezeichnung, Entfernung, Auflage bzw. Pflock und „Weitermeldung möglich ja/nein“ an.
+  Wer in einer Basisklasse ist, wählt bei der Anmeldung zwischen WSV-Klasse (vorausgewählt) und eigener Klasse. Die Gebühr richtet sich
+  nach der WSV-Klasse (Jugend/Erwachsene). In der Teilnehmerliste wird die eigene Klasse mit ihrer Entfernung/Auflage eingeteilt.
+- ✅ **Vorlagen je Verein:** Eigene Klassen merkt sich das System beim Speichern als Vorlage des ausrichtenden Vereins. Beim nächsten
+  Turnier übernimmt der Sportleiter sie per „Aus Vorlage“, statt sie neu zu erfassen. Vorlagen können gelöscht werden.
+  Eine eigene Klasse mit Anmeldungen kann im Turnier nicht entfernt werden.
 - ✅ **Klassen sind altersabhängig, nicht jahresabhängig** (2026-12-13): Jede Altersklasse hat feste Altersgrenzen (Schüler C bis 10,
   Schüler B 11–12, Schüler A 13–14, Jugend 15–17, Junioren 18–20, Herren/Damen 21–49, Master 50–65, Senioren ab 66).
   Die **Jahrgänge** einer Klasse ergeben sich daraus für jedes Sportjahr neu (Alter = Sportjahr − Jahrgang).

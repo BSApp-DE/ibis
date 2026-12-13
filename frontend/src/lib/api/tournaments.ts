@@ -45,6 +45,8 @@ export interface Tournament extends TournamentListItem {
 	fee_on_site: boolean;
 	affiliations: string[];
 	fees: Fee[];
+	excluded_class_ids: number[];
+	custom_classes: CustomClass[];
 	value1_label: string;
 	value1_type: ValueType;
 	value2_enabled: boolean;
@@ -75,6 +77,8 @@ export interface TournamentData {
 	/** Zugehörigkeiten für die Gebühr (z. B. Vereinsmitglied, Extern); leer = keine Unterscheidung */
 	affiliations: string[];
 	fees: Fee[];
+	excluded_class_ids: number[];
+	custom_classes: CustomClass[];
 	value1_label: string;
 	value1_type: ValueType;
 	value2_enabled: boolean;
@@ -98,6 +102,25 @@ export interface CreateTournamentData extends TournamentData {
 }
 
 export type UpdateTournamentData = Partial<TournamentData> & { status?: TournamentStatus };
+
+/** Eigene Klasse (Wahlklasse auf Basis von WSV-Klassen); `id` nur bei vorhandenen Klassen des Turniers. */
+export interface CustomClass {
+	id?: number;
+	name: string;
+	base_class_ids: number[];
+	distance_label: string;
+	face: string;
+	peg: string;
+	forwarding_allowed: boolean;
+	/** nur in der Antwort */
+	registration_count?: number;
+}
+
+/** Vorlage einer eigenen Klasse, je Verein gemerkt. */
+export interface ClassTemplate extends Omit<CustomClass, 'id' | 'registration_count'> {
+	id: number;
+	updated_at: string;
+}
 
 /** Vorschlag aus der Ausschreibungs-PDF (02-technische-anforderungen, Abschnitt 3). */
 export interface Extraction {
@@ -145,5 +168,11 @@ export const tournamentsApi = {
 		apiClient.delete<void>(`/tournaments/${id}/announcement`, token),
 
 	getAnnouncement: (token: string, id: number) =>
-		apiClient.getBlob(`/tournaments/${id}/announcement`, token)
+		apiClient.getBlob(`/tournaments/${id}/announcement`, token),
+
+	classTemplates: (token: string, vereinId: number) =>
+		apiClient.get<ClassTemplate[]>(`/tournaments/class-templates?verein_id=${vereinId}`, token),
+
+	deleteClassTemplate: (token: string, id: number) =>
+		apiClient.delete<void>(`/tournaments/class-templates/${id}`, token)
 };
