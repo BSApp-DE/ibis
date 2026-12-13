@@ -22,6 +22,8 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
 	import PdfViewer from '$lib/components/PdfViewer.svelte';
+	import RegistrationLink from '$lib/components/RegistrationLink.svelte';
+	import { browser } from '$app/environment';
 	import {
 		Container,
 		Row,
@@ -526,6 +528,12 @@
 
 			<!-- ── Formular ─────────────────────────────────────────────────── -->
 			<Col lg="6">
+				{#if !isNew && savedStatus === 'VEROEFFENTLICHT' && browser}
+					<RegistrationLink
+						url={`${window.location.origin}/turniere/${tournamentId}/anmelden`}
+						{title}
+					/>
+				{/if}
 				{#if extraction && (prefilled.size > 0 || extraction.warnings.length > 0)}
 					<Alert color="info" class="small">
 						{#if prefilled.size > 0}

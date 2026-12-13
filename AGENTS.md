@@ -251,6 +251,7 @@ Die fachliche Planung liegt in `docs/projekt/` (Übersicht in `README.md`): `01-
   - `AuthCard.svelte` — centered Card layout for login/register; prop: `title`, snippet: `children`
   - `PermGuard.svelte` — renders children only if permission/group check passes; props: `permission`, `group`, snippet: `fallback`
   - `PdfViewer.svelte` — PDF per Blob-/Object-URL im iframe neben einem Formular; props: `url`, `title`
+  - `RegistrationLink.svelte` — Anmeldelink als Text (Kopieren) und QR-Code (Vorschau, Download PNG/SVG); props: `url`, `title`
   - `ArcherForm.svelte` — Schütze anlegen/bearbeiten (Verband, Mitgliedsnummer mit Musterprüfung, Höhermeldung); props: `federations`, `archer`, `saving`, `onsave`, `oncancel`
   - `lib/format.ts` — `fmtDate`, `fmtDateTime`, `fmtRange`
   - Aus Bennu übernommen: `DataTable.svelte` (Filter, Sortierung, Paging), `ConfirmModal.svelte`, `PageHeader.svelte`, `Breadcrumb.svelte`, `FormFooter.svelte`, `ToastContainer.svelte` (+ `stores/toast.svelte.ts`, `toastFromError`)

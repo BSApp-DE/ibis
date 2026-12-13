@@ -107,6 +107,10 @@ Neueste Einträge oben.
 
 ## Verlauf
 
+### 2026-12-13 – Veröffentlichen und Anmeldelink
+- Turniermaske: Status-Badge und Button „Veröffentlichen“/„Zurück auf Entwurf“. Nach dem Veröffentlichen erscheint der Link zur Anmeldung
+  als Text und QR-Code (PNG/SVG), Komponente `RegistrationLink.svelte`.
+
 ### 2026-12-13 – Startseite fachlich beschrieben
 - Neuer Abschnitt 01, 3.8: nächste Turniere für angemeldete Benutzer (Sportleiter, Admin, Melder) nach Datum mit direktem Sprung,
   Kurzbeschreibung von Ibis mit Links zur Turnierliste und zu „Meine Anmeldungen“, News-Feed wie bei Bennu (nur Admin pflegt, öffentlich lesbar).

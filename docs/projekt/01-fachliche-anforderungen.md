@@ -71,6 +71,10 @@ Bewusst **nicht** im Umfang ✅:
 - ✅ **PDF neben dem Formular** (2026-12-13): Beim **Anlegen und Bearbeiten des Turniers** wird die Ausschreibung **neben den Eingabefeldern**
   angezeigt. So kann der Sportleiter die vorbelegten Werte direkt mit dem Original vergleichen. Auf schmalen Bildschirmen (Handy)
   stehen PDF und Formular untereinander oder das PDF ist über einen Umschalter erreichbar.
+- ✅ **Veröffentlichen und Anmeldelink** (2026-12-13): Ein neues Turnier ist ein **Entwurf** und für Teilnehmer nicht sichtbar.
+  Der Sportleiter veröffentlicht es mit einem Klick. Danach zeigt die Turniermaske den **Link zur Anmeldung** als Text (mit Kopieren)
+  und als **QR-Code** (Download als PNG und als SVG für den Druck), z. B. für Mail, Vereinsseite oder Aushang.
+  Der Link führt direkt zum Anmeldeformular des Turniers.
 - ❓ Welche Felder sind Pflicht? Was passiert, wenn die Erkennung scheitert (gescanntes Bild-PDF)? Vorschlag: manuelle Eingabe.
 
 ### 3.3 Anmeldung

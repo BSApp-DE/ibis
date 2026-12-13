@@ -337,7 +337,16 @@
 		"draft_hint": "This tournament is a draft and not yet visible to participants. “Publish” lists it publicly and opens registration until the deadline.",
 		"status_hint": "Only published tournaments are publicly visible and open for registration.",
 		"status_changed_VEROEFFENTLICHT": "Tournament published. Registration is now open.",
-		"status_changed_ENTWURF": "Tournament is a draft again and no longer publicly visible."
+		"status_changed_ENTWURF": "Tournament is a draft again and no longer publicly visible.",
+		"registration_link": "Registration link",
+		"registration_qr": "Registration QR code",
+		"registration_link_hint": "Share this link or QR code, e.g. by email, on the club website or as a notice. It leads directly to the registration form.",
+		"link_copy": "Copy",
+		"link_copied": "Link copied.",
+		"link_copy_failed": "Copying not possible. Please select and copy the link.",
+		"qr_png": "QR code as PNG",
+		"qr_svg": "QR code as SVG (print)",
+		"link_open": "Open registration page"
 	},
 	"klassen": {
 		"title": "Competition classes",

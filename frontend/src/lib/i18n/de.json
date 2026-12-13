@@ -338,7 +338,16 @@
 		"draft_hint": "Das Turnier ist ein Entwurf und für Teilnehmer noch nicht sichtbar. Mit „Veröffentlichen“ erscheint es in der öffentlichen Turnierliste und die Anmeldung ist bis zum Meldeschluss möglich.",
 		"status_hint": "Nur veröffentlichte Turniere sind öffentlich sichtbar und offen für Anmeldungen.",
 		"status_changed_VEROEFFENTLICHT": "Turnier veröffentlicht. Die Anmeldung ist jetzt möglich.",
-		"status_changed_ENTWURF": "Turnier ist wieder ein Entwurf und nicht mehr öffentlich sichtbar."
+		"status_changed_ENTWURF": "Turnier ist wieder ein Entwurf und nicht mehr öffentlich sichtbar.",
+		"registration_link": "Link zur Anmeldung",
+		"registration_qr": "QR-Code zur Anmeldung",
+		"registration_link_hint": "Diesen Link oder QR-Code weitergeben, z. B. per Mail, auf der Vereinsseite oder als Aushang. Er führt direkt zum Anmeldeformular.",
+		"link_copy": "Kopieren",
+		"link_copied": "Link kopiert.",
+		"link_copy_failed": "Kopieren nicht möglich. Bitte den Link markieren und kopieren.",
+		"qr_png": "QR-Code als PNG",
+		"qr_svg": "QR-Code als SVG (Druck)",
+		"link_open": "Anmeldeseite öffnen"
 	},
 	"klassen": {
 		"title": "Wettkampfklassen",
