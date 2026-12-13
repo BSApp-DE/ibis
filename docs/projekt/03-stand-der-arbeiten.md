@@ -27,7 +27,7 @@ Neueste Einträge oben.
   „Meine Anmeldungen“ mit Storno, Teilnehmerliste für den Sportleiter. Noch ohne Eingangsvoraussetzungen, Nachmeldung durch den Sportleiter und Sammelmeldung.
 - Liga-Wettkämpfe und Vereinsmeisterschaften sind Turniere (Turnierart `kind`). Neues Attribut „Weitermeldung“ an der Anmeldung (02a).
 - Neu: Eingangsvoraussetzungen für die Anmeldung (Dokument und/oder Gebühr, Bestätigung durch den Sportleiter), siehe 01, 3.3.2. Datenmodell dafür fehlt noch (02a).
-- Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse? Geburtsdatum für die Kreismeldung (siehe 01, 3.3)?
+- Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse?
 
 ## Entscheidungslog
 
@@ -54,6 +54,7 @@ Neueste Einträge oben.
 | 2026-12-13 | News schreibt nur der Administrator, Sportleiter nicht | Vorgabe Auftraggeber |
 | 2026-12-13 | Anmeldelink per Mail führt direkt zum Anmeldeformular (Ziel im Link, automatisches Einlösen statt Klick auf einer Zwischenseite) | Wunsch Auftraggeber; Zwischenschritt störte. Kompromiss: JS-ausführende Mail-Scanner können den Link verbrauchen → neuen anfordern |
 | 2026-12-13 | Teilnehmerliste sortiert nach Entfernung (kurz zuerst) → Auflage → Altersklasse; Daten aus der WSV-Tabelle je Wettkampf; Feld/3D nach Pflock; zusammengelegte Klassen wie Zielklasse | Vorgabe Auftraggeber (Scheibeneinteilung); Details in 01, 3.3.3 |
+| 2026-12-13 | Auch für die Weitermeldung (Kreismeldung) nur das Geburtsjahr, kein Geburtsdatum; Auflagentyp kommt aus den Stammdaten | Vorgabe Auftraggeber (bestätigt 01, 3.3 „kein Geburtsdatum“) |
 | 2026-12-03 | Vereinsmodell aus Bennu: `Region`-Hierarchie, `Verein` mit M2M `mitarbeiter`, globale Gruppe „Sportleiter“ mit `manage_own_verein`; ersetzt `Club`/`ClubMembership` | Wunsch Auftraggeber; bewährter Code |
 | 2026-12-03 | Registrierung wie Bennu: Selbstregistrierung mit Vereinsanlage + Captcha; Einladung durch Sportleiter (7 Tage) | Wunsch Auftraggeber |
 | 2026-12-03 | Abweichend von Bennu: Name/Kennung/Region und Anlegen/Löschen von Vereinen nur durch Admin; Sportleiter kann sich nicht selbst entfernen; keine SVG-Logos | Sicherheit, weniger Abhängigkeiten |

@@ -97,8 +97,9 @@ Bewusst **nicht** im Umfang ✅:
   - ❓ Ausschreibungen verlangen teils besondere Ausschreibungsdaten: Bei Vereinsmeisterschaften ist die Weitermeldung
     nicht für alle Klassen möglich („Vollscheibe … Weitermeldung zur Kreismeisterschaft möglich, nicht zur Landesmeisterschaft“).
     Reicht ein Häkchen je Turnier, oder braucht es eine Einschränkung je Klasse?
-  - ❓ Die Kreismeldung Stuttgart verlangt **Auflagentyp und komplettes Geburtsdatum**. Gespeichert wird bisher nur das Geburtsjahr.
-    Klären, ob die Weitermeldeliste das Geburtsdatum braucht oder der Kreis die Daten anderweitig bekommt.
+  - ✅ Die Kreismeldung Stuttgart verlangt Auflagentyp und komplettes Geburtsdatum. **Entschieden (2026-12-13): Es wird nur das
+    Geburtsjahr erfasst**, auch für die Weitermeldung. Die Weitermeldeliste enthält das Geburtsjahr, kein Geburtsdatum.
+    Den Auflagentyp kann sie aus den Stammdaten angeben (Entfernung/Auflage je Klasse, siehe 3.3.3).
 
 #### 3.3.1 Mehrfachmeldungen ✅ Konzept bestätigt
 
