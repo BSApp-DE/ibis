@@ -313,11 +313,13 @@ mit globalen Permissions bleibt zusätzlich, damit `PermGuard` im Frontend Menü
 
 ## 7. Offene Punkte
 - ❓ Eingangsvoraussetzungen (01, 3.3.2) noch nicht modelliert. Skizze:
-  - `Tournament`: `requires_document`, `document_hint`, `requires_fee`, Zahlungsinformationen
-  - `TournamentFee`: tournament, Klassengruppe (z. B. `JUGEND`/`ERWACHSENE`), Zugehörigkeit (Freitext, z. B. „Kreismitglied“/„Extern“), Betrag
+  - `Tournament`: `requires_document`, `document_hint`, `requires_fee`, `fee_payable_on_site` (Gebühr vor Ort → keine Voraussetzung), Zahlungsinformationen
+  - `TournamentAffiliation`: tournament, Bezeichnung (z. B. „Kreismitglied“/„Extern“), Auswahl durch den Melder
+  - `TournamentFee`: tournament, Klassengruppe `JUGEND` (Schüler, Jugend, Junioren) / `ERWACHSENE`, FK Zugehörigkeit, Betrag
   - `Registration`: Dokument (File, nur Bild/PDF, nur das aktuelle; Prüfstatus `OFFEN/AKZEPTIERT/ABGELEHNT`, Begründung, geprüft von/am),
     Zugehörigkeit, `fee_amount` (Snapshot), `payment_confirmed_at/by`, `confirmed_at` (Versand „Finale Bestätigung“)
-  - Status `VORLAEUFIG` und `ABGELEHNT` zusätzlich zu `AKTIV`/`STORNIERT`. Ablehnung bei fehlendem/abgelehntem Dokument zum Meldeschluss
+  - Status `VORLAEUFIG` und `ABGELEHNT` zusätzlich zu `AKTIV`/`STORNIERT`. Ablehnung zum Meldeschluss bei fehlendem/abgelehntem Dokument
+    oder unbestätigter Gebühr (ungeprüftes Dokument gilt als gültig)
     (periodischer Job bzw. Prüfung beim nächsten Zugriff)
 - ❓ Datenschutz: Löschfrist für Melder ohne Anmeldungen und für alte Snapshots (Vorschlag: Melder nach 24 Monaten Inaktivität löschen)
 - ❓ Soll der Melder die Stammdaten eines Schützen ändern dürfen (z. B. Vereinswechsel)? Vorschlag: ja, wenn der Schütze in seiner Liste ist.

@@ -159,25 +159,29 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 
 **Gebühren** ✅
 - Die Gebühr kann sich unterscheiden nach
-  - **Klasse**, in der Regel Jugend / Erwachsene (z. B. 4 € / 25 €), und
-  - **Zugehörigkeit**, z. B. Kreismitglieder / Externe oder Vereinsmitglieder / Externe.
+  - **Klassengruppe**: **Jugend** = Schüler, Jugend, Junioren; **Erwachsene** = alle anderen (Herren/Damen, Master, Senioren).
+    Das System ermittelt die Gruppe aus der Wettkampfklasse.
+  - **Zugehörigkeit**, z. B. Kreismitglied / extern oder Vereinsmitglied / extern. Die Zugehörigkeit **wählt der Melder** bei der Anmeldung
+    aus den Möglichkeiten, die der Sportleiter am Turnier angelegt hat.
 - Der Sportleiter pflegt am Turnier eine **Gebührentabelle** (Klassengruppe × Zugehörigkeit → Betrag). Das System ermittelt bei der
   Anmeldung den Betrag und nennt ihn in der Eingangsbestätigung.
+- **Sammelmeldung:** Der Betrag wird **je Teilnehmer** ausgewiesen (dazu die Summe als Hinweis).
+- Ist die Gebühr **bis zum Meldeschluss nicht entrichtet** (Zahlungseingang nicht bestätigt), wird die Anmeldung **abgelehnt**.
+  Der Teilnehmer erhält eine Info.
+- Option am Turnier **„Gebühr kann vor Ort entrichtet werden“**: Dann ist die Gebühr keine Eingangsvoraussetzung. Die Anmeldung ist
+  ohne vorläufigen Zwischenschritt **gleich fix** (sofern kein Dokument gefordert ist). Der Betrag wird trotzdem ausgewiesen.
 - **Keine Erstattung** in der ersten Version. Storniert ein Teilnehmer nach der Zahlung, wird nichts im System vermerkt.
 
+**Meldeschluss und Startliste** ✅
+- Bis zum Meldeschluss erscheinen **vorläufige Anmeldungen** in der Start-/Teilnehmerliste (als vorläufig markiert).
+- Zum Meldeschluss wird abgelehnt, wenn kein Dokument vorliegt, das Dokument abgelehnt ist oder die Gebühr nicht bestätigt ist.
+- Ein hochgeladenes, aber **noch nicht geprüftes Dokument gilt als gültig** und führt nicht zur Ablehnung.
+
 Offene Fragen:
-- ❓ Wie wird die **Zugehörigkeit** festgestellt? Der Verein des Teilnehmers ist Freitext. Vorschlag: Der Melder wählt bei der Anmeldung
-  die Zugehörigkeit (z. B. „Mitglied im Kreis Stuttgart“ / „extern“), der Sportleiter kann sie bei der Zahlungsbestätigung korrigieren.
-- ❓ Welche Klassengruppen gibt es außer Jugend/Erwachsene? Vorschlag: Zuordnung über die Altersklasse (Schüler, Jugend, Junioren → „Jugend“;
-  Herren/Damen, Master, Senioren → „Erwachsene“), am Turnier änderbar.
-- ❓ Bei Sammelmeldung: eine Gesamtsumme mit einer Überweisung oder Zahlung je Start?
 - ❓ Zahlungsinformationen (Kontoinhaber, IBAN, Verwendungszweck) am Turnier oder am Verein hinterlegen?
-  Vorschlag Verwendungszweck: Turnier + Anmeldenummer, damit der Sportleiter die Zahlung zuordnen kann.
-- ❓ Was passiert, wenn bis zum Meldeschluss **nicht bezahlt** ist? Ebenfalls ablehnen wie beim Dokument, oder nur markieren
-  (Zahlung oft erst am Wettkampftag)?
-- ❓ Dokument hochgeladen, aber bis zum Meldeschluss **noch nicht geprüft**: gilt als gültig, bis der Sportleiter es ablehnt? (Vorschlag: ja,
-  abgelehnt wird nur bei fehlendem oder abgelehntem Dokument.)
-- ❓ Erscheinen vorläufige Anmeldungen in der Startliste?
+  Vorschlag: am Verein als Standard, am Turnier überschreibbar. Verwendungszweck: Turnier + Anmeldenummer, damit der Sportleiter
+  die Zahlung zuordnen kann.
+- ❓ Darf der Sportleiter ein Dokument auch nach dem Meldeschluss noch ablehnen (wenn er es erst dann prüft)?
 
 ### 3.4 Wettkampfklassen ✅
 - Grundlage: **WSV-Jahrgangsstufen Bogen, Sportjahr 2027** (siehe [01a-wettkampfklassen-2027.md](01a-wettkampfklassen-2027.md))
