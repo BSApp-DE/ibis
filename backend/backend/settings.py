@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'vereinsverwaltung',
     'masterdata',
     'tournaments',
+    'registrations',
 ]
 
 MIDDLEWARE = [

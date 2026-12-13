@@ -83,7 +83,9 @@ Permission `vereinsverwaltung.manage_own_verein` kennzeichnet Sportleiter (Grupp
 | code | Char(10), unique | `WSV`, `SBSV`, … |
 | name | Char(100) | |
 | member_no_pattern | Char(100) | Regex. WSV: `^\d{12,16}$`. Standard: `^[0-9A-Za-z]{4,20}$` |
+| member_no_hint | Char | ✅ Hinweistext im Formular |
 | is_default | Bool | WSV = vorausgewählt im Formular |
+| sort_order | SmallInt | ✅ |
 
 **Discipline**: Disziplin = Bogenart.
 
@@ -164,7 +166,7 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 - `ERGEBNISSE_FREIGEGEBEN`: Die Ergebnisliste ist öffentlich.
 - `ABGESAGT`: sichtbar mit Hinweis, keine Anmeldung
 
-### 3.4 Melder, Schützen, Anmeldungen (`registrations`)
+### 3.4 Melder, Schützen, Anmeldungen (`registrations`) ✅ umgesetzt
 
 **Registrant**: der „Melder“, identifiziert nur über die E-Mail. Kein Django-`User`, kein Passwort.
 
@@ -206,6 +208,7 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 |---|---|---|
 | registrant | FK Registrant | |
 | archer | FK Archer | |
+| last_name, first_name, birth_year, gender, club_name | | ✅ **Angaben dieses Melders**. Ein Melder sieht nie die gespeicherten Daten eines anderen. Die Stammdaten am `Archer` stammen vom ersten Melder und werden nur geändert, solange kein anderer Melder den Schützen in seiner Liste hat |
 | | | UNIQUE(registrant, archer) |
 
 **Registration**: ein **Start**.
@@ -243,7 +246,7 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 
 ## 4. Regeln im Modell
 
-### 4.1 Klassenermittlung (`find_competition_class(discipline, birth_year, gender, sport_year)` ✅, Höhermeldung folgt)
+### 4.1 Klassenermittlung (`determine_class(discipline, birth_year, gender, sport_year, promotion_target)` ✅)
 1. `age = tournament.sport_year − archer.birth_year` → `AgeClass` mit `min_age ≤ age ≤ max_age`
 2. Höhermeldung anwenden (4.2) → Ziel-Altersklasse
 3. `CompetitionClass` suchen mit (discipline, Altersklasse, gender = archer.gender, sonst gemeinsame Wertung)
@@ -253,7 +256,7 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 - Zulässig nur, wenn die eigene Altersklasse `promotable` ist **und** das Ziel stärker ist. Junioren → nur `HERREN_DAMEN`.
   Master → nur `HERREN_DAMEN`. Senioren → `MASTER` oder `HERREN_DAMEN`.
 - Gilt immer im **selben Geschlecht** und für alle Disziplinen und Wettkämpfe.
-- ✅ **Wegfall:** Ist das Ziel nicht mehr stärker als die eigene Altersklasse, wird die Höhermeldung bei der nächsten
+- ✅ **Wegfall** (umgesetzt bei der Anmeldung): Ist das Ziel nicht mehr stärker als die eigene Altersklasse, wird die Höhermeldung bei der nächsten
   Klassenermittlung **automatisch gelöscht**. Beispiel: Ein Junior wird 21 und ist damit ohnehin Herr.
   Ein Master mit Höhermeldung Herren, der Senior wird, behält sie (laut WSV „bis auf Widerruf“).
 - Der Melder kann die Höhermeldung am Schützen setzen und entfernen. In der Teilnehmerliste ist sie markiert.

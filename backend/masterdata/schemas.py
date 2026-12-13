@@ -1,6 +1,15 @@
 from pydantic import BaseModel
 
 
+class FederationSchema(BaseModel):
+    id: int
+    code: str
+    name: str
+    member_no_pattern: str
+    member_no_hint: str
+    is_default: bool
+
+
 class DisciplineSchema(BaseModel):
     id: int
     code: str

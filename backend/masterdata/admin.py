@@ -1,6 +1,11 @@
 from django.contrib import admin
 
-from .models import AgeClass, CompetitionClass, Discipline
+from .models import AgeClass, CompetitionClass, Discipline, Federation
+
+
+@admin.register(Federation)
+class FederationAdmin(admin.ModelAdmin):
+    list_display = ('code', 'name', 'member_no_pattern', 'is_default', 'sort_order')
 
 
 @admin.register(Discipline)

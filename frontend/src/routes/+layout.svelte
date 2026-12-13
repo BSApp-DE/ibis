@@ -6,6 +6,7 @@
 	import { setLocale, languages } from '$lib/i18n';
 	import logo from '$lib/assets/ibis-logo.png';
 	import { auth } from '$lib/stores/auth.svelte';
+	import { registrant } from '$lib/stores/registrant.svelte';
 	import { theme, type ThemeMode } from '$lib/stores/theme.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { goto } from '$app/navigation';
@@ -73,8 +74,19 @@
 	</NavbarBrand>
 	<NavbarToggler onclick={() => (isNavOpen = !isNavOpen)} />
 	<div class="collapse navbar-collapse" class:show={isNavOpen}>
-		<!-- Öffentliche Links — linke Seite (Turniere folgen) -->
-		<Nav class="me-auto align-items-md-center gap-md-1 py-2 py-md-0" navbar></Nav>
+		<!-- Öffentliche Links — linke Seite -->
+		<Nav class="me-auto align-items-md-center gap-md-1 py-2 py-md-0" navbar>
+			<NavItem>
+				<NavLink href="/turniere" onclick={closeNav}>{$_('nav.tournaments')}</NavLink>
+			</NavItem>
+			{#if registrant.isLoggedIn}
+				<NavItem>
+					<NavLink href="/melder" onclick={closeNav}>
+						<Icon name="list-check" class="me-1" />{$_('nav.my_registrations')}
+					</NavLink>
+				</NavItem>
+			{/if}
+		</Nav>
 
 		<!-- Eingeloggte Links, Theme und Sprache — rechte Seite -->
 		<Nav class="align-items-md-center gap-md-2 py-2 py-md-0" navbar>

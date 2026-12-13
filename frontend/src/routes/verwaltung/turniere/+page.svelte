@@ -146,6 +146,15 @@
 			{/snippet}
 			{#snippet actions(row)}
 				<Button
+					color="outline-secondary"
+					size="sm"
+					href="/verwaltung/turniere/{row.id}/teilnehmer"
+					class="me-1"
+					title={$_('teilnehmer.title')}
+				>
+					<Icon name="people" />
+				</Button>
+				<Button
 					color="outline-primary"
 					size="sm"
 					href="/verwaltung/turniere/{row.id}"

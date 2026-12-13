@@ -22,6 +22,9 @@ Neueste Einträge oben.
   mit Ausschreibung links und Formular rechts. Noch ohne Eingangsvoraussetzungen.
 - **Stammdaten Klassen umgesetzt** (2026-12-13): App `masterdata` (Disziplinen, Altersklassen, Wettkampfklassen nach WSV), `Tournament.sport_year`,
   Seite „Wettkampfklassen“ mit Jahrgängen je Sportjahr.
+- **Anmeldung von Teilnehmern umgesetzt** (2026-12-13): App `registrations` (Melder, Schützen, Anmeldungen), Melder-Login per E-Mail-Link,
+  „Meine Schützen“, Anmeldung mit Klassenermittlung inkl. Höhermeldung, öffentliche Turnierliste `/turniere`, Anmeldeformular mit PDF,
+  „Meine Anmeldungen“ mit Storno, Teilnehmerliste für den Sportleiter. Noch ohne Eingangsvoraussetzungen, Nachmeldung durch den Sportleiter und Sammelmeldung.
 - Liga-Wettkämpfe und Vereinsmeisterschaften sind Turniere (Turnierart `kind`). Neues Attribut „Weitermeldung“ an der Anmeldung (02a).
 - Neu: Eingangsvoraussetzungen für die Anmeldung (Dokument und/oder Gebühr, Bestätigung durch den Sportleiter), siehe 01, 3.3.2. Datenmodell dafür fehlt noch (02a).
 - Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse? Geburtsdatum für die Kreismeldung (siehe 01, 3.3)?
@@ -89,7 +92,9 @@ Neueste Einträge oben.
 
 ## Nächste Schritte
 
-0. Turniermaske im Browser mit echten Ausschreibungen durchspielen (Rückmeldung Auftraggeber)
+0. Turniermaske und Anmeldung im Browser durchspielen (Rückmeldung Auftraggeber)
+0a. Eingangsvoraussetzungen: Dokument (Schießzettel), Gebühren, finale Bestätigung, Erinnerungsmail an den Sportleiter
+0b. Nachmeldung und Storno durch den Sportleiter, Excel-Export der Teilnehmerliste
 
 1. Datenmodell mit dem Auftraggeber abstimmen (`02a-datenmodell.md`, Abschnitt 7)
 2. Erste Version in Arbeitspakete schneiden
@@ -97,6 +102,18 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – Umsetzung: Anmeldung eines Teilnehmers
+- Stammdaten: `Federation` (Landesverbände, WSV vorausgewählt, Muster für die Mitgliedsnummer); `determine_class` mit Höhermeldung und Wegfall.
+- App `registrations`: `Registrant`, `MagicLinkToken` (nur Hash, 30 min, einmalig), `Archer` (eindeutig über Verband + Mitgliedsnummer),
+  `ArcherContact` („Meine Schützen“ mit den eigenen Angaben des Melders), `Registration` (Snapshot, Weitermeldung, Einwilligung, Storno).
+- Melder-Login: `POST /api/registrant/login` (gleiche Antwort für jede Adresse, Rate-Limit je IP und Adresse) → Mail mit Link →
+  `/melder/login?token=…` → Einlösen erst per Button (Schutz vor Mail-Scannern) → eigenes JWT (`scope=registrant`, 12 h), das die
+  Verwaltungs-Endpunkte nicht akzeptieren und umgekehrt.
+- Anmeldung nur bei `VEROEFFENTLICHT` und vor dem Meldeschluss, mit Einwilligung zur Veröffentlichung; Dublette (gleiche Disziplin) → 409;
+  zweite Disziplin nur bei Mehrfachstart. Eingangsbestätigung per Mail mit Anmeldenummer.
+- Teilnehmerliste: Hinweise „Angaben weichen ab“ (Snapshot ≠ Stammdaten) und „doppelt?“ (gleicher Name + Jahrgang, andere Mitgliedsnummer).
+- Frontend: `/turniere`, `/turniere/[id]/anmelden` (PDF links), `/melder/login`, `/melder`, `/verwaltung/turniere/[id]/teilnehmer`.
 
 ### 2026-12-13 – Stammdaten Wettkampfklassen
 - Vorgabe: Klassen hängen am Alter, nicht am Jahr; Referenz für die Zuordnung ist das Sportjahr des Turniers.

@@ -21,11 +21,30 @@ export interface CompetitionClass {
 	birth_years_label: string;
 }
 
+export interface Federation {
+	id: number;
+	code: string;
+	name: string;
+	member_no_pattern: string;
+	member_no_hint: string;
+	is_default: boolean;
+}
+
+export interface Discipline {
+	id: number;
+	code: string;
+	name: string;
+}
+
 /** Stammdaten sind öffentlich (keine personenbezogenen Daten). */
 export const masterdataApi = {
 	/** Sportjahr zu einem Datum (Standard: heute). Die Regel liegt nur im Backend. */
 	sportYear: (date?: string) =>
 		apiClient.get<SportYear>(`/masterdata/sport-year${date ? `?date=${date}` : ''}`),
+
+	federations: () => apiClient.get<Federation[]>('/masterdata/federations'),
+
+	disciplines: () => apiClient.get<Discipline[]>('/masterdata/disciplines'),
 
 	/** Wettkampfklassen mit den Jahrgängen des Sportjahrs. */
 	classes: (sportYear?: number) =>

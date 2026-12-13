@@ -9,8 +9,14 @@ from django.conf import settings
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 
-from .models import AgeClass, CompetitionClass, Discipline, sport_year_for
-from .schemas import AgeClassSchema, CompetitionClassSchema, DisciplineSchema, SportYearSchema
+from .models import AgeClass, CompetitionClass, Discipline, Federation, sport_year_for
+from .schemas import (
+    AgeClassSchema,
+    CompetitionClassSchema,
+    DisciplineSchema,
+    FederationSchema,
+    SportYearSchema,
+)
 
 
 def _sport_year(value: int | None) -> int:
@@ -40,6 +46,14 @@ class MasterdataController:
         starts = datetime.date(year - 1 if month > 1 else year, month, 1)
         ends = datetime.date(starts.year + 1, month, 1) - datetime.timedelta(days=1)
         return {'sport_year': year, 'starts_on': starts.isoformat(), 'ends_on': ends.isoformat()}
+
+    @route.get('/federations', response=list[FederationSchema])
+    def list_federations(self, request):
+        return [
+            {'id': f.id, 'code': f.code, 'name': f.name, 'member_no_pattern': f.member_no_pattern,
+             'member_no_hint': f.member_no_hint, 'is_default': f.is_default}
+            for f in Federation.objects.all()
+        ]
 
     @route.get('/disciplines', response=list[DisciplineSchema])
     def list_disciplines(self, request):

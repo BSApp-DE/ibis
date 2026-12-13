@@ -46,7 +46,8 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 - `python manage.py seed_roles` legt die Gruppen „Sportleiter“ und „Admin“ an (läuft im `entrypoint.sh`)
 - `backend/masterdata/` — Stammdaten: `Discipline`, `AgeClass` (Altersgrenzen, **nicht** jahresabhängig; Jahrgänge per `birth_years(sport_year)`), `CompetitionClass` (Nr., Geschlecht leer = gemeinsame Wertung; keine Gültigkeit, alle Klassen gelten immer); `sport_year_for(date)` (Sportjahr beginnt am 1.10., `SPORT_YEAR_START_MONTH`); `find_competition_class(...)`; Data-Migration `0002_seed_wsv_classes` mit den WSV-Klassen; API `/api/masterdata/*` öffentlich, nur lesen
 - `backend/tournaments/` — Modell `Tournament` (`sport_year` = Referenz für die Klassen; vorbelegt aus `date_from`, editierbar ±1 Jahr, leer = neu berechnen) (Turnierart `kind`, Wettkampf, Termin, Meldeschluss als DateTime Ortszeit, Ort, Ausschreibungs-PDF unter `MEDIA_ROOT/announcements/` mit Zufallsnamen, `extraction` = Vorbelegung + Fundstellen, Weitermeldung, Ergebniswerte, Status); `api.py` (TournamentController `/tournaments`); `extraction.py` = regelbasierte PDF-Vorbelegung (Titel, Turnierart, Wettkampf, Termin, Meldeschluss, Ort) mit `pdfplumber`, Schlüsselbegriffe als Konstanten oben im Modul. Regressionstest gegen `docs/Beispiele/` (`EXPECTED` in `tests.py`; neue Beispiel-PDFs dort mit erwarteten Werten eintragen)
-- Tests: `backend/tests_base.py` (`BaseAPITestCase` mit Helfern), `python manage.py test accounts vereinsverwaltung masterdata tournaments`
+- `backend/registrations/` — Anmeldung: `Registrant` (Melder, nur E-Mail, kein User), `MagicLinkToken` (SHA-256-Hash, 30 min, einmalig), `Archer` (UNIQUE Verband + normalisierte Mitgliedsnummer), `ArcherContact` („Meine Schützen“ mit den **eigenen** Angaben des Melders – Datenschutz: nie fremde Angaben zeigen), `Registration` (ein Start, Snapshot, Weitermeldung, Einwilligung, Status AKTIV/STORNIERT); `auth.py` = Melder-JWT (PyJWT, eigener Schlüssel aus SECRET_KEY, `scope=registrant`, `RegistrantAuth`; wird von `JWTAuth` nicht akzeptiert und umgekehrt); Klassen über `masterdata.determine_class` (inkl. Höhermeldung/Wegfall). `masterdata.Federation` = Landesverbände mit Mitgliedsnummer-Muster
+- Tests: `backend/tests_base.py` (`BaseAPITestCase` mit Helfern), `python manage.py test accounts vereinsverwaltung masterdata tournaments registrations`
 
 **New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
 
@@ -168,6 +169,14 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 
 **tournaments:**
 - `GET|POST /api/tournaments`, `GET|PATCH|DELETE /api/tournaments/{id}`, `POST /api/tournaments/extract` (PDF auswerten, speichert nichts), `PATCH|GET|DELETE /api/tournaments/{id}/announcement` (PDF hochladen/inline ausliefern/löschen; nur echte PDFs bis 10 MB). Sportleiter nur Turniere eigener Vereine; Rechte `tournaments.*_tournament` (in `seed_roles`). PDFs werden nie über `/media/` ausgeliefert
+- `GET /api/tournaments/{id}/registrations` — Teilnehmerliste für den Sportleiter (Hinweise `data_mismatch`, `possible_duplicate`)
+
+**registrations (Melder, Token aus `/registrant/verify`):**
+- `GET /api/public/tournaments`, `GET /api/public/tournaments/{id}`, `GET /api/public/tournaments/{id}/announcement` — öffentlich, nur `VEROEFFENTLICHT`
+- `POST /api/registrant/login` (Link per Mail, gleiche Antwort für jede Adresse, Rate-Limit), `POST /api/registrant/verify` (Token einlösen → Melder-JWT), `GET /api/registrant/me`
+- `GET|POST /api/registrant/archers`, `PATCH|DELETE /api/registrant/archers/{id}` („Meine Schützen“, `id` = ArcherContact)
+- `GET /api/registrant/tournaments/{id}/class-preview?archer_id=`, `POST /api/registrant/tournaments/{id}/registrations`, `GET /api/registrant/registrations`, `POST /api/registrant/registrations/{id}/cancel` (bis Meldeschluss)
+- `GET /api/masterdata/federations`
 
 **vereinsverwaltung:**
 - `GET /api/regionen`, `GET /api/public/regionen` (öffentlich), `GET|POST /api/vereine`, `GET|PATCH|DELETE /api/vereine/{id}`, `PATCH|DELETE /api/vereine/{id}/logo`, `GET /api/vereine/{id}/benutzer`, `POST|DELETE /api/vereine/{id}/benutzer/{uid}`, `POST /api/vereine/{id}/einladen`, `GET /api/vereine/{id}/einladungen`, `DELETE /api/vereine/{id}/einladungen/{eid}`. Sportleiter sehen nur eigene Vereine; Anlegen/Löschen sowie Name/Kennung/Region nur Staff
@@ -181,6 +190,8 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - `/verwaltung/benutzer` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht; nur mit Admin-Recht
 - `/verwaltung/klassen` — Wettkampfklassen mit Jahrgängen je Sportjahr (nur lesen)
 - `/verwaltung/turniere`, `/verwaltung/turniere/[id]` (`neu` = anlegen) — Turnierliste und Maske: links Ausschreibung (`PdfViewer`, Blob-URL), rechts Formular; beim Anlegen wird die PDF sofort ausgewertet und vorbelegt (Fundstellen + Warnungen), beim Bearbeiten „Vorschläge übernehmen“
+- `/verwaltung/turniere/[id]/teilnehmer` — Teilnehmerliste (Sportleiter)
+- `/turniere` (öffentlich), `/turniere/[id]/anmelden` (PDF links, Anmeldung rechts), `/melder/login` (Link anfordern; mit `?token=` einlösen per Button), `/melder` (Meine Anmeldungen + Meine Schützen). Melder-Sitzung in `stores/registrant.svelte.ts` (getrennt von `auth`)
 - `/verwaltung/vereine`, `/verwaltung/vereine/[id]` (`neu` = anlegen, nur Admin) — Vereinsliste und -pflege inkl. Logo, Sportleiter, Einladungen
 - `/register` — Registrierung mit Vereinsanlage + Captcha (nur wenn `ALLOW_REGISTRATION`); `/einladung/[token]` — Konto über Einladung anlegen
 
@@ -240,6 +251,8 @@ Die fachliche Planung liegt in `docs/projekt/` (Übersicht in `README.md`): `01-
   - `AuthCard.svelte` — centered Card layout for login/register; prop: `title`, snippet: `children`
   - `PermGuard.svelte` — renders children only if permission/group check passes; props: `permission`, `group`, snippet: `fallback`
   - `PdfViewer.svelte` — PDF per Blob-/Object-URL im iframe neben einem Formular; props: `url`, `title`
+  - `ArcherForm.svelte` — Schütze anlegen/bearbeiten (Verband, Mitgliedsnummer mit Musterprüfung, Höhermeldung); props: `federations`, `archer`, `saving`, `onsave`, `oncancel`
+  - `lib/format.ts` — `fmtDate`, `fmtDateTime`, `fmtRange`
   - Aus Bennu übernommen: `DataTable.svelte` (Filter, Sortierung, Paging), `ConfirmModal.svelte`, `PageHeader.svelte`, `Breadcrumb.svelte`, `FormFooter.svelte`, `ToastContainer.svelte` (+ `stores/toast.svelte.ts`, `toastFromError`)
 - **Optik nach Bennu-Styleguide** (`docs/liga/`, nicht im Git): `src/app.css` mit Poppins/Bitter, Dark Mode über `data-bs-theme` (`stores/theme.svelte.ts`), Navbar mit Logo `lib/assets/ibis-logo.png`. Neue Seiten: `Container xl class="py-4"` + Breadcrumb + PageHeader
 

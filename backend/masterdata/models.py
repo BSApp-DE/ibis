@@ -5,9 +5,13 @@ Referenz ist das Sportjahr des Turniers (`sport_year_for`). Die Jahrgänge einer
 daraus für jedes Sportjahr neu (`AgeClass.birth_years`).
 """
 import datetime
+import re
+from dataclasses import dataclass
 
 from django.conf import settings
 from django.db import models
+
+DEFAULT_MEMBER_NO_PATTERN = r'^[0-9A-Za-z]{4,20}$'
 
 
 def sport_year_for(day: datetime.date) -> int:
@@ -20,6 +24,38 @@ def sport_year_for(day: datetime.date) -> int:
 class Gender(models.TextChoices):
     M = 'M', 'männlich'
     W = 'W', 'weiblich'
+
+
+class Federation(models.Model):
+    """Landesverband. Die Mitgliedsnummer des eigenen Landesverbands ist Pflicht (Versicherung)."""
+
+    code = models.CharField(max_length=10, unique=True)
+    name = models.CharField(max_length=100)
+    member_no_pattern = models.CharField(
+        max_length=100, default=DEFAULT_MEMBER_NO_PATTERN,
+        help_text='Regulärer Ausdruck für die Mitgliedsnummer (nach Entfernen von Leerzeichen, Punkten, Bindestrichen)',
+    )
+    member_no_hint = models.CharField(max_length=200, blank=True, default='')
+    is_default = models.BooleanField(default=False)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['sort_order', 'name']
+        verbose_name = 'Landesverband'
+        verbose_name_plural = 'Landesverbände'
+
+    def __str__(self):
+        return f'{self.code} – {self.name}'
+
+    @staticmethod
+    def normalize_member_no(value: str) -> str:
+        return re.sub(r'[\s.\-/]', '', value or '')
+
+    def member_no_valid(self, normalized: str) -> bool:
+        try:
+            return re.fullmatch(self.member_no_pattern, normalized) is not None
+        except re.error:
+            return re.fullmatch(DEFAULT_MEMBER_NO_PATTERN, normalized) is not None
 
 
 class Discipline(models.Model):
@@ -104,12 +140,55 @@ def find_age_class(birth_year: int, sport_year: int) -> AgeClass | None:
     return next((a for a in AgeClass.objects.all() if a.contains_age(age)), None)
 
 
+# Höhermeldung (01b, R2/R3): mögliche Ziele je eigener Altersklasse, immer im selben Geschlecht
+PROMOTION_TARGETS = {
+    'JUNIOREN': {'HERREN_DAMEN'},
+    'MASTER': {'HERREN_DAMEN'},
+    'SENIOREN': {'MASTER', 'HERREN_DAMEN'},
+}
+
+
+def promotion_applies(own: AgeClass, target_code: str | None) -> bool:
+    """Gilt die Höhermeldung für diese eigene Altersklasse? (promotable, erlaubtes und stärkeres Ziel)"""
+    if not target_code or not own.promotable or target_code not in PROMOTION_TARGETS.get(own.code, set()):
+        return False
+    target = AgeClass.objects.filter(code=target_code).first()
+    return target is not None and target.strength > own.strength
+
+
+def promotion_obsolete(own: AgeClass, target_code: str | None) -> bool:
+    """Wegfall (02a, 4.2): Das Ziel ist nicht mehr stärker als die eigene Altersklasse (z. B. Junior wird Herr)."""
+    if not target_code:
+        return False
+    target = AgeClass.objects.filter(code=target_code).first()
+    return target is None or target.strength <= own.strength or target.code == own.code
+
+
+@dataclass
+class ClassResult:
+    competition_class: CompetitionClass | None
+    age_class: AgeClass | None
+    is_promoted: bool = False
+    promotion_obsolete: bool = False
+
+
+def determine_class(
+    discipline: Discipline, birth_year: int, gender: str, sport_year: int, promotion_target: str | None = None
+) -> ClassResult:
+    """Klassenermittlung (02a, 4.1): Alter im Sportjahr → Altersklasse → ggf. Höhermeldung → Wettkampfklasse."""
+    own = find_age_class(birth_year, sport_year)
+    if own is None:
+        return ClassResult(None, None)
+    obsolete = promotion_obsolete(own, promotion_target)
+    promoted = promotion_applies(own, promotion_target)
+    age_class = AgeClass.objects.get(code=promotion_target) if promoted else own
+    qs = CompetitionClass.objects.filter(discipline=discipline, age_class=age_class)
+    cc = qs.filter(gender=gender).first() or qs.filter(gender='').first()
+    return ClassResult(cc, age_class, promoted, obsolete)
+
+
 def find_competition_class(
     discipline: Discipline, birth_year: int, gender: str, sport_year: int
 ) -> CompetitionClass | None:
-    """Klassenermittlung ohne Höhermeldung (02a, 4.1). None = in dieser Disziplin keine Klasse."""
-    age_class = find_age_class(birth_year, sport_year)
-    if age_class is None:
-        return None
-    qs = CompetitionClass.objects.filter(discipline=discipline, age_class=age_class)
-    return qs.filter(gender=gender).first() or qs.filter(gender='').first()
+    """Klassenermittlung ohne Höhermeldung. None = in dieser Disziplin keine Klasse."""
+    return determine_class(discipline, birth_year, gender, sport_year).competition_class
