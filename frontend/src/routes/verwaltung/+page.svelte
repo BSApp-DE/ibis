@@ -18,10 +18,14 @@
 	const canSeeTurniere = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('tournaments.view_tournament'))
 	);
+	const canSeeKlassen = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('masterdata.view_competitionclass'))
+	);
 	const isAdmin = $derived(!!auth.user?.is_staff);
 
 	$effect(() => {
-		if (auth.initialized && !(canSeeVereine || canSeeBenutzer || canSeeTurniere)) goto('/');
+		if (auth.initialized && !(canSeeVereine || canSeeBenutzer || canSeeTurniere || canSeeKlassen))
+			goto('/');
 	});
 
 	interface Tile {
@@ -65,6 +69,19 @@
 							icon: 'building',
 							href: '/verwaltung/vereine',
 							visible: canSeeVereine
+						}
+					]
+				},
+				{
+					label: $_('verwaltung.group_stammdaten'),
+					color: 'secondary',
+					tiles: [
+						{
+							title: $_('verwaltung.klassen_title'),
+							desc: $_('verwaltung.klassen_desc'),
+							icon: 'list-ol',
+							href: '/verwaltung/klassen',
+							visible: canSeeKlassen
 						}
 					]
 				},

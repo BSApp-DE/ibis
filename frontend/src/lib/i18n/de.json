@@ -239,7 +239,10 @@
 		"vereine_desc_own": "Daten des eigenen Vereins pflegen und Sportleiter einladen",
 		"group_turniere": "Turniere",
 		"turniere_title": "Turniere",
-		"turniere_desc": "Turniere mit Ausschreibung anlegen und pflegen"
+		"turniere_desc": "Turniere mit Ausschreibung anlegen und pflegen",
+		"group_stammdaten": "Stammdaten",
+		"klassen_title": "Wettkampfklassen",
+		"klassen_desc": "Klassen mit Jahrgängen je Sportjahr ansehen"
 	},
 	"turniere": {
 		"title": "Turniere",
@@ -323,6 +326,24 @@
 			"VEROEFFENTLICHT": "Veröffentlicht",
 			"ERGEBNISSE_FREIGEGEBEN": "Ergebnisse freigegeben",
 			"ABGESAGT": "Abgesagt"
-		}
+		},
+		"sport_year": "Sportjahr",
+		"sport_year_hint": "Aus dem Termin berechnet. Referenz für die Klassen der Teilnehmer."
+	},
+	"klassen": {
+		"title": "Wettkampfklassen",
+		"sport_year": "Sportjahr",
+		"sport_year_range": "{from} bis {to}",
+		"info": "Die Klassen richten sich nach dem Alter, das im Sportjahr erreicht wird (Alter = Sportjahr − Jahrgang). Die Jahrgänge werden für das gewählte Sportjahr berechnet. Referenz bei der Anmeldung ist das Sportjahr des Turniers.",
+		"col_number": "Nr.",
+		"col_name": "Klasse",
+		"col_discipline": "Disziplin",
+		"col_age_class": "Altersklasse",
+		"col_gender": "Wertung",
+		"col_birth_years": "Jahrgänge",
+		"gender_M": "männlich",
+		"gender_W": "weiblich",
+		"gender_mixed": "m/w gemeinsam",
+		"all_disciplines": "Alle Disziplinen"
 	}
 }

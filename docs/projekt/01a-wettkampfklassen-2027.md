@@ -24,6 +24,9 @@ Stand 28.09.2026, gültig für Meisterschaften ab 1.10.2026.
 Jugend 15–17, Junioren 18–20, Herren/Damen 21–49, Master 50–65, Senioren ≥ 66. Damit lassen sich die Jahrgänge
 künftiger Sportjahre aus derselben Altersregel ableiten. ✅ Bestätigt durch DSB-SpO 0.7.1 (siehe [01b-hoehermeldung.md](01b-hoehermeldung.md)).
 
+✅ Umgesetzt (2026-12-13): Die Klassen sind altersbasiert in `masterdata` angelegt (Data-Migration). Die Jahrgänge oben sind die für das
+Sportjahr 2027 berechneten Werte; für andere Sportjahre verschieben sie sich entsprechend.
+
 ## Klassen je Disziplin
 
 Legende Wertung: **m+w** = getrennte Einzelwertung (zwei Nummern: männlich/weiblich), **m/w** = gemeinsame Einzelwertung.

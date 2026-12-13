@@ -24,6 +24,8 @@ export interface TournamentListItem {
 	competition_type: CompetitionType;
 	date_from: string;
 	date_to: string;
+	/** aus date_from berechnet; Referenz für die Klassenzuordnung */
+	sport_year: number;
 	/** ISO mit Zeitzone, Ortszeit */
 	registration_deadline: string;
 	location: string;

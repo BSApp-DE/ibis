@@ -22,6 +22,8 @@ ROLES: dict[str, list[str] | str] = {
         'tournaments.add_tournament',
         'tournaments.change_tournament',
         'tournaments.delete_tournament',
+        # Stammdaten nur lesen
+        'masterdata.view_competitionclass',
     ],
     'Admin': '__all__',
 }

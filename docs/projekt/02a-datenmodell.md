@@ -13,11 +13,8 @@ erDiagram
     Verein ||--o{ VereinsEinladung : ""
     Verein ||--o{ Tournament : "richtet aus"
 
-    SportYear ||--o{ AgeClass : ""
-    SportYear ||--o{ CompetitionClass : ""
     Discipline ||--o{ CompetitionClass : ""
     AgeClass ||--o{ CompetitionClass : ""
-    SportYear ||--o{ Tournament : ""
 
     Federation ||--o{ Archer : ""
     Registrant ||--o{ ArcherContact : "Meine Schützen"
@@ -39,7 +36,7 @@ erDiagram
 |---|---|---|
 | `accounts` (vorhanden) | `MFAChallenge` (erweitert), `MFAConfig` | Login Sportleiter/Admin: Passwort + Link |
 | `vereinsverwaltung` ✅ umgesetzt | `Region`, `Verein`, `VereinsEinladung` | Mandanten (ausrichtende Vereine), Sportleiter-Rolle (aus Bennu übernommen) |
-| `masterdata` | `Federation`, `Discipline`, `SportYear`, `AgeClass`, `CompetitionClass` | Stammdaten, je Sportjahr gepflegt |
+| `masterdata` ✅ umgesetzt | `Discipline`, `AgeClass`, `CompetitionClass` (`Federation` folgt) | Stammdaten, altersbasiert, unabhängig vom Sportjahr |
 | `tournaments` | `Tournament` | Turnier, Ausschreibungs-PDF, Vorbelegung |
 | `registrations` | `Registrant`, `MagicLinkToken`, `Archer`, `ArcherContact`, `Registration` | Melder-Login, Schützen, Anmeldungen |
 | `results` | `Result` | Ergebniserfassung, Rangliste, Exporte |
@@ -96,38 +93,39 @@ Permission `vereinsverwaltung.manage_own_verein` kennzeichnet Sportleiter (Grupp
 | name | Char(50) | Recurve, Compound, … |
 | sort_order | SmallInt | |
 
-**SportYear**: Sportjahr.
+**Sportjahr** ✅ (2026-12-13): **kein eigenes Modell**. Das Sportjahr N beginnt am 1. Oktober N−1 (`SPORT_YEAR_START_MONTH = 10`)
+und wird mit `masterdata.models.sport_year_for(datum)` berechnet. Beispiel: 15.11.2026 → 2027, 19.07.2026 → 2026.
+
+**AgeClass** ✅: Altersklasse, **unabhängig vom Sportjahr** über das Alter definiert. Die Jahrgänge werden je Sportjahr berechnet:
+Alter = Sportjahr − Geburtsjahr, `birth_years(sport_year)`. Referenz ist das **Sportjahr des Turniers**.
 
 | Feld | Typ | Hinweis |
 |---|---|---|
-| year | SmallInt, unique | 2027 |
-| starts_on / ends_on | Date | 2026-10-01 / 2027-09-30 |
-
-**AgeClass**: Altersklasse je Sportjahr.
-
-| Feld | Typ | Hinweis |
-|---|---|---|
-| sport_year | FK SportYear | |
-| code | Choice | `SCHUELER_C`, `SCHUELER_B`, `SCHUELER_A`, `JUGEND`, `JUNIOREN`, `HERREN_DAMEN`, `MASTER`, `SENIOREN` |
-| min_age / max_age | SmallInt / SmallInt null | Alter = Sportjahr − Geburtsjahr. Senioren: max = null |
+| code | Char(20), unique | `SCHUELER_C`, `SCHUELER_B`, `SCHUELER_A`, `JUGEND`, `JUNIOREN`, `HERREN_DAMEN`, `MASTER`, `SENIOREN` |
+| name / name_m / name_w | Char(50) | „Herren/Damen“ / „Herren“ / „Damen“ |
+| min_age / max_age | SmallInt / SmallInt null | Schüler C 0–10, B 11–12, A 13–14, Jugend 15–17, Junioren 18–20, Herren/Damen 21–49, Master 50–65, Senioren ab 66 (max = null) |
 | strength | SmallInt | Leistungsstärke für die Höhermeldung: Herren/Damen = 3, Master = 2, Senioren = 1, Junioren = 1, Jugend/Schüler = 0 |
 | promotable | Bool | true nur für Junioren, Master, Senioren |
-| | | UNIQUE(sport_year, code) |
+| is_youth | Bool | Gebührengruppe „Jugend“ (Schüler, Jugend, Junioren), siehe 01, 3.3.2 |
+| sort_order | SmallInt | |
 
-**CompetitionClass**: Wettkampfklasse = Disziplin × Altersklasse × Geschlecht.
+**CompetitionClass** ✅: Wettkampfklasse = Disziplin × Altersklasse × Geschlecht, ebenfalls ohne Sportjahr.
 
 | Feld | Typ | Hinweis |
 |---|---|---|
-| sport_year | FK SportYear | |
+| number | SmallInt, unique | Klassennummer (10, 11, 130, 222 …) |
+| name | Char(100) | „Recurve Herren“ |
 | discipline | FK Discipline | |
 | age_class | FK AgeClass | |
-| gender | Choice: `M`, `W`, `MIXED` | `MIXED` = gemeinsame m/w-Wertung (z. B. CB Jugend 130) |
-| number | SmallInt | Klassennummer (10, 11, 130, 222 …) |
-| name | Char(100) | „Recurve Herren“ |
-| | | UNIQUE(sport_year, number), UNIQUE(sport_year, discipline, age_class, gender) |
+| gender | Choice `M`, `W` oder leer | leer = gemeinsame m/w-Wertung (z. B. CB Jugend 130) |
+| valid_from / valid_until | SmallInt null | Gültigkeit in Sportjahren, z. B. Traditioneller Bogen ab 2027; leer = unbegrenzt |
 
-Die Stammdaten 2027 werden per Data-Migration aus `01a-wettkampfklassen-2027.md` geladen.
-Fehlt eine Kombination (z. B. Compound Schüler C), ist in dieser Disziplin **keine Anmeldung möglich**.
+- ✅ Die Stammdaten (5 Disziplinen, 8 Altersklassen, 56 Klassen) werden per Data-Migration `masterdata/0002_seed_wsv_classes` aus
+  `01a-wettkampfklassen-2027.md` geladen. Pflege im Django-Admin. Ändert der Verband Altersgrenzen oder Klassen, werden sie dort angepasst
+  bzw. über `valid_from`/`valid_until` zeitlich begrenzt.
+- Fehlt eine Kombination (z. B. Compound Schüler C), ist in dieser Disziplin **keine Anmeldung möglich**.
+- `Federation` folgt mit der Anmeldung (App `registrations`).
+- API (öffentlich, nur lesen): `GET /api/masterdata/sport-year?date=`, `/disciplines`, `/age-classes?sport_year=`, `/classes?sport_year=`.
 
 ### 3.3 Turnier (`tournaments`)
 
@@ -144,7 +142,7 @@ Fehlt eine Kombination (z. B. Compound Schüler C), ist in dieser Disziplin **ke
 | date_from / date_to | Date / Date | date_to = date_from bei eintägigen Turnieren; Liga: erster bis letzter Wettkampftag; Vereinsmeisterschaft: Zeitraum |
 | registration_deadline | DateTime | Meldeschluss. Uhrzeit möglich (Öhringen: 18 Uhr), sonst 23:59 |
 | location | Text | Freitext inkl. Adresse |
-| sport_year | FK SportYear | **automatisch** aus `date_from` ermittelt |
+| sport_year | SmallInt | ✅ **automatisch** aus `date_from` berechnet (`sport_year_for`); Referenz für die Klassenzuordnung |
 | announcement_pdf | File, optional | unter `MEDIA_ROOT/announcements/` |
 | extraction | JSON | Vorbelegung aus dem PDF: Werte + Fundstellen, nur zur Nachvollziehbarkeit |
 | allow_multiple_starts | Bool, Standard false | Fall B: dieselbe Person in mehreren Disziplinen |
@@ -246,10 +244,10 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 
 ## 4. Regeln im Modell
 
-### 4.1 Klassenermittlung (`determine_class(archer, discipline, sport_year)`)
-1. `age = sport_year.year − archer.birth_year` → `AgeClass` mit `min_age ≤ age ≤ max_age`
+### 4.1 Klassenermittlung (`find_competition_class(discipline, birth_year, gender, sport_year)` ✅, Höhermeldung folgt)
+1. `age = tournament.sport_year − archer.birth_year` → `AgeClass` mit `min_age ≤ age ≤ max_age`
 2. Höhermeldung anwenden (4.2) → Ziel-Altersklasse
-3. `CompetitionClass` suchen mit (sport_year, discipline, Altersklasse, gender ∈ {archer.gender, MIXED})
+3. `CompetitionClass` suchen, die im Sportjahr gilt, mit (discipline, Altersklasse, gender = archer.gender, sonst gemeinsame Wertung)
 4. Keine Klasse gefunden → Fehlermeldung „In dieser Disziplin gibt es für diese Altersklasse keine Wettkampfklasse“
 
 ### 4.2 Höhermeldung

@@ -22,6 +22,7 @@ class TournamentSchema(BaseModel):
     competition_type: str
     date_from: datetime.date
     date_to: datetime.date
+    sport_year: int
     registration_deadline: datetime.datetime
     location: str
     has_announcement: bool
@@ -49,6 +50,7 @@ class TournamentListSchema(BaseModel):
     competition_type: str
     date_from: datetime.date
     date_to: datetime.date
+    sport_year: int
     registration_deadline: datetime.datetime
     location: str
     has_announcement: bool

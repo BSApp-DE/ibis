@@ -85,6 +85,17 @@ Bewusst **nicht** im Umfang ✅:
   Eingabefeldern** angezeigt. Der Melder sieht so Klassen, Startzeiten, Startgeld und Bedingungen, ohne die Seite zu verlassen.
   Das gilt ebenso für die Nachmeldung durch den Sportleiter. Ohne hochgeladenes PDF entfällt die Anzeige.
 - ✅ Teilnehmerdaten: **Landesverband + Mitgliedsnummer** (Pflicht), Nachname, Vorname, **Geburtsjahr** (kein Geburtsdatum), Geschlecht, Verein
+- ✅ **Weitermeldung** (2026-12-13): Bei der Anmeldung zu einer Vereinsmeisterschaft gibt der Melder je Start an, ob der Schütze
+  zur **Kreismeisterschaft weitergemeldet** werden möchte (Attribut „Weitermeldung“). Das Häkchen erscheint nur bei Turnieren, die eine
+  Weitermeldung vorsehen. Die Weitermeldung wird erst durch das erfasste Ergebnis freigegeben (siehe 3.5).
+  - ❓ Gibt es eine Weitermeldung auch von der Kreis- zur Landesmeisterschaft im System? (Die Kreis-Ausschreibungen sprechen von
+    „Weitermeldung“ zur LM, z. B. „Vollscheibe … ohne Weitermeldung“.) Vorschlag: gleiches Attribut, an jedem Turnier einschaltbar.
+  - ❓ Ausschreibungen verlangen teils besondere Ausschreibungsdaten: Bei Vereinsmeisterschaften ist die Weitermeldung
+    nicht für alle Klassen möglich („Vollscheibe … Weitermeldung zur Kreismeisterschaft möglich, nicht zur Landesmeisterschaft“).
+    Reicht ein Häkchen je Turnier, oder braucht es eine Einschränkung je Klasse?
+  - ❓ Die Kreismeldung Stuttgart verlangt **Auflagentyp und komplettes Geburtsdatum**. Gespeichert wird bisher nur das Geburtsjahr.
+    Klären, ob die Weitermeldeliste das Geburtsdatum braucht oder der Kreis die Daten anderweitig bekommt.
+
 #### 3.3.1 Mehrfachmeldungen ✅ Konzept bestätigt
 
 Es gibt drei Fälle, die das System auseinanderhalten muss:
@@ -196,17 +207,13 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - ✅ Das System **ermittelt die Klasse** aus Jahrgang, Geschlecht, Disziplin und der Höhermeldung des Schützen (siehe 4.1 und [01b-hoehermeldung.md](01b-hoehermeldung.md)).
 - ✅ Für die **Höhermeldung** gelten die Regeln des DSB (SpO 0.7.1.1).
 - ✅ In einem Turnier können **beliebig viele Klassen** antreten. Es gibt keine Auswahl angebotener Klassen, die Ausweichregel entfällt damit.
-- ✅ **Weitermeldung** (2026-12-13): Bei der Anmeldung zu einer Vereinsmeisterschaft gibt der Melder je Start an, ob der Schütze
-  zur **Kreismeisterschaft weitergemeldet** werden möchte (Attribut „Weitermeldung“). Das Häkchen erscheint nur bei Turnieren, die eine
-  Weitermeldung vorsehen. Die Weitermeldung wird erst durch das erfasste Ergebnis freigegeben (siehe 3.5).
-  - ❓ Gibt es eine Weitermeldung auch von der Kreis- zur Landesmeisterschaft im System? (Die Kreis-Ausschreibungen sprechen von
-    „Weitermeldung“ zur LM, z. B. „Vollscheibe … ohne Weitermeldung“.) Vorschlag: gleiches Attribut, an jedem Turnier einschaltbar.
-  - ❓ Ausschreibungen verlangen teils besondere Ausschreibungsdaten: Bei Vereinsmeisterschaften ist die Weitermeldung
-    nicht für alle Klassen möglich („Vollscheibe … Weitermeldung zur Kreismeisterschaft möglich, nicht zur Landesmeisterschaft“).
-    Reicht ein Häkchen je Turnier, oder braucht es eine Einschränkung je Klasse?
-  - ❓ Die Kreismeldung Stuttgart verlangt **Auflagentyp und komplettes Geburtsdatum**. Gespeichert wird bisher nur das Geburtsjahr.
-    Klären, ob die Weitermeldeliste das Geburtsdatum braucht oder der Kreis die Daten anderweitig bekommt.
-- 💡 Die Klassentabellen werden je Sportjahr als Stammdaten gepflegt. Jedes Turnier verweist auf ein Sportjahr.
+- ✅ **Klassen sind altersabhängig, nicht jahresabhängig** (2026-12-13): Jede Altersklasse hat feste Altersgrenzen (Schüler C bis 10,
+  Schüler B 11–12, Schüler A 13–14, Jugend 15–17, Junioren 18–20, Herren/Damen 21–49, Master 50–65, Senioren ab 66).
+  Die **Jahrgänge** einer Klasse ergeben sich daraus für jedes Sportjahr neu (Alter = Sportjahr − Jahrgang).
+- ✅ **Referenz ist das Sportjahr des Turniers.** Es wird aus dem Termin berechnet und in der Turniermaske angezeigt. Ein Schütze
+  kann so in einem Turnier im Oktober 2026 (Sportjahr 2027) schon in der nächsthöheren Klasse starten als im September 2026.
+- ✅ Die Klassen sind als Stammdaten angelegt (Seite „Wettkampfklassen“ unter Verwaltung, Jahrgänge je Sportjahr). Klassen, die erst ab
+  einem Sportjahr gelten (Traditioneller Bogen ab 2027), haben eine Gültigkeit.
 
 ### 3.5 Ergebniserfassung ✅
 - Je Anmeldung **ein Ergebnis**, bestehend aus **einem Wert**, optional einem **zweiten Wert**.

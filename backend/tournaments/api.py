@@ -53,6 +53,7 @@ def _to_dict(t: Tournament, full: bool = True) -> dict:
         'competition_type': t.competition_type,
         'date_from': t.date_from,
         'date_to': t.date_to,
+        'sport_year': t.sport_year,
         'registration_deadline': timezone.localtime(t.registration_deadline),
         'location': t.location,
         'has_announcement': bool(t.announcement_pdf),

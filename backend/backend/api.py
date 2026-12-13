@@ -5,6 +5,7 @@ from ninja_extra import NinjaExtraAPI
 from ninja_jwt.tokens import RefreshToken
 
 from accounts.api import AuthController
+from masterdata.api import MasterdataController
 from tournaments.api import TournamentController
 from user_management.api import GroupController, PermissionController, UserController
 from vereinsverwaltung.api import PublicRegionController, RegionController, VereinController
@@ -23,6 +24,7 @@ api.register_controllers(RegionController)
 api.register_controllers(PublicRegionController)
 api.register_controllers(VereinController)
 api.register_controllers(TournamentController)
+api.register_controllers(MasterdataController)
 
 
 class _RefreshIn(Schema):

@@ -19,7 +19,9 @@ Neueste Einträge oben.
 - Vereinsverwaltung, Vereinsregistrierung und Rolle Sportleiter aus Bennu übernommen (App `vereinsverwaltung`). Optik an Bennu angeglichen (Branding Ibis).
 - PDF-Vorbelegung umgesetzt (`backend/tournaments/extraction.py`) und gegen 10 Beispiel-Ausschreibungen getestet. Alle Felder werden richtig erkannt.
 - **Turniermaske umgesetzt** (2026-12-13): Modell `Tournament`, API `/api/tournaments`, Seiten `/verwaltung/turniere` und `/verwaltung/turniere/[id]`
-  mit Ausschreibung links und Formular rechts. Noch ohne `sport_year` (Stammdaten fehlen) und ohne Eingangsvoraussetzungen.
+  mit Ausschreibung links und Formular rechts. Noch ohne Eingangsvoraussetzungen.
+- **Stammdaten Klassen umgesetzt** (2026-12-13): App `masterdata` (Disziplinen, Altersklassen, Wettkampfklassen nach WSV), `Tournament.sport_year`,
+  Seite „Wettkampfklassen“ mit Jahrgängen je Sportjahr.
 - Liga-Wettkämpfe und Vereinsmeisterschaften sind Turniere (Turnierart `kind`). Neues Attribut „Weitermeldung“ an der Anmeldung (02a).
 - Neu: Eingangsvoraussetzungen für die Anmeldung (Dokument und/oder Gebühr, Bestätigung durch den Sportleiter), siehe 01, 3.3.2. Datenmodell dafür fehlt noch (02a).
 - Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse? Geburtsdatum für die Kreismeldung (siehe 01, 3.3)?
@@ -28,6 +30,7 @@ Neueste Einträge oben.
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Klassen sind altersabhängig, nicht jahresabhängig; Jahrgänge werden je Sportjahr berechnet; Referenz = Sportjahr des Turniers (aus dem Termin, Beginn 1. Oktober) | Vorgabe Auftraggeber; kein Modell `SportYear`, keine Klassentabelle je Jahr |
 | 2026-12-13 | Keine Bankdaten im System; Zahlungszuordnung manuell über Verwendungszweck (Turnierbezeichnung + Anmeldenummer) | Datensparsamkeit; Bankverbindung steht in der Ausschreibung |
 | 2026-12-13 | Keine Ablehnung von Dokumenten nach Meldeschluss; stattdessen Erinnerungsmail an den Sportleiter einige Tage vorher | Späte Ablehnung wäre benachteiligend für den Teilnehmer |
 | 2026-12-13 | Zugehörigkeit wählt der Melder; Jugend = Schüler, Jugend, Junioren; Ablehnung zum Meldeschluss auch bei nicht entrichteter Gebühr; Option „Gebühr vor Ort“ → Anmeldung gleich fix; ungeprüftes Dokument gilt als gültig; Sammelmeldung weist Betrag je Teilnehmer aus; vorläufige Anmeldungen bis Meldeschluss in der Startliste | Vorgabe Auftraggeber; Details in 01, 3.3.2 |
@@ -93,6 +96,15 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – Stammdaten Wettkampfklassen
+- Vorgabe: Klassen hängen am Alter, nicht am Jahr; Referenz für die Zuordnung ist das Sportjahr des Turniers.
+- App `masterdata`: `Discipline`, `AgeClass` (Altersgrenzen, berechnete Jahrgänge), `CompetitionClass` (Nr., Disziplin, Altersklasse,
+  Geschlecht/gemeinsame Wertung, Gültigkeit). Data-Migration mit 5 Disziplinen, 8 Altersklassen, 56 Klassen aus 01a.
+  Klassenermittlung `find_competition_class` (ohne Höhermeldung). API `/api/masterdata/*` (öffentlich, nur lesen).
+- `Tournament.sport_year` wird aus dem Termin berechnet (Migration füllt vorhandene Turniere). Anzeige in der Turniermaske.
+- Frontend: Seite `/verwaltung/klassen` mit Sportjahr- und Disziplinauswahl. Tests: Jahrgänge 2027 = WSV-Tabelle, Klassengrenzen, Nummern.
+- Korrektur: Die Weitermeldungs-Punkte standen in 01 versehentlich unter 3.4 und sind jetzt unter 3.3.
 
 ### 2026-12-13 – Umsetzung: Turnier erfassen mit Ausschreibung
 - Backend: App `tournaments` mit Modell `Tournament` (Felder nach 02a, 3.3 ohne `sport_year`), API `/api/tournaments` (Liste, Anlegen, Ändern,

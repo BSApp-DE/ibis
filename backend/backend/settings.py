@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'ninja_jwt.token_blacklist',
     'accounts',
     'vereinsverwaltung',
+    'masterdata',
     'tournaments',
 ]
 
@@ -109,6 +110,9 @@ MFA_APP_NAME = os.getenv('MFA_APP_NAME', 'Ibis')
 
 LANGUAGE_CODE = 'de-de'
 TIME_ZONE = 'Europe/Berlin'
+
+# Sportjahr N beginnt am 1. dieses Monats im Jahr N−1 (WSV/DSB: 1. Oktober), siehe masterdata.models.sport_year_for
+SPORT_YEAR_START_MONTH = 10
 USE_I18N = False
 USE_TZ = True
 

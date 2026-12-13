@@ -78,6 +78,7 @@ class TournamentApiTests(BaseAPITestCase):
 		body = res.json()
 		self.assertEqual(body['date_to'], '2026-11-29')
 		self.assertEqual(body['status'], 'ENTWURF')
+		self.assertEqual(body['sport_year'], 2027)  # 29.11.2026 liegt im Sportjahr 2027
 		self.assertTrue(body['registration_deadline'].startswith('2026-11-23T23:59:00+01:00'))
 		self.assertEqual(Tournament.objects.get().created_by, self.sportleiter)
 
@@ -126,6 +127,15 @@ class TournamentApiTests(BaseAPITestCase):
 		self.assertEqual(res.status_code, 200, res.content)
 		t.refresh_from_db()
 		self.assertEqual((t.title, str(t.date_to), t.status), ('Neu', '2026-11-30', 'VEROEFFENTLICHT'))
+
+	def test_sport_year_follows_date(self):
+		t = self.make_tournament()
+		res = self.patch_json(
+			f'/api/tournaments/{t.id}',
+			{'date_from': '2026-07-18', 'date_to': '2026-07-19', 'registration_deadline': '2026-06-01T23:59'},
+			self.sportleiter,
+		)
+		self.assertEqual(res.json()['sport_year'], 2026)
 
 	def test_update_checks_merged_values(self):
 		t = self.make_tournament()

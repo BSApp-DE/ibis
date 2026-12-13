@@ -17,6 +17,7 @@
 		type ValueType
 	} from '$lib/api/tournaments';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
+	import { masterdataApi } from '$lib/api/masterdata';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
@@ -65,6 +66,8 @@
 	let kind = $state<TournamentKind>('TURNIER');
 	let competitionType = $state<CompetitionType | ''>('');
 	let dateFrom = $state('');
+	/** Sportjahr zum Termin (Regel im Backend); Referenz für die Klassen der Teilnehmer */
+	let sportYear = $state<number | null>(null);
 	let dateTo = $state('');
 	let deadline = $state(''); // YYYY-MM-DDTHH:mm, Ortszeit
 	let location = $state('');
@@ -256,6 +259,21 @@
 		dragOver = false;
 		handleFile(e.dataTransfer?.files?.[0]);
 	}
+
+	// Sportjahr bei jeder Änderung des Termins neu ermitteln
+	$effect(() => {
+		const day = dateFrom;
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+			sportYear = null;
+			return;
+		}
+		masterdataApi
+			.sportYear(day)
+			.then((s) => {
+				if (day === dateFrom) sportYear = s.sport_year;
+			})
+			.catch(() => (sportYear = null));
+	});
 
 	function onKindChange() {
 		if (kind === 'VEREINSMEISTERSCHAFT') forwardingEnabled = true;
@@ -566,6 +584,12 @@
 							<div class="mt-n2 mb-3">
 								<div class="form-text">{$_('turniere.date_to_hint')}</div>
 								{@render sourceHint('date')}
+								{#if sportYear}
+									<div class="form-text">
+										<Icon name="calendar3" class="me-1" />{$_('turniere.sport_year')}:
+										<strong>{sportYear}</strong> – {$_('turniere.sport_year_hint')}
+									</div>
+								{/if}
 								{#if prefilled.has('date') && extraction?.additional_dates.length}
 									<div class="form-text">
 										{$_('turniere.additional_dates', {

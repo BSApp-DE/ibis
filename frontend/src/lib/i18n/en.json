@@ -238,7 +238,10 @@
 		"vereine_desc_own": "Maintain your club data and invite Sportleiter",
 		"group_turniere": "Tournaments",
 		"turniere_title": "Tournaments",
-		"turniere_desc": "Create and maintain tournaments with invitation"
+		"turniere_desc": "Create and maintain tournaments with invitation",
+		"group_stammdaten": "Master data",
+		"klassen_title": "Competition classes",
+		"klassen_desc": "View classes with years of birth per sport year"
 	},
 	"turniere": {
 		"title": "Tournaments",
@@ -322,6 +325,24 @@
 			"VEROEFFENTLICHT": "Published",
 			"ERGEBNISSE_FREIGEGEBEN": "Results released",
 			"ABGESAGT": "Cancelled"
-		}
+		},
+		"sport_year": "Sport year",
+		"sport_year_hint": "Calculated from the date. Reference for the participants' classes."
+	},
+	"klassen": {
+		"title": "Competition classes",
+		"sport_year": "Sport year",
+		"sport_year_range": "{from} to {to}",
+		"info": "Classes depend on the age reached in the sport year (age = sport year − year of birth). Years of birth are calculated for the selected sport year. For entries, the tournament's sport year is the reference.",
+		"col_number": "No.",
+		"col_name": "Class",
+		"col_discipline": "Bow style",
+		"col_age_class": "Age class",
+		"col_gender": "Ranking",
+		"col_birth_years": "Years of birth",
+		"gender_M": "male",
+		"gender_W": "female",
+		"gender_mixed": "m/f combined",
+		"all_disciplines": "All bow styles"
 	}
 }
