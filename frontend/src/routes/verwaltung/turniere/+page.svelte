@@ -185,6 +185,7 @@
 	open={deleteTarget !== null}
 	title={$_('turniere.confirm_delete_title')}
 	message={$_('turniere.confirm_delete', { values: { name: deleteTarget?.title ?? '' } })}
+	acknowledge={$_('common.acknowledge_delete')}
 	loading={deleting}
 	onConfirm={confirmDelete}
 	onCancel={() => (deleteTarget = null)}

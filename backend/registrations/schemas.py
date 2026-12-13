@@ -84,13 +84,22 @@ class ClassPreviewSchema(BaseModel):
     options: list[ClassOptionSchema]  # leer bei vorhandener Klasse = im Turnier nicht ausgeschrieben
 
 
-class CreateRegistrationSchema(BaseModel):
-    archer_id: int  # ArcherContact-ID
+class StartFields(BaseModel):
     discipline_id: int
     forwarding_requested: bool = False
     publication_consent: bool
     affiliation_id: int | None = None  # Pflicht, wenn das Turnier Zugehörigkeiten für die Gebühr hat
     custom_class_id: int | None = None  # gewählte eigene Klasse; None = ermittelte WSV-Klasse
+
+
+class CreateRegistrationSchema(StartFields):
+    archer_id: int  # ArcherContact-ID
+
+
+class EntrySchema(StartFields):
+    """Nachmeldung durch den Sportleiter; E-Mail des Melders ist optional (leer = keine Mails)."""
+    archer: ArcherInSchema
+    email: str = Field(default='', max_length=254)
 
 
 class RejectDocumentSchema(BaseModel):

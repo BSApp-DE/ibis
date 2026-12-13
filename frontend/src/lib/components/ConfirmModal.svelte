@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { _ } from 'svelte-i18n';
 	import {
 		Modal,
 		ModalHeader,
@@ -6,7 +7,8 @@
 		ModalFooter,
 		Button,
 		Spinner,
-		Icon
+		Icon,
+		Input
 	} from '@sveltestrap/sveltestrap';
 
 	interface Props {
@@ -14,6 +16,8 @@
 		title?: string;
 		message?: string;
 		confirmLabel?: string;
+		/** Text eines Häkchens, das vor dem Bestätigen gesetzt werden muss (endgültiges Löschen) */
+		acknowledge?: string;
 		confirmColor?: string;
 		confirmIcon?: string;
 		/** Optionale zweite Aktion zwischen Abbrechen und Confirm (z.B. eine weniger
@@ -31,7 +35,8 @@
 		open = false,
 		title = 'Bestätigen',
 		message = '',
-		confirmLabel = 'Löschen',
+		confirmLabel = '',
+		acknowledge = '',
 		confirmColor = 'danger',
 		confirmIcon = 'trash',
 		secondaryLabel = '',
@@ -58,7 +63,13 @@
 	// und die Instanz ist sauber zurückgesetzt, bevor sie erneut geöffnet wird.
 	const REOPEN_GUARD_MS = 300;
 	let internalOpen = $state(false);
+	let acknowledged = $state(false);
 	let closedAt = 0;
+
+	// Häkchen bei jedem Öffnen neu verlangen
+	$effect(() => {
+		if (open) acknowledged = false;
+	});
 
 	$effect(() => {
 		if (open) {
@@ -84,19 +95,34 @@
 	<ModalHeader toggle={onCancel}>{title}</ModalHeader>
 	<ModalBody>
 		<p class="mb-0">{message}</p>
+		{#if acknowledge}
+			<div class="mt-3">
+				<Input
+					id="confirm-acknowledge"
+					type="checkbox"
+					bind:checked={acknowledged}
+					disabled={loading}
+					label={acknowledge}
+				/>
+			</div>
+		{/if}
 	</ModalBody>
 	<ModalFooter>
 		<Button color="secondary" disabled={loading} onclick={onCancel}>
-			<Icon name="x-lg" class="me-1" />Abbrechen
+			<Icon name="x-lg" class="me-1" />{$_('admin.cancel')}
 		</Button>
 		{#if onSecondary}
 			<Button color={secondaryColor} disabled={loading} onclick={onSecondary}>
 				<Icon name={secondaryIcon} class="me-1" />{secondaryLabel}
 			</Button>
 		{/if}
-		<Button color={confirmColor} disabled={loading} onclick={onConfirm}>
+		<Button
+			color={confirmColor}
+			disabled={loading || (!!acknowledge && !acknowledged)}
+			onclick={onConfirm}
+		>
 			{#if loading}<Spinner size="sm" class="me-1" />{/if}
-			<Icon name={confirmIcon} class="me-1" />{confirmLabel}
+			<Icon name={confirmIcon} class="me-1" />{confirmLabel || $_('admin.delete')}
 		</Button>
 	</ModalFooter>
 </Modal>

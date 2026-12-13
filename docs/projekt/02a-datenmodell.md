@@ -1,6 +1,6 @@
 # Datenmodell (Version 1)
 
-> Stand: 2026-12-03. Ersetzt den Entwurf in `02-technische-anforderungen.md`, Abschnitt 4.
+> Stand: 2026-12-13. Ersetzt den Entwurf in `02-technische-anforderungen.md`, Abschnitt 4.
 > Feldnamen im Code englisch, Beschriftungen in der Oberfläche über i18n.
 
 ## 1. Überblick
@@ -13,14 +13,24 @@ erDiagram
     Verein ||--o{ VereinsEinladung : ""
     Verein ||--o{ Tournament : "richtet aus"
 
+    Verein ||--o{ ClassTemplate : "Vorlagen"
+    Verein ||--o{ MailText : ""
+
     Discipline ||--o{ CompetitionClass : ""
     AgeClass ||--o{ CompetitionClass : ""
+    CompetitionClass ||--o{ ClassSetup : "Entfernung/Auflage"
+    Discipline ||--o{ CompetitionRule : ""
 
     Federation ||--o{ Archer : ""
     Registrant ||--o{ ArcherContact : "Meine Schützen"
     Archer ||--o{ ArcherContact : ""
 
+    Tournament ||--o{ TournamentClass : "eigene Klassen"
+    Tournament ||--o{ TournamentAffiliation : ""
+    Tournament ||--o{ TournamentFee : ""
+    Tournament ||--o{ MailText : ""
     Tournament ||--o{ Registration : ""
+    TournamentClass ||--o{ Registration : ""
     Archer ||--o{ Registration : ""
     Discipline ||--o{ Registration : ""
     CompetitionClass ||--o{ Registration : ""
@@ -34,12 +44,12 @@ erDiagram
 
 | App | Modelle | Zweck |
 |---|---|---|
-| `accounts` (vorhanden) | `MFAChallenge` (erweitert), `MFAConfig` | Login Sportleiter/Admin: Passwort + Link |
+| `accounts` (vorhanden) | `MFAChallenge`, `MFAConfig` | Login Sportleiter/Admin: Passwort + PIN/TOTP (Link geplant) |
 | `vereinsverwaltung` ✅ umgesetzt | `Region`, `Verein`, `VereinsEinladung` | Mandanten (ausrichtende Vereine), Sportleiter-Rolle (aus Bennu übernommen) |
-| `masterdata` ✅ umgesetzt | `Discipline`, `AgeClass`, `CompetitionClass` (`Federation` folgt) | Stammdaten, altersbasiert, unabhängig vom Sportjahr |
-| `tournaments` | `Tournament` | Turnier, Ausschreibungs-PDF, Vorbelegung |
-| `registrations` | `Registrant`, `MagicLinkToken`, `Archer`, `ArcherContact`, `Registration` | Melder-Login, Schützen, Anmeldungen |
-| `results` | `Result` | Ergebniserfassung, Rangliste, Exporte |
+| `masterdata` ✅ umgesetzt | `Federation`, `Discipline`, `AgeClass`, `CompetitionClass`, `ClassSetup`, `CompetitionRule` | Stammdaten, altersbasiert, unabhängig vom Sportjahr |
+| `tournaments` ✅ umgesetzt | `Tournament`, `TournamentClass`, `ClassTemplate`, `TournamentAffiliation`, `TournamentFee` | Turnier, Ausschreibungs-PDF, Vorbelegung |
+| `registrations` ✅ umgesetzt | `Registrant`, `MagicLinkToken`, `Archer`, `ArcherContact`, `Registration`, `MailText` | Melder-Login, Schützen, Anmeldungen |
+| `results` (folgt) | `Result` | Ergebniserfassung, Rangliste, Exporte |
 
 ## 3. Modelle
 
@@ -230,7 +240,7 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 | used_at | DateTime null | einmalig verwendbar |
 | created_at, request_ip | | für Rate-Limit |
 
-> Sportleiter-Link: Hier wird das vorhandene `accounts.MFAChallenge` um `METHOD_LINK` erweitert. Der Link enthält ein zweites,
+> Sportleiter-Link (⚠️ noch nicht umgesetzt): Das vorhandene `accounts.MFAChallenge` wird um `METHOD_LINK` erweitert. Der Link enthält ein zweites,
 > gehashtes Token und gilt nur zusammen mit dem `mfa_token` aus Schritt 1, also nur im selben Browser.
 
 **Archer**: der Schütze.
@@ -269,7 +279,7 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 | forwarding_requested | Bool, Standard false | **Weitermeldung** gewünscht (nur wenn `tournament.forwarding_enabled`) |
 | snapshot_* | last_name, first_name, birth_year, gender, club_name | **Stand zum Zeitpunkt der Anmeldung**. Listen und Exporte bleiben korrekt, auch wenn sich die Stammdaten später ändern |
 | registered_by | FK Registrant null | Melder |
-| entered_by | FK User null | wenn der Sportleiter manuell nachmeldet |
+| entered_by | FK User null | ✅ gesetzt bei Nachmeldung durch den Sportleiter: keine Eingangsvoraussetzungen, sofort bestätigt |
 | publication_consent_at | DateTime | Häkchen „Veröffentlichung Start-/Ergebnisliste“ |
 | status | Choice: `AKTIV`, `STORNIERT`, `ABGELEHNT` | `ABGELEHNT` = zum Meldeschluss abgelehnt (`rejection_reason`) |
 | created_at, cancelled_at | | |
@@ -287,7 +297,7 @@ Verwendungszweck (`payment_purpose`): Turniertitel + Anmeldenummer. `payment_req
 (bei 0 € entfällt die Überweisung).
 
 **MailText** ✅ (`registrations`): angepasster Mailtext an Melder. verein FK null **oder** tournament FK null (genau eines),
-kind (`EINGANG_BESTAETIGT`, `EINGANG_VORLAEUFIG`, `BESTAETIGT`, `DOKUMENT_ABGELEHNT`, `ABGELEHNT`), subject(200), intro, outro,
+kind (`EINGANG_BESTAETIGT`, `EINGANG_VORLAEUFIG`, `BESTAETIGT`, `DOKUMENT_ABGELEHNT`, `ABGELEHNT`, `STORNIERT`), subject(200), intro, outro,
 updated_at/by; UNIQUE(verein, kind) bzw. (tournament, kind). Standardtexte und Platzhalter in `registrations/mail_texts.py`.
 
 ### 3.5 Ergebnisse (`results`)
@@ -323,7 +333,8 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 - Der Melder kann die Höhermeldung am Schützen setzen und entfernen. In der Teilnehmerliste ist sie markiert.
 
 ### 4.3 Anmeldung
-- Möglich nur bei Status `VEROEFFENTLICHT` und vor dem Meldeschluss. Der Sportleiter des Ausrichters darf auch danach nachmelden.
+- Möglich nur bei Status `VEROEFFENTLICHT` und vor dem Meldeschluss. Der Sportleiter des Ausrichters darf auch danach nachmelden (✅ `POST /api/tournaments/{id}/registrations`).
+  Beide Wege nutzen `registrations/services.py` (`create_start`).
 - Bekannte Mitgliedsnummer (anderer Melder hat den Schützen schon angelegt):
   Der neue Melder muss Name und Jahrgang eingeben. **Gespeicherte Daten werden nie angezeigt** (Datenschutz).
   - Stimmen die Angaben überein: Der Schütze wird in „Meine Schützen“ übernommen.
@@ -333,7 +344,7 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
   Der Sportleiter sieht in der Teilnehmerliste den Hinweis „möglicherweise doppelt gemeldet“.
 - 💡 Beide Hinweise werden beim Anzeigen der Teilnehmerliste berechnet (Snapshot gegen Stammdaten bzw. Name + Jahrgang), nicht gespeichert.
 - Zweite aktive Anmeldung in einer anderen Disziplin nur bei `allow_multiple_starts`.
-- Stornieren durch den Melder ist bis zum Meldeschluss möglich, danach nur durch den Sportleiter.
+- Stornieren durch den Melder ist bis zum Meldeschluss möglich, danach nur durch den Sportleiter (✅ `POST …/registrations/{rid}/cancel`, Mail an den Melder).
 
 ### 4.3a Eingangsvoraussetzungen ✅ (`registrations/workflow.py`)
 - Offene Punkte je Anmeldung: `DOKUMENT_FEHLT`, `DOKUMENT_OFFEN`, `DOKUMENT_ABGELEHNT`, `ZAHLUNG_OFFEN`. Sind alle erfüllt
@@ -342,6 +353,7 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 - Zum Meldeschluss (`process_deadline`, idempotent): Ablehnung bei fehlendem oder abgelehntem Dokument oder unbestätigter Gebühr.
   Ein **ungeprüftes Dokument gilt als gültig**. Nach dem Meldeschluss kann der Sportleiter kein Dokument mehr ablehnen, nur akzeptieren.
 - Erinnerungsmail an die Sportleiter 3 Tage vor dem Meldeschluss (`REMINDER_DAYS_BEFORE`), wenn noch etwas zu prüfen ist.
+- Nur bei Status `VEROEFFENTLICHT`. Wird der Meldeschluss in die Zukunft verschoben, werden `deadline_processed_at` und `reminder_sent_at` geleert.
 - Auslösung: täglich `python manage.py process_registrations` (Cron) und zusätzlich beim Abruf der Teilnehmerliste bzw. „Meine Anmeldungen“.
 
 ### 4.4a Weitermeldung (Vereinsmeisterschaft)
@@ -352,6 +364,8 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 
 ### 4.4 Rangliste
 - Je `CompetitionClass`, nur Status `OK` mit Wert 1
+- ✅ Zusammengelegte Klassen (`ShootingSetup.merged_into`) zählen in der Rangliste der **Zielklasse**
+- ✅ Starts mit `custom_class`: eigene Rangliste je **(eigene Klasse, WSV-Basisklasse)**
 - Sortierung Wert 1 (`POINTS` absteigend, `TIME` aufsteigend), dann Wert 2 (gleiche Logik), sonst gleicher Platz
   (z. B. 1, 2, 2, 4)
 - `NICHT_ANGETRETEN` und `DISQUALIFIZIERT` stehen ohne Platz am Ende der Klasse
@@ -383,8 +397,8 @@ mit globalen Permissions bleibt zusätzlich, damit `PermGuard` im Frontend Menü
 
 ## 7. Offene Punkte
 - ❓ Datenschutz: Löschfrist für Melder ohne Anmeldungen und für alte Snapshots (Vorschlag: Melder nach 24 Monaten Inaktivität löschen)
-- ❓ Soll der Melder die Stammdaten eines Schützen ändern dürfen (z. B. Vereinswechsel)? Vorschlag: ja, wenn der Schütze in seiner Liste ist.
-  Bestehende Anmeldungen bleiben dank Snapshot unverändert.
-- ❓ Klassenzusammenlegung (WSV-Tabelle „bXXX“, siehe [01a](01a-wettkampfklassen-2027.md)): Sollen zusammengelegte Klassen in der
-  Rangliste (4.4) gemeinsam gewertet werden? Betrifft nur die Wertung. Möglich wäre eine Zuordnungstabelle je Sportjahr und Wettkampf
-  oder eine Einstellung je Turnier.
+- ✅ Der Melder darf die Angaben zu seinen Schützen ändern (umgesetzt): immer den eigenen Eintrag (`ArcherContact`), die Stammdaten nur, solange
+  kein anderer Melder den Schützen in seiner Liste hat. Bestehende Anmeldungen bleiben dank Snapshot unverändert.
+- ❓ Die **Höhermeldung** liegt am gemeinsamen Schützen (`Archer`), nicht am Eintrag des Melders. Ein zweiter Melder mit derselben Mitgliedsnummer
+  sieht sie deshalb und kann sie ändern. Das passt zur Regel „gilt für den Schützen“ (01b, R5), weicht aber von „nie fremde Angaben zeigen“
+  ab. Soll das so bleiben?

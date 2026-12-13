@@ -69,7 +69,7 @@ class MailTextTests(RegistrationFlowBase):
 		res = self.get(self.vurl(), user=self.sportleiter)
 		self.assertEqual(res.status_code, 200, res.content)
 		body = res.json()
-		self.assertEqual(len(body['texts']), 5)
+		self.assertEqual(len(body['texts']), 6)
 		self.assertIn('vorname', [p['key'] for p in body['placeholders']])
 		res = self.post_json(self.vurl('EINGANG_VORLAEUFIG') + '/preview', {
 			'subject': 'Vorschau {vorname}', 'intro': 'Hallo {vorname}', 'outro': '',

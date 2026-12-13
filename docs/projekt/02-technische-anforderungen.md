@@ -1,6 +1,6 @@
 # Technische Anforderungen
 
-> Stand: 2026-12-03
+> Stand: 2026-12-13
 
 ## 1. Vorhandene technische Basis ✅
 
@@ -40,6 +40,7 @@ Bereits vorhandene Module: `accounts` (Login, MFA, Profil), `user_management` (B
 **Sportleiter (mit Account):**
 - Haben einen Django-`User` (angelegt durch Admin bzw. per Einladungsmail).
 - ✅ Login in zwei Schritten: **Passwort**, danach **Link per E-Mail** als zweiter Faktor.
+  ⚠️ **Noch nicht umgesetzt** (Stand 2026-12-13): `accounts/mfa.py` verschickt weiterhin den 6-stelligen PIN.
 - Umsetzung: Der bestehende MFA-Ablauf wird erweitert. `POST /api/auth/login` legt die `MFAChallenge` an und verschickt statt des
   6-stelligen PIN einen Link mit Token. Der Link öffnet eine Frontend-Seite, die `POST /api/auth/mfa/verify` aufruft.
   💡 Der Link sollte nur in dem Browser gelten, in dem das Passwort eingegeben wurde (Bindung an das `mfa_token` aus Schritt 1).
@@ -57,7 +58,8 @@ Bereits vorhandene Module: `accounts` (Login, MFA, Profil), `user_management` (B
 ## 2b. Excel-Export ✅
 
 - ✅ Bibliothek: `openpyxl` (`.xlsx`), reine Datentabelle ohne Formatierung/Vorlage
-- Download-Endpoints je Turnier: `GET /api/tournaments/{id}/export/participants`, `…/export/results`
+- Download-Endpoints je Turnier: `GET /api/tournaments/{id}/export/participants` (✅ umgesetzt, `registrations/exports.py`), `…/export/results` (folgt)
+- Texte werden immer als Text geschrieben, nie als Formel (Angaben der Melder können mit `=` beginnen)
 - Zugriff nur für den Sportleiter des Ausrichters / den Ergebniserfasser
 
 ## 3. PDF-Auswertung der Ausschreibung
@@ -66,7 +68,7 @@ Ziel: Aus dem hochgeladenen PDF Datum, Anmeldefrist, Ort usw. vorbelegen (fachli
 
 ✅ Version 1: **regelbasiert, ohne KI**, keine externen Dienste.
 ✅ **Umgesetzt** in `backend/tournaments/extraction.py` (`extract_from_pdf`, `extract_from_text`), Tests in `backend/tournaments/tests.py`
-(`python manage.py test tournaments`). Die App `tournaments` hat noch keine Modelle. Das Modul kann später direkt beim Upload aufgerufen werden.
+(`python manage.py test tournaments`). Die Auswertung läuft beim Hochladen in der Turniermaske (`POST /api/tournaments/extract`).
 
 1. **Textextraktion:** `pdfplumber` (liefert Text zeilenweise, auch aus Tabellen). Gescannte Bild-PDFs ohne Textebene
    werden erkannt („kein Text gefunden“, `has_text = false`) → manuelle Eingabe. Keine OCR in Version 1.
@@ -154,6 +156,7 @@ von der Version vom 13.12.2026 vollständig richtig erkannt.
 - Später möglich: KI-gestützte Extraktion als zusätzliche Option. Die Schnittstelle bleibt dabei gleich („PDF rein, Feldvorschläge raus“).
 - Die Auswertung läuft synchron beim Upload (wenige Sekunden). Ein Task-Queue-System ist vorerst nicht nötig.
 - Speicherung der PDFs: Django `FileField` / `MEDIA_ROOT`. Im Docker-Betrieb braucht `MEDIA_ROOT` ein Volume.
+- ✅ `/media/` liefert **nur Vereinslogos** (`verein_logos/`). Ausschreibungen und Schießzettel gibt es nur über die API mit Rechteprüfung.
 - Upload-Prüfung: nur `application/pdf`, Größenlimit (z. B. 10 MB), Auslieferung nur über einen geprüften Endpoint
 
 ## 4. Datenmodell ✅
@@ -166,6 +169,6 @@ Siehe **[02a-datenmodell.md](02a-datenmodell.md)**.
 - ✅ **Öffentliche Endpunkte:** Ergebnisse ohne Login. Eigene Schemas mit reduzierten Feldern (keine Mitgliedsnr., kein Jahrgang, keine E-Mail),
   nur für Turniere mit freigegebenen Ergebnissen. Frontend-Route ohne Auth-Guard (z. B. `/turniere/{id}/ergebnisse`).
 - ✅ **KI für die PDF-Auswertung:** entfällt in Version 1 (regelbasiert, siehe 3.). Ein LLM-Anbieter wird erst relevant, wenn später eine KI-Option dazukommt.
-- **Produktionsdatenbank:** PostgreSQL empfohlen
+- **Produktionsdatenbank:** PostgreSQL empfohlen. `settings.py` unterstützt bisher nur SQLite (Pfad über `DB_PATH`)
 - **Hosting:** Wo läuft das System?
 - **Datenschutz (DSGVO):** Geburtsjahr und Name der Teilnehmer, Veröffentlichung von Ergebnislisten, Löschfristen

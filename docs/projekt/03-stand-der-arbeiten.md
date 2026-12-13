@@ -5,37 +5,44 @@ Neueste Einträge oben.
 
 ## Aktueller Stand
 
-- Technische Basis (Auth, MFA, RBAC, i18n, Docker) ist vorhanden und lauffähig.
-- Fachlicher Grundumfang festgelegt: Vereine, Sportleiter, Ausschreibung per PDF, Anmeldung mit Wettkampfklasse, Ergebnis mit 1–2 Summen.
-- Wettkampfklassen 2027 aus der WSV-Tabelle übernommen (`01a-wettkampfklassen-2027.md`).
-- Umfang der ersten Version festgelegt: Anmeldung, Teilnehmerliste-Export (Excel), zentrale Ergebniserfassung, Ergebnisliste-Export.
-- Login-Konzept: Teilnehmer ohne Account per E-Mail-Link. Sportleiter mit Account + E-Mail-Link.
-- Sportleiter-Login zweistufig (Passwort + Link). Sportleiter = Ergebniserfasser. Excel = reine Daten (.xlsx).
-  PDF-Vorbelegung per Schlüsselbegriffen ohne KI ist Teil der ersten Version.
-- Mehrfachmeldungen geklärt: Melder (E-Mail) / Person (Landesverband + Mitgliedsnummer) / Start (Person + Klasse).
-- Höhermeldung nach DSB-SpO 0.7.1.1 eingearbeitet (`01b-hoehermeldung.md`).
-- Datenmodell Version 1 erstellt (`02a-datenmodell.md`).
-- Offen: Löschfristen (DSGVO), Bearbeitungsrechte des Melders an Schützendaten, Klassenzusammenlegung (bXXX), Wertung kombinierter Wettbewerbe (später).
-- Vereinsverwaltung, Vereinsregistrierung und Rolle Sportleiter aus Bennu übernommen (App `vereinsverwaltung`). Optik an Bennu angeglichen (Branding Ibis).
-- PDF-Vorbelegung umgesetzt (`backend/tournaments/extraction.py`) und gegen 10 Beispiel-Ausschreibungen getestet. Alle Felder werden richtig erkannt.
-- **Turniermaske umgesetzt** (2026-12-13): Modell `Tournament`, API `/api/tournaments`, Seiten `/verwaltung/turniere` und `/verwaltung/turniere/[id]`
-  mit Ausschreibung links und Formular rechts. Noch ohne Eingangsvoraussetzungen.
-- **Stammdaten Klassen umgesetzt** (2026-12-13): App `masterdata` (Disziplinen, Altersklassen, Wettkampfklassen nach WSV), `Tournament.sport_year`,
-  Seite „Wettkampfklassen“ mit Jahrgängen je Sportjahr.
-- **Anmeldung von Teilnehmern umgesetzt** (2026-12-13): App `registrations` (Melder, Schützen, Anmeldungen), Melder-Login per E-Mail-Link,
-  „Meine Schützen“, Anmeldung mit Klassenermittlung inkl. Höhermeldung, öffentliche Turnierliste `/turniere`, Anmeldeformular mit PDF,
-  „Meine Anmeldungen“ mit Storno, Teilnehmerliste für den Sportleiter. Noch ohne Eingangsvoraussetzungen, Nachmeldung durch den Sportleiter und Sammelmeldung.
-- Liga-Wettkämpfe und Vereinsmeisterschaften sind Turniere (Turnierart `kind`). Neues Attribut „Weitermeldung“ an der Anmeldung (02a).
-- **Eingangsvoraussetzungen umgesetzt** (2026-12-13): Schießzettel (Upload, Prüfung durch den Sportleiter), Gebühr nach Klassengruppe × Zugehörigkeit,
-  Gebühr vor Ort, vorläufig → finale Bestätigung, Ablehnung zum Meldeschluss, Erinnerungsmail 3 Tage vorher (01, 3.3.2; 02a, 4.3a).
-- **Klassenauswahl je Turnier umgesetzt** (2026-12-13): WSV-Klassen abwählbar, eigene Klassen (Wahlklassen) mit Vorlagen je Verein (01, 3.4).
-- **Öffentliche Turniere und Klassentabelle umgesetzt** (2026-12-13): Flag „öffentlich“, Startseite mit Liste/Kalender, Seite `/klassen` statt PDF.
-- Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse?
+**Umgesetzt** (Details im Verlauf unten)
+- Technische Basis: Auth, MFA (PIN/TOTP), RBAC, i18n, Docker
+- Vereine, Selbstregistrierung, Einladungen, Rolle Sportleiter (App `vereinsverwaltung`, aus Bennu)
+- Turnier erfassen mit Ausschreibungs-PDF und Vorbelegung, Veröffentlichen, Anmeldelink/QR-Code, öffentlich ja/nein
+- Stammdaten Wettkampfklassen, öffentliche Klassentabelle `/klassen`, Klassenauswahl und eigene Klassen je Turnier
+- Anmeldung durch Melder per E-Mail-Link inkl. Höhermeldung, Eingangsvoraussetzungen (Schießzettel, Gebühr), anpassbare Mailtexte
+- Teilnehmerliste mit Prüfung der Voraussetzungen, **Excel-Export, Nachmeldung und Storno durch den Sportleiter**
+- Startseite mit öffentlichen Turnieren als Liste oder Kalender
+
+**Aus dem MVP (01, 3a) fehlt noch**
+- Zentrale Ergebniserfassung mit Rangliste und öffentlicher Ergebnisliste
+- Excel-Export der Ergebnisliste, Weitermeldeliste
+
+**Entschieden, aber noch nicht umgesetzt**
+- Sportleiter-Login mit Link statt PIN (02, 2a)
+- Startseite: nächste Turniere je Rolle, News (01, 3.8)
+
+**Offene Fragen**
+- Löschfristen nach DSGVO (02a, 7)
+- Höhermeldung am gemeinsamen Schützen: sichtbar für andere Melder (02a, 7)
+- Weitermeldung auch Kreis → Land (01, 3.3)? Mindestleistung (01, 3.5)?
+- Mail an die Melder, wenn ein Turnier abgesagt wird (01, 3.2)?
+- Wertung kombinierter Wettbewerbe (später, 01, 3.5)
+- Reihenfolge der Auflagen innerhalb einer Entfernung bestätigen (01, 3.3.3)
+- Projektrahmen: Zeitpunkt des ersten Turniers, Hosting, SMTP (04, 02 Abschnitt 5)
 
 ## Entscheidungslog
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Löschen nur nach ausdrücklicher Bestätigung; bei Turnier, Verein, Benutzer, Rolle und Storno durch den Sportleiter zusätzlich mit Häkchen | Vorgabe Auftraggeber (01, 4.3) |
+| 2026-12-13 | Turniermaske in Reitern nach Aufgaben (Übersicht, Grunddaten, Klassen & Wertung, Anmeldung) statt fünf Karten untereinander; Status nur noch in der Übersicht | Auswahl Auftraggeber; die alte Maske war unübersichtlich (01, 3.2) |
+| 2026-12-13 | Reihenfolge: erst Teilnehmerliste fertigstellen (Export, Nachmeldung, Storno), danach Ergebniserfassung als eigenes Paket | Vorgabe Auftraggeber |
+| 2026-12-13 | Excel-Export der Teilnehmerliste sortiert wie die Bildschirmliste (Entfernung → Auflage → Altersklasse) | Vorgabe Auftraggeber; passt zur Scheibeneinteilung, ersetzt „nach Klassennummer und Name“ |
+| 2026-12-13 | bXXX-Klassen werden in der Rangliste bei der Zielklasse gewertet | Vorgabe Auftraggeber; entspricht der WSV-Tabelle |
+| 2026-12-13 | Eigene Klassen: Rangliste getrennt je WSV-Basisklasse | Vorgabe Auftraggeber; keine Wertung über Alter und Geschlecht hinweg |
+| 2026-12-13 | 💡 Nachmeldung sofort bestätigt ohne Voraussetzungen, E-Mail optional; Storno durch den Sportleiter mit Mail an den Melder | Vorschlag, mit dem Arbeitsplan freigegeben |
+| 2026-12-13 | Turnier mit Anmeldungen: absagen statt löschen | Anmeldungen und Schießzettel gingen sonst ohne Hinweis verloren |
 | 2026-12-13 | Gebühr 0 € = keine Überweisung als Voraussetzung; Mailtexte (Betreff, Einleitung, Schluss) je Verein, am Turnier überschreibbar; Pflichtangaben fügt das System ein | Vorgabe Auftraggeber |
 | 2026-12-13 | Turnier „öffentlich ja/nein“: öffentliche in Liste/Kalender auf der Startseite, nicht öffentliche nur über den Link; Klassentabelle `/klassen` ersetzt das PDF „WSV-Jahrgangsstufen“ | Vorgabe Auftraggeber |
 | 2026-12-13 | Zugelassene Klassen je Turnier: alle WSV-Klassen vorbelegt, abwählbar; abgewählte Klasse = keine Anmeldung (keine Ausweichregel); eigene Klassen als Wahlklassen auf Basis von WSV-Klassen, Vorlagen je Verein | Vorgabe Auftraggeber (z. B. 40er Vollscheibe ohne Weitermeldung); ersetzt „keine Auswahl angebotener Klassen“ |
@@ -104,17 +111,34 @@ Neueste Einträge oben.
 
 ## Nächste Schritte
 
-0. Turniermaske und Anmeldung im Browser durchspielen (Rückmeldung Auftraggeber)
-0a. Betrieb: täglichen Cron für `python manage.py process_registrations` einrichten (Docker hat noch keinen Scheduler; bis dahin läuft die Verarbeitung beim Abruf der Listen, die Erinnerungsmail aber nur per Cron)
-0b. Nachmeldung und Storno durch den Sportleiter, Excel-Export der Teilnehmerliste
-0c. Startseite: nächste Turniere je Rolle, Kurzbeschreibung, News (01, 3.8; Modell und Seiten noch zu entwerfen)
-
-1. Datenmodell mit dem Auftraggeber abstimmen (`02a-datenmodell.md`, Abschnitt 7)
-2. Erste Version in Arbeitspakete schneiden
-3. Apps anlegen, Stammdaten 2027 per Data-Migration laden
-4. Umsetzung nach Arbeitspaketen
+1. Turniermaske, Anmeldung und Teilnehmerliste im Browser durchspielen (Rückmeldung Auftraggeber)
+2. **Ergebniserfassung** (App `results`): Modell `Result`, Tabelleneingabe, Rangliste (02a, 4.4), Freigabe, öffentliche Ergebnisliste,
+   Excel-Export und Weitermeldeliste
+3. Sportleiter-Login mit Link per E-Mail statt PIN (02, 2a)
+4. Startseite: nächste Turniere je Rolle, News (01, 3.8; Vorlage in Bennu: App `homepage`)
+5. Betrieb: täglicher Cron für `python manage.py process_registrations` (ohne ihn keine Erinnerungsmails), PostgreSQL, gemeinsamer Cache für
+   Rate-Limits (`CACHE_BACKEND`), SMTP, Löschfristen. Docker-Setup nach der Änderung von `DB_PATH` einmal prüfen
 
 ## Verlauf
+
+### 2026-12-13 – Sicherheitsabfrage vor dem Löschen
+- `ConfirmModal` mit Pflicht-Häkchen (`acknowledge`). Fehlende Rückfragen ergänzt: Ausschreibung, Klassenvorlage, Logo, Einladung, Mailtext.
+- Behoben: Verein mit Turnieren löschen endete in einem Serverfehler, nachdem das Logo schon gelöscht war. Jetzt klare Meldung.
+
+### 2026-12-13 – Turniermaske neu gegliedert
+- Seite `/verwaltung/turniere/[id]` in Reiter aufgeteilt (`?bereich=`), Formularzustand in `lib/tournamentForm.svelte.ts`, Reiter unter
+  `lib/components/tournament/`. Nach dem Anlegen geht es zur Übersicht des neuen Turniers.
+- Behoben: Knöpfe im Formular (z. B. „Eigene Klasse anlegen“) lösten ungewollt das Speichern aus. „Vorschläge übernehmen“ ändert bei
+  bestehenden Turnieren nur noch Grunddaten. Meldungen verdecken die Speicherleiste nicht mehr.
+
+### 2026-12-13 – Dokumente geprüft, Teilnehmerliste fertiggestellt
+- Dokumente 01–03 mit dem Code abgeglichen, Widersprüche beseitigt, Wertung von bXXX- und eigenen Klassen festgelegt.
+- Teilnehmerliste: Excel-Export (`registrations/exports.py`), Nachmeldung (`LateRegistrationModal.svelte`) und Storno durch den Sportleiter,
+  neuer Mailtext `STORNIERT`. Anlage eines Starts und Sortierung liegen gemeinsam in `registrations/services.py`.
+- Behoben: `/media/` lieferte auch Schießzettel ohne Login aus (jetzt nur Vereinslogos). Verschobener Meldeschluss wird erneut verarbeitet.
+  Keine Ablehnungsmails bei abgesagten Turnieren. Turnier mit Anmeldungen nicht mehr löschbar.
+- Docker: `FRONTEND_URL` gesetzt (Links in Mails zeigten auf den Dev-Server), Datenbank über `DB_PATH` in einem Volume-Verzeichnis.
+  Der Container-Start ist noch **nicht getestet** (kein Docker auf dem Entwicklungsrechner).
 
 ### 2026-12-13 – Gebühr 0 €, anpassbare Mailtexte
 - Gebühr 0 € (z. B. Vereinsmitglieder): keine Überweisung nötig, Anmeldung ggf. sofort bestätigt; Anzeige „kostenfrei“.

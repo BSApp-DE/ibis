@@ -8,8 +8,11 @@ services:
       DEBUG: "False"
       ALLOWED_HOSTS: localhost,127.0.0.1
       ALLOW_REGISTRATION: "False"
+      # Adresse der Anwendung für Links in E-Mails (Produktion: https://…)
+      FRONTEND_URL: http://localhost:8000
+      DB_PATH: /app/data/db.sqlite3
     volumes:
-      - db_data:/app/db.sqlite3
+      - db_data:/app/data
       - media_data:/app/media
 
 volumes:

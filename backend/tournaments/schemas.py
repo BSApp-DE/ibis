@@ -77,6 +77,7 @@ class TournamentSchema(BaseModel):
     fees: list[FeeSchema]
     excluded_class_ids: list[int]
     custom_classes: list[CustomClassOutSchema]
+    registration_count: int  # aktive Anmeldungen
     value1_label: str
     value1_type: str
     value2_enabled: bool

@@ -105,7 +105,7 @@ Legende Wertung: **m+w** = getrennte Einzelwertung (zwei Nummern: männlich/weib
 In der Tabelle steht je Wettkampf (Freien 6.1x / Halle 6.2x / Feld 6.3x–6.4x / 3D 6.6x) teilweise **„bXXX“**:
 Die Klasse wird dann *bei Klasse XXX* gewertet, z. B. Compound-Junioren (140) → b110/111 = Wertung bei Herren/Damen.
 
-❓ Soll das System diese Zusammenlegungen abbilden? Dafür braucht das Turnier einen Wettkampf (✅ vorhanden: `Tournament.competition_type`, siehe [02a-datenmodell.md](02a-datenmodell.md)). Das widerspräche
-nicht der Vorgabe „Turnierart nicht beschränken“, wäre aber ein zusätzliches Pflichtfeld. Alternative: Der Ausrichter legt
-je Turnier fest, welche Klassen zusammengelegt werden. Eine Auswahl „angebotener“ Klassen gibt es nicht, alle Klassen sind zugelassen
-([01b-hoehermeldung.md](01b-hoehermeldung.md), 3.3). Die Zusammenlegung betrifft nur die Wertung (Rangliste), nicht die Klasse des Schützen.
+✅ **Entschieden (2026-12-13):** Zusammengelegte Klassen werden in der Rangliste **bei der Zielklasse** gewertet. Die Zuordnung je Wettkampf steht in
+den Stammdaten (`ClassSetup.merged_into`, siehe [02a-datenmodell.md](02a-datenmodell.md), 3.2). Sie betrifft nur die Wertung und die
+Scheibeneinteilung, nicht die Klasse des Schützen. Welche Klassen in einem Turnier zugelassen sind, legt der Sportleiter fest
+([01](01-fachliche-anforderungen.md), 3.4).

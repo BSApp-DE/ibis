@@ -7,6 +7,8 @@
 	import { participantsApi, type Participant } from '$lib/api/registrations';
 	import { toastFromError, toasts } from '$lib/stores/toast.svelte';
 	import { fmtEuro, registrationState } from '$lib/requirements';
+	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import LateRegistrationModal from '$lib/components/LateRegistrationModal.svelte';
 	import DocumentModal from '$lib/components/DocumentModal.svelte';
 	import { onDestroy } from 'svelte';
 	import { fmtDate, fmtDateTime, fmtRange } from '$lib/format';
@@ -153,6 +155,50 @@
 			$_('teilnehmer.payment_revoked')
 		);
 
+	// Storno durch den Sportleiter (auch nach dem Meldeschluss)
+	let cancelTarget = $state<Participant | null>(null);
+	async function submitCancel() {
+		const row = cancelTarget;
+		if (!row) return;
+		await act(
+			row,
+			() => participantsApi.cancel(tournamentId, row.id, token()),
+			$_('teilnehmer.cancelled')
+		);
+		cancelTarget = null;
+	}
+
+	// Nachmeldung: Liste neu laden, damit die Reihenfolge stimmt
+	let entryOpen = $state(false);
+	async function entered(p: Participant) {
+		entryOpen = false;
+		toasts.success(
+			$_('teilnehmer.entered', { values: { name: nameOf(p), reference: p.reference } })
+		);
+		try {
+			participants = await participantsApi.list(tournamentId, token());
+		} catch (e) {
+			toastFromError(e);
+		}
+	}
+
+	let exporting = $state(false);
+	async function exportXlsx() {
+		exporting = true;
+		try {
+			const url = URL.createObjectURL(await participantsApi.exportXlsx(tournamentId, token()));
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `${$_('teilnehmer.title')} ${tournament?.title ?? ''}`.trim() + '.xlsx';
+			a.click();
+			setTimeout(() => URL.revokeObjectURL(url), 10_000);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			exporting = false;
+		}
+	}
+
 	let rejectTarget = $state<Participant | null>(null);
 	let rejectReason = $state('');
 	function openReject(row: Participant) {
@@ -227,6 +273,24 @@
 			{tournament.title} · {fmtRange(tournament.date_from, tournament.date_to, $locale)} ·
 			{$_('turniere.registration_deadline')}: {fmtDate(tournament.registration_deadline, $locale)}
 			· <strong>{$_('teilnehmer.count', { values: { count: activeCount } })}</strong>
+		</div>
+		<div class="d-flex flex-wrap gap-2 mb-3">
+			{#if canChange && tournament.status === 'VEROEFFENTLICHT'}
+				<Button color="primary" size="sm" onclick={() => (entryOpen = true)}>
+					<Icon name="person-plus" class="me-1" />{$_('teilnehmer.entry')}
+				</Button>
+			{/if}
+			<Button
+				color="outline-primary"
+				size="sm"
+				disabled={exporting || activeCount === 0}
+				onclick={exportXlsx}
+			>
+				{#if exporting}<Spinner size="sm" class="me-1" />{:else}<Icon
+						name="file-earmark-excel"
+						class="me-1"
+					/>{/if}{$_('teilnehmer.export')}
+			</Button>
 		</div>
 		{#if mismatchCount > 0}
 			<Alert color="warning" class="small">
@@ -372,6 +436,19 @@
 											title={row.rejection_reason ?? ''}>{$_(`melder.state_${st.key}`)}</Badge
 										>
 									{/if}
+									{#if canChange && row.status === 'AKTIV'}
+										<Button
+											size="sm"
+											color="link"
+											class="p-0 ms-1 text-danger"
+											disabled={busy === row.id}
+											title={$_('teilnehmer.cancel')}
+											aria-label={$_('teilnehmer.cancel')}
+											onclick={() => (cancelTarget = row)}
+										>
+											<Icon name="x-circle" />
+										</Button>
+									{/if}
 								</td>
 								{#if hasRequirements}
 									<td class="small">
@@ -447,6 +524,29 @@
 			</Table>
 		{/if}
 	{/if}
+
+	<LateRegistrationModal
+		open={entryOpen}
+		{tournamentId}
+		onClose={() => (entryOpen = false)}
+		onEntered={entered}
+	/>
+
+	<ConfirmModal
+		open={cancelTarget !== null}
+		title={$_('teilnehmer.cancel')}
+		message={cancelTarget
+			? $_('teilnehmer.cancel_message', {
+					values: { reference: cancelTarget.reference, name: nameOf(cancelTarget) }
+				}) + (cancelTarget.registrant_email ? ` ${$_('teilnehmer.cancel_message_mail')}` : '')
+			: ''}
+		confirmLabel={$_('teilnehmer.cancel_confirm')}
+		confirmIcon="x-circle"
+		acknowledge={$_('teilnehmer.cancel_acknowledge')}
+		loading={busy !== null}
+		onConfirm={submitCancel}
+		onCancel={() => (cancelTarget = null)}
+	/>
 
 	<DocumentModal
 		open={docView !== null}

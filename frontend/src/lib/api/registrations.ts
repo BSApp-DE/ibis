@@ -163,6 +163,17 @@ export interface Participant extends RequirementFields {
 	can_reject_document: boolean;
 }
 
+/** Nachmeldung durch den Sportleiter; `email` leer = keine Mails */
+export interface EntryInput {
+	archer: ArcherInput;
+	email: string;
+	discipline_id: number;
+	custom_class_id: number | null;
+	affiliation_id: number | null;
+	forwarding_requested: boolean;
+	publication_consent: boolean;
+}
+
 /** Öffentlich (ohne Login). */
 export const publicTournamentsApi = {
 	/** Öffentliche Turniere; ohne Zeitraum die anstehenden, mit Zeitraum (Kalender) alle, die ihn berühren. */
@@ -235,6 +246,24 @@ export const registrantApi = {
 export const participantsApi = {
 	list: (tournamentId: number, token: string) =>
 		apiClient.get<Participant[]>(`/tournaments/${tournamentId}/registrations`, token),
+	/** Teilnehmerliste als Excel-Datei (aktive Starts, Reihenfolge wie die Liste) */
+	exportXlsx: (tournamentId: number, token: string) =>
+		apiClient.getBlob(`/tournaments/${tournamentId}/export/participants`, token),
+	/** Nachmeldung: Klasse je Disziplin, speichert nichts */
+	entryPreview: (tournamentId: number, archer: ArcherInput, token: string) =>
+		apiClient.post<ClassPreview[]>(
+			`/tournaments/${tournamentId}/registrations/class-preview`,
+			archer,
+			token
+		),
+	enter: (tournamentId: number, data: EntryInput, token: string) =>
+		apiClient.post<Participant>(`/tournaments/${tournamentId}/registrations`, data, token),
+	cancel: (tournamentId: number, id: number, token: string) =>
+		apiClient.post<Participant>(
+			`/tournaments/${tournamentId}/registrations/${id}/cancel`,
+			{},
+			token
+		),
 	document: (tournamentId: number, id: number, token: string) =>
 		apiClient.getBlob(`/tournaments/${tournamentId}/registrations/${id}/document`, token),
 	acceptDocument: (tournamentId: number, id: number, token: string) =>

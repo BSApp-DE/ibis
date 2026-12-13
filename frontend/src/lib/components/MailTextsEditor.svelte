@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ConfirmModal from './ConfirmModal.svelte';
 	import { _ } from 'svelte-i18n';
 	import {
 		Alert,
@@ -89,6 +90,7 @@
 		}
 	}
 
+	let confirmReset = $state(false);
 	async function reset() {
 		saving = true;
 		try {
@@ -98,6 +100,7 @@
 			toastFromError(e);
 		} finally {
 			saving = false;
+			confirmReset = false;
 		}
 	}
 
@@ -216,7 +219,11 @@
 							<Icon name="check-lg" class="me-1" />{$_('mailtexte.save')}
 						</Button>
 						{#if own}
-							<Button color="outline-danger" disabled={saving} onclick={reset}>
+							<Button
+								color="outline-danger"
+								disabled={saving}
+								onclick={() => (confirmReset = true)}
+							>
 								<Icon name="arrow-counterclockwise" class="me-1" />{$_(`mailtexte.reset_${scope}`)}
 							</Button>
 						{/if}
@@ -248,3 +255,14 @@
 		<Button color="secondary" onclick={() => (preview = null)}>{$_('common.close')}</Button>
 	</ModalFooter>
 </Modal>
+
+<ConfirmModal
+	open={confirmReset}
+	title={$_(`mailtexte.reset_${scope}`)}
+	message={$_('mailtexte.reset_confirm')}
+	confirmLabel={$_(`mailtexte.reset_${scope}`)}
+	confirmIcon="arrow-counterclockwise"
+	loading={saving}
+	onConfirm={reset}
+	onCancel={() => (confirmReset = false)}
+/>

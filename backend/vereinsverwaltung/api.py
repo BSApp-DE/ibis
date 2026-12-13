@@ -208,6 +208,8 @@ class VereinController:
         if not request.user.is_staff:
             raise HttpError(403, 'Forbidden')
         verein = _get_verein(verein_id)
+        if verein.tournaments.exists():
+            raise HttpError(400, 'Der Verein hat noch Turniere und kann nicht gelöscht werden.')
         if verein.logo:
             verein.logo.delete(save=False)
         verein.delete()

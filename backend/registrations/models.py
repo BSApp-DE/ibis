@@ -207,9 +207,14 @@ class Registration(models.Model):
         return f'A-{self.reference_no:04d}'
 
     @property
+    def document_required(self) -> bool:
+        """Schießzettel ist Voraussetzung. Nachmeldungen des Sportleiters haben keine Eingangsvoraussetzungen."""
+        return self.tournament.requires_document and self.entered_by_id is None
+
+    @property
     def payment_required(self) -> bool:
         """Überweisung ist Voraussetzung: Gebühr als Voraussetzung am Turnier und Betrag > 0 (0 € z. B. für Vereinsmitglieder)."""
-        return self.tournament.requires_fee and bool(self.fee_amount) and self.fee_amount > 0
+        return self.entered_by_id is None and self.tournament.requires_fee and bool(self.fee_amount) and self.fee_amount > 0
 
     @property
     def payment_purpose(self) -> str:
@@ -241,6 +246,7 @@ class MailText(models.Model):
         BESTAETIGT = 'BESTAETIGT', 'Finale Bestätigung'
         DOKUMENT_ABGELEHNT = 'DOKUMENT_ABGELEHNT', 'Schießzettel abgelehnt'
         ABGELEHNT = 'ABGELEHNT', 'Anmeldung abgelehnt'
+        STORNIERT = 'STORNIERT', 'Storno durch den Ausrichter'
 
     verein = models.ForeignKey(
         'vereinsverwaltung.Verein', null=True, blank=True, on_delete=models.CASCADE, related_name='mail_texts',

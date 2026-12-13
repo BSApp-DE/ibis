@@ -44,6 +44,12 @@ KINDS: dict[str, dict[str, str]] = {
         'intro': 'Die Anmeldung wurde **abgelehnt**, weil die Eingangsvoraussetzungen zum Meldeschluss nicht erfüllt waren.',
         'outro': 'Bei Fragen wende dich bitte an den Ausrichter (Kontakt siehe Ausschreibung).',
     },
+    'STORNIERT': {
+        'label': 'Storno durch den Ausrichter',
+        'subject': 'Anmeldung storniert: {turnier}',
+        'intro': 'Die Anmeldung wurde vom Ausrichter **storniert**:',
+        'outro': 'Bei Fragen wende dich bitte an den Ausrichter (Kontakt siehe Ausschreibung).',
+    },
 }
 
 PLACEHOLDERS: dict[str, str] = {

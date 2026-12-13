@@ -7,7 +7,7 @@ aus dem Beginn vorbelegt und kann um ein Jahr abweichen.
 Eingangsvoraussetzungen (01, 3.3.2): Dokument (Schießzettel) und/oder Gebühr. Die Gebühr hängt von der Klassengruppe
 (Jugend/Erwachsene) und der Zugehörigkeit ab (`TournamentAffiliation`, `TournamentFee`). Keine Bankdaten.
 
-Wettkampfklassen (01, 3.2.1): Alle WSV-Klassen sind vorbelegt, einzelne können abgewählt werden (`excluded_classes`).
+Wettkampfklassen (01, 3.4): Alle WSV-Klassen sind vorbelegt, einzelne können abgewählt werden (`excluded_classes`).
 Eigene Klassen (`TournamentClass`) sind Wahlklassen auf Basis von WSV-Klassen mit eigener Entfernung/Auflage; sie werden
 je Verein als Vorlage gemerkt (`ClassTemplate`).
 """

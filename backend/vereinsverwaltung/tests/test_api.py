@@ -9,6 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 
 from tests_base import BaseAPITestCase
+from tournaments.models import Tournament
 from vereinsverwaltung.models import Verein
 
 _MEDIA = tempfile.mkdtemp()
@@ -135,6 +136,16 @@ class VereinApiTests(BaseAPITestCase):
         self.verein.refresh_from_db()
         with Image.open(self.verein.logo.path) as img:
             self.assertEqual(max(img.size), 1000)
+
+    def test_verein_mit_turnieren_nicht_loeschbar(self):
+        Tournament.objects.create(
+            verein=self.verein, title='T', competition_type='HALLE', date_from='2027-01-10', date_to='2027-01-10',
+            registration_deadline='2027-01-05', location='Halle',
+        )
+        res = self.delete(f'/api/vereine/{self.verein.id}', self.staff)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('Turniere', res.json()['detail'])
+        self.assertTrue(Verein.objects.filter(pk=self.verein.pk).exists())
 
     def test_logo_loeschen(self):
         self._upload(self.verein, _png())

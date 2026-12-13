@@ -80,7 +80,7 @@
 				aria-label={$_('turniere.registration_link')}
 				onfocus={(e) => (e.target as HTMLInputElement).select()}
 			/>
-			<Button color="outline-primary" onclick={copy} title={$_('turniere.link_copy')}>
+			<Button type="button" color="outline-primary" onclick={copy} title={$_('turniere.link_copy')}>
 				<Icon name="clipboard" class="me-1" />{$_('turniere.link_copy')}
 			</Button>
 		</InputGroup>
@@ -95,10 +95,10 @@
 				/>
 			{/if}
 			<div class="d-flex flex-column gap-2">
-				<Button color="outline-secondary" size="sm" onclick={downloadPng}>
+				<Button type="button" color="outline-secondary" size="sm" onclick={downloadPng}>
 					<Icon name="download" class="me-1" />{$_('turniere.qr_png')}
 				</Button>
-				<Button color="outline-secondary" size="sm" onclick={downloadSvg}>
+				<Button type="button" color="outline-secondary" size="sm" onclick={downloadSvg}>
 					<Icon name="download" class="me-1" />{$_('turniere.qr_svg')}
 				</Button>
 				<Button color="outline-secondary" size="sm" href={url} target="_blank" rel="noopener">

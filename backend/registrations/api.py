@@ -2,7 +2,8 @@
 
 - `PublicTournamentController` (`/public/tournaments`, ohne Login): veröffentlichte Turniere + Ausschreibung.
 - `RegistrantController` (`/registrant`): Melder-Login per E-Mail-Link, „Meine Schützen“, Anmeldungen.
-- `TournamentRegistrationController` (`/tournaments/{id}/registrations`, Sportleiter): Teilnehmerliste.
+- `TournamentRegistrationController` (`/tournaments/{id}/registrations`, Sportleiter): Teilnehmerliste,
+  Excel-Export, Nachmeldung, Storno, Prüfung der Eingangsvoraussetzungen.
 """
 import datetime
 import re
@@ -11,8 +12,8 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import IntegrityError, transaction
-from django.http import FileResponse
+from django.db import transaction
+from django.http import FileResponse, HttpResponse
 from django.utils import timezone
 from ninja import File
 from ninja.errors import HttpError
@@ -23,23 +24,16 @@ from ninja_jwt.authentication import JWTAuth
 from backend.mail_utils import send_branded_mail
 from backend.request_utils import get_client_ip, rate_limit_exceeded, rate_limit_record
 from masterdata.models import (
-    PROMOTION_TARGETS,
     Discipline,
-    Federation,
-    Gender,
     determine_class,
-    PEG_ORDER,
-    face_rank,
-    find_age_class,
-    sport_year_for,
 )
 from tournaments.api import _get_tournament
 from tournaments.models import Tournament, setup_for
 
 from . import workflow
-from .documents import content_type_of, normalize_document
-
 from .auth import RegistrantAuth, issue_token
+from .documents import content_type_of, normalize_document
+from .exports import XLSX_CONTENT_TYPE, participants_xlsx
 from .models import Archer, ArcherContact, MagicLinkToken, Registrant, Registration
 from .schemas import (
     ArcherInSchema,
@@ -47,6 +41,7 @@ from .schemas import (
     ArcherUpdateSchema,
     ClassPreviewSchema,
     CreateRegistrationSchema,
+    EntrySchema,
     LoginRequestSchema,
     MessageSchema,
     ParticipantSchema,
@@ -57,6 +52,7 @@ from .schemas import (
     RejectDocumentSchema,
     VerifySchema,
 )
+from .services import check_person, check_promotion, clean_archer_input, create_start, participant_entries
 
 LOGIN_LIMIT_PER_IP = 10
 LOGIN_LIMIT_PER_EMAIL = 5
@@ -166,7 +162,7 @@ def _registration_dict(r: Registration) -> dict:
         'cancelled_at': r.cancelled_at,
         'can_cancel': r.status == Registration.Status.AKTIV and not t.deadline_passed(),
         **_requirement_fields(r),
-        'can_upload': r.status == Registration.Status.AKTIV and t.requires_document and not t.deadline_passed(),
+        'can_upload': r.status == Registration.Status.AKTIV and r.document_required and not t.deadline_passed(),
     }
 
 
@@ -178,7 +174,7 @@ def _requirement_fields(r: Registration) -> dict:
         'confirmed_at': r.confirmed_at,
         'rejection_reason': r.rejection_reason,
         'open_items': workflow.open_items(r) if r.status == Registration.Status.AKTIV else [],
-        'requires_document': t.requires_document,
+        'requires_document': r.document_required,
         'requires_fee': t.requires_fee,
         'requires_payment': r.payment_required,
         'fee_on_site': t.fee_enabled and t.fee_on_site,
@@ -203,22 +199,6 @@ def _serve_document(r: Registration):
         raise HttpError(404, 'Kein Dokument hochgeladen')
     return FileResponse(fh, content_type=content_type_of(r.document.name), as_attachment=False,
                         filename=r.document_filename or r.document.name.rsplit('/', 1)[-1])
-
-
-def _check_person(gender: str | None, birth_year: int | None) -> None:
-    if gender is not None and gender not in Gender.values:
-        raise HttpError(400, 'Ungültiges Geschlecht.')
-    if birth_year is not None and not (1900 <= birth_year <= timezone.localdate().year):
-        raise HttpError(400, 'Ungültiger Jahrgang.')
-
-
-def _check_promotion(target: str, birth_year: int) -> None:
-    """Höhermeldung nur, wenn sie für die aktuelle Altersklasse zulässig ist (01b)."""
-    if not target:
-        return
-    own = find_age_class(birth_year, sport_year_for(timezone.localdate()))
-    if own is None or not own.promotable or target not in PROMOTION_TARGETS.get(own.code, set()):
-        raise HttpError(400, 'Für diese Altersklasse ist diese Höhermeldung nicht möglich.')
 
 
 def _get_contact(registrant: Registrant, contact_id: int) -> ArcherContact:
@@ -250,6 +230,28 @@ def _class_for(contact: ArcherContact, discipline: Discipline, t: Tournament):
     return determine_class(
         discipline, contact.birth_year, contact.gender, t.sport_year, contact.archer.promotion_target or None,
     )
+
+
+def _class_preview(t: Tournament, archer: Archer | None, gender: str, class_for) -> list[dict]:
+    """Ermittelte Klasse und wählbare Klassen je Disziplin. `archer` None = noch nicht im System."""
+    registered = set(
+        Registration.objects.filter(
+            tournament=t, archer=archer, status=Registration.Status.AKTIV,
+        ).values_list('discipline_id', flat=True)
+    ) if archer else set()
+    result = []
+    for d in Discipline.objects.all():
+        r = class_for(d)
+        cc = r.competition_class
+        result.append({
+            'discipline_id': d.id, 'age_class': r.age_class.name if r.age_class else None,
+            'competition_class_id': cc.id if cc else None, 'competition_class_number': cc.number if cc else None,
+            'competition_class_name': cc.name if cc else None, 'is_promoted': r.is_promoted,
+            'promotion_obsolete': r.promotion_obsolete, 'already_registered': d.id in registered,
+            'class_group': ('JUGEND' if cc.age_class.is_youth else 'ERWACHSENE') if cc else None,
+            'options': [_option_dict(o, t, cc, gender) for o in t.class_options(cc)],
+        })
+    return result
 
 
 @api_controller('/registrant', tags=['Anmeldung'], auth=RegistrantAuth())
@@ -315,18 +317,7 @@ class RegistrantController:
     def add_archer(self, request, data: ArcherInSchema):
         """Legt einen Schützen in „Meine Schützen“ an. Ist die Mitgliedsnummer schon bekannt, wird der
         vorhandene Schütze verknüpft; die Angaben anderer Melder werden dabei nicht offengelegt."""
-        federation = Federation.objects.filter(pk=data.federation_id).first()
-        if federation is None:
-            raise HttpError(400, 'Unbekannter Landesverband.')
-        member_no = Federation.normalize_member_no(data.member_no)
-        if not federation.member_no_valid(member_no):
-            raise HttpError(400, f'Ungültige Mitgliedsnummer. {federation.member_no_hint}'.strip())
-        _check_person(data.gender, data.birth_year)
-        _check_promotion(data.promotion_target, data.birth_year)
-        person = {
-            'last_name': data.last_name.strip(), 'first_name': data.first_name.strip(),
-            'birth_year': data.birth_year, 'gender': data.gender, 'club_name': data.club_name.strip(),
-        }
+        federation, member_no, person = clean_archer_input(data)
         with transaction.atomic():
             archer, created = Archer.objects.get_or_create(
                 federation=federation, member_no=member_no,
@@ -347,10 +338,10 @@ class RegistrantController:
         for key in ('last_name', 'first_name', 'club_name'):
             if key in changes:
                 changes[key] = changes[key].strip()
-        _check_person(changes.get('gender'), changes.get('birth_year'))
+        check_person(changes.get('gender'), changes.get('birth_year'))
         archer = contact.archer
         if 'promotion_target' in changes:
-            _check_promotion(changes['promotion_target'], changes.get('birth_year', contact.birth_year))
+            check_promotion(changes['promotion_target'], changes.get('birth_year', contact.birth_year))
             archer.promotion_target = changes.pop('promotion_target')
         for key, value in changes.items():
             setattr(contact, key, value)
@@ -375,24 +366,7 @@ class RegistrantController:
         """Ermittelte Klasse je Disziplin für einen Schützen aus „Meine Schützen“."""
         t = _published(tournament_id)
         contact = _get_contact(request.auth, archer_id)
-        registered = set(
-            Registration.objects.filter(
-                tournament=t, archer=contact.archer, status=Registration.Status.AKTIV,
-            ).values_list('discipline_id', flat=True)
-        )
-        result = []
-        for d in Discipline.objects.all():
-            r = _class_for(contact, d, t)
-            cc = r.competition_class
-            result.append({
-                'discipline_id': d.id, 'age_class': r.age_class.name if r.age_class else None,
-                'competition_class_id': cc.id if cc else None, 'competition_class_number': cc.number if cc else None,
-                'competition_class_name': cc.name if cc else None, 'is_promoted': r.is_promoted,
-                'promotion_obsolete': r.promotion_obsolete, 'already_registered': d.id in registered,
-                'class_group': ('JUGEND' if cc.age_class.is_youth else 'ERWACHSENE') if cc else None,
-                'options': [_option_dict(o, t, cc, contact.gender) for o in t.class_options(cc)],
-            })
-        return result
+        return _class_preview(t, contact.archer, contact.gender, lambda d: _class_for(contact, d, t))
 
     @route.post('/tournaments/{tournament_id}/registrations', response={201: RegistrationSchema})
     def register(self, request, tournament_id: int, data: CreateRegistrationSchema):
@@ -408,57 +382,8 @@ class RegistrantController:
             # Wegfall (02a, 4.2): Ziel ist nicht mehr stärker als die eigene Altersklasse
             contact.archer.promotion_target = ''
             contact.archer.save(update_fields=['promotion_target', 'updated_at'])
-        if result.competition_class is None:
-            raise HttpError(400, 'Für diesen Schützen gibt es in dieser Disziplin keine Wettkampfklasse.')
-        cc = result.competition_class
-        options = t.class_options(cc)
-        if not options:
-            raise HttpError(400, f'Die Klasse {cc.number} {cc.name} ist in diesem Turnier nicht ausgeschrieben.')
-        option = next((o for o in options if (o.custom.id if o.custom else None) == data.custom_class_id), None)
-        if option is None:
-            raise HttpError(400, 'Bitte eine der angebotenen Klassen wählen.')
-
-        active = Registration.objects.filter(tournament=t, archer=contact.archer, status=Registration.Status.AKTIV)
-        if active.filter(discipline=discipline).exists():
-            raise HttpError(409, 'Dieser Schütze ist in dieser Disziplin bereits angemeldet.')
-        if active.exists() and not t.allow_multiple_starts:
-            raise HttpError(400, 'Bei diesem Turnier ist nur ein Start je Schütze möglich.')
-
-        affiliation, fee_amount = None, None
-        if t.fee_enabled:
-            affiliations = list(t.affiliations.all())
-            if affiliations:
-                affiliation = next((a for a in affiliations if a.id == data.affiliation_id), None)
-                if affiliation is None:
-                    raise HttpError(400, 'Bitte die Zugehörigkeit für die Gebühr wählen.')
-            fee_amount = t.fee_for(result.competition_class.age_class.is_youth, affiliation.id if affiliation else None)
-            if fee_amount is None:
-                raise HttpError(400, 'Für diese Klasse ist keine Gebühr hinterlegt. Bitte den Ausrichter informieren.')
-        try:
-            with transaction.atomic():
-                Tournament.objects.select_for_update().get(pk=t.pk)  # Anmeldenummern fortlaufend vergeben
-                last = Registration.objects.filter(tournament=t).order_by('-reference_no').first()
-                r = Registration.objects.create(
-                    reference_no=(last.reference_no if last else 0) + 1,
-                    affiliation=affiliation, affiliation_name=affiliation.name if affiliation else '',
-                    fee_amount=fee_amount,
-                    # Vorläufig nur, wenn für diese Anmeldung etwas offen ist (Gebühr 0 € → keine Überweisung)
-                    confirmed_at=None if (
-                        t.requires_document or (t.requires_fee and fee_amount is not None and fee_amount > 0)
-                    ) else timezone.now(),
-                    tournament=t, archer=contact.archer, discipline=discipline,
-                    competition_class=result.competition_class, is_promoted=result.is_promoted,
-                    custom_class=option.custom,
-                    forwarding_requested=(
-                        data.forwarding_requested and t.forwarding_enabled and option.forwarding_allowed
-                    ),
-                    snapshot_last_name=contact.last_name, snapshot_first_name=contact.first_name,
-                    snapshot_birth_year=contact.birth_year, snapshot_gender=contact.gender,
-                    snapshot_club_name=contact.club_name, registered_by=request.auth,
-                    publication_consent_at=timezone.now(),
-                )
-        except IntegrityError:
-            raise HttpError(409, 'Dieser Schütze ist in dieser Disziplin bereits angemeldet.')
+        person = {f: getattr(contact, f) for f in ('last_name', 'first_name', 'birth_year', 'gender', 'club_name')}
+        r = create_start(t, contact.archer, person, discipline, result, data, registered_by=request.auth)
         workflow.send_receipt(r)
         return 201, _registration_dict(r)
 
@@ -487,7 +412,7 @@ class RegistrantController:
         """Schießzettel hochladen oder austauschen (bis zum Meldeschluss). Setzt die Prüfung auf „offen“."""
         r = self._own(request, registration_id)
         t = r.tournament
-        if not t.requires_document:
+        if not r.document_required:
             raise HttpError(400, 'Für dieses Turnier ist kein Dokument vorgesehen.')
         if r.status != Registration.Status.AKTIV:
             raise HttpError(400, 'Die Anmeldung ist nicht mehr aktiv.')
@@ -578,46 +503,77 @@ class TournamentRegistrationController:
     def participants(self, request, tournament_id: int):
         t = _get_tournament(request.user, tournament_id, 'view')
         workflow.process_deadline(t)
-        qs = list(t.registrations.select_related(
-            'archer__federation', 'discipline', 'competition_class__age_class', 'custom_class', 'registered_by',
+        return [_participant_row(e.registration, e.setup, e.possible_duplicate) for e in participant_entries(t)]
+
+    @route.get('/{tournament_id}/export/participants')
+    def export_participants(self, request, tournament_id: int):
+        """Teilnehmerliste als Excel-Datei (aktive Starts, Reihenfolge wie die Liste)."""
+        t = _get_tournament(request.user, tournament_id, 'view')
+        workflow.process_deadline(t)
+        response = HttpResponse(participants_xlsx(t), content_type=XLSX_CONTENT_TYPE)
+        response['Content-Disposition'] = f'attachment; filename="teilnehmer-{t.id}.xlsx"'
+        response['Cache-Control'] = 'no-store'
+        return response
+
+    # ── Nachmeldung und Storno durch den Sportleiter (01, 3.3) ──────────────
+
+    def _for_entry(self, request, tournament_id: int) -> Tournament:
+        t = _get_tournament(request.user, tournament_id, 'change')
+        if t.status != Tournament.Status.VEROEFFENTLICHT:
+            raise HttpError(400, 'Nachmelden ist nur bei veröffentlichten Turnieren möglich.')
+        return t
+
+    @route.post('/{tournament_id}/registrations/class-preview', response=list[ClassPreviewSchema])
+    def entry_class_preview(self, request, tournament_id: int, data: ArcherInSchema):
+        """Klasse je Disziplin für die Nachmeldung. Speichert nichts und zeigt keine gespeicherten Schützendaten."""
+        t = self._for_entry(request, tournament_id)
+        federation, member_no, person = clean_archer_input(data)
+        archer = Archer.objects.filter(federation=federation, member_no=member_no).first()
+        return _class_preview(t, archer, person['gender'], lambda d: determine_class(
+            d, person['birth_year'], person['gender'], t.sport_year, data.promotion_target or None,
         ))
-        # „möglicherweise doppelt gemeldet“: gleicher Name + Jahrgang, aber anderer Schütze (Mitgliedsnummer)
-        persons: dict[tuple, set[int]] = {}
-        for r in qs:
-            if r.status == Registration.Status.AKTIV:
-                key = (r.snapshot_last_name.casefold(), r.snapshot_first_name.casefold(), r.snapshot_birth_year)
-                persons.setdefault(key, set()).add(r.archer_id)
 
-        def duplicate(r):
-            key = (r.snapshot_last_name.casefold(), r.snapshot_first_name.casefold(), r.snapshot_birth_year)
-            return len(persons.get(key, ())) > 1
-
-        # Sortierung für die Scheibeneinteilung (01, 3.3.3): Entfernung (kurz zuerst) → Auflage bzw. Pflock →
-        # Altersklasse → Klasse → Name. Zusammengelegte Klassen („bXXX“) schießen wie die Zielklasse.
-        setups: dict[tuple, object] = {}
-
-        def setup_of(r):
-            key = (r.competition_class_id, r.custom_class_id, r.snapshot_gender)
-            if key not in setups:
-                setups[key] = setup_for(r.competition_class, r.custom_class, t.competition_type, r.snapshot_gender)
-            return setups[key]
-
-        def sort_key(r):
-            s = setup_of(r)
-            return (
-                s is None,
-                s.distance_m if s and s.distance_m is not None else 999,
-                face_rank(s.face) if s else (0, 0),
-                PEG_ORDER.get(s.peg, 9) if s else 9,
-                r.custom_class_id is not None,  # eigene Klassen nach den WSV-Klassen derselben Scheibe
-                r.competition_class.age_class.sort_order,
-                r.competition_class.number,
-                r.snapshot_last_name.casefold(),
-                r.snapshot_first_name.casefold(),
+    @route.post('/{tournament_id}/registrations', response={201: ParticipantSchema})
+    def enter_registration(self, request, tournament_id: int, data: EntrySchema):
+        """Nachmeldung, auch nach dem Meldeschluss. Sofort bestätigt, Eingangsvoraussetzungen gelten nicht.
+        Stammdaten eines schon bekannten Schützen bleiben unverändert (Hinweis „Angaben weichen ab“)."""
+        t = self._for_entry(request, tournament_id)
+        if not data.publication_consent:
+            raise HttpError(400, 'Ohne Einwilligung zur Veröffentlichung ist keine Anmeldung möglich.')
+        federation, member_no, person = clean_archer_input(data.archer)
+        email = data.email.strip().lower()
+        if email:
+            try:
+                validate_email(email)
+            except ValidationError:
+                raise HttpError(400, 'Bitte eine gültige E-Mail-Adresse angeben.')
+        discipline = _discipline(data.discipline_id)
+        result = determine_class(
+            discipline, person['birth_year'], person['gender'], t.sport_year, data.archer.promotion_target or None,
+        )
+        with transaction.atomic():
+            archer, _ = Archer.objects.get_or_create(
+                federation=federation, member_no=member_no,
+                defaults={**person, 'promotion_target': data.archer.promotion_target},
             )
+            registrant = Registrant.objects.get_or_create(email=email)[0] if email else None
+            r = create_start(
+                t, archer, person, discipline, result, data, registered_by=registrant, entered_by=request.user,
+            )
+        workflow.send_receipt(r)
+        return 201, _participant_row(r)
 
-        qs.sort(key=sort_key)
-        return [_participant_row(r, setup_of(r), duplicate(r)) for r in qs]
+    @route.post('/{tournament_id}/registrations/{registration_id}/cancel', response=ParticipantSchema)
+    def cancel_registration(self, request, tournament_id: int, registration_id: int):
+        """Storno durch den Sportleiter, auch nach dem Meldeschluss. Der Melder wird per Mail informiert."""
+        r = self._registration(request, tournament_id, registration_id)
+        if r.status != Registration.Status.AKTIV:
+            raise HttpError(400, 'Die Anmeldung ist nicht mehr aktiv.')
+        r.status = Registration.Status.STORNIERT
+        r.cancelled_at = timezone.now()
+        r.save(update_fields=['status', 'cancelled_at'])
+        workflow.notify_cancelled(r)
+        return _participant_row(r)
 
     # ── Eingangsvoraussetzungen prüfen (01, 3.3.2) ──────────────────────────
 

@@ -5,6 +5,8 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { adminApi, type AdminPermission, type AdminRole, type AdminUser } from '$lib/api/admin';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import {
 		Container,
@@ -278,21 +280,16 @@
 
 	// ── delete confirm modal ──────────────────────────────────────────────────────
 
-	let deleteOpen = $state(false);
 	let deleteTarget = $state<{ type: 'user' | 'role'; id: number; name: string } | null>(null);
 	let deleting = $state(false);
-	let deleteError = $state(false);
 
 	function openDelete(type: 'user' | 'role', id: number, name: string) {
 		deleteTarget = { type, id, name };
-		deleteError = false;
-		deleteOpen = true;
 	}
 
 	async function executeDelete() {
 		if (!deleteTarget) return;
 		deleting = true;
-		deleteError = false;
 		try {
 			if (deleteTarget.type === 'user') {
 				await adminApi.deleteUser(auth.accessToken!, deleteTarget.id);
@@ -301,10 +298,9 @@
 				await adminApi.deleteRole(auth.accessToken!, deleteTarget.id);
 				roles = roles.filter((r) => r.id !== deleteTarget!.id);
 			}
-			deleteOpen = false;
 			deleteTarget = null;
-		} catch {
-			deleteError = true;
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			deleting = false;
 		}
@@ -405,6 +401,8 @@
 											color="outline-danger"
 											size="sm"
 											onclick={() => openDelete('user', user.id, user.username)}
+											title={$_('admin.confirm_delete_user_title')}
+											aria-label={$_('admin.confirm_delete_user_title')}
 										>
 											<i class="bi bi-trash"></i>
 										</Button>
@@ -458,6 +456,8 @@
 											color="outline-danger"
 											size="sm"
 											onclick={() => openDelete('role', role.id, role.name)}
+											title={$_('admin.confirm_delete_role_title')}
+											aria-label={$_('admin.confirm_delete_role_title')}
 										>
 											<i class="bi bi-trash"></i>
 										</Button>
@@ -694,24 +694,14 @@
 </Modal>
 
 <!-- Delete Confirm Modal -->
-<Modal isOpen={deleteOpen} toggle={() => (deleteOpen = !deleteOpen)}>
-	<ModalHeader toggle={() => (deleteOpen = false)}>
-		{$_('admin.delete')}
-	</ModalHeader>
-	<ModalBody>
-		{#if deleteError}
-			<Alert color="danger" class="py-2">{$_('admin.error_delete')}</Alert>
-		{/if}
-		<p>{$_('admin.confirm_delete', { values: { name: deleteTarget?.name ?? '' } })}</p>
-	</ModalBody>
-	<ModalFooter>
-		<Button color="danger" onclick={executeDelete} disabled={deleting}>
-			{#if deleting}
-				<Spinner size="sm" class="me-2" />{$_('admin.deleting')}
-			{:else}
-				{$_('admin.delete')}
-			{/if}
-		</Button>
-		<Button color="secondary" onclick={() => (deleteOpen = false)}>{$_('admin.cancel')}</Button>
-	</ModalFooter>
-</Modal>
+<ConfirmModal
+	open={deleteTarget !== null}
+	title={deleteTarget?.type === 'role'
+		? $_('admin.confirm_delete_role_title')
+		: $_('admin.confirm_delete_user_title')}
+	message={$_('admin.confirm_delete', { values: { name: deleteTarget?.name ?? '' } })}
+	acknowledge={$_('common.acknowledge_delete')}
+	loading={deleting}
+	onConfirm={executeDelete}
+	onCancel={() => (deleteTarget = null)}
+/>

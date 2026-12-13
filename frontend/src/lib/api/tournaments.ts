@@ -12,8 +12,6 @@ export type TournamentStatus =
 export const KINDS: TournamentKind[] = ['TURNIER', 'LIGA', 'VEREINSMEISTERSCHAFT'];
 export const COMPETITION_TYPES: CompetitionType[] = ['HALLE', 'WA_FREIEN', 'FELD', '3D'];
 export const VALUE_TYPES: ValueType[] = ['POINTS', 'TIME'];
-/** Über die Maske wählbar; ERGEBNISSE_FREIGEGEBEN setzt später die Ergebniserfassung. */
-export const EDITABLE_STATUS: TournamentStatus[] = ['ENTWURF', 'VEROEFFENTLICHT', 'ABGESAGT'];
 
 export interface TournamentListItem {
 	id: number;
@@ -55,6 +53,8 @@ export interface Tournament extends TournamentListItem {
 	value2_enabled: boolean;
 	value2_label: string;
 	value2_type: ValueType | '';
+	/** aktive Anmeldungen */
+	registration_count: number;
 	created_at: string;
 	updated_at: string;
 }

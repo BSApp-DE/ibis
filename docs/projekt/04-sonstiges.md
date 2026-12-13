@@ -36,7 +36,7 @@
 - Urkundendruck direkt aus dem System
 - Automatische Scheibeneinteilung aus der sortierten Teilnehmerliste (bis 30 m: bis zu vier Auflagen je Scheibe, darüber: bis zu vier Schützen je Scheibe)
 - QR-Code je Scheibe für die Ergebniserfassung per Smartphone (Ausbaustufe nach zentraler Erfassung)
-- Automatische PDF-Auswertung der Ausschreibung (Kandidat für Version 2)
+- KI-gestützte PDF-Auswertung als Ergänzung zur regelbasierten Vorbelegung (Kandidat für Version 2)
 - Leinwand-Ansicht mit Live-Rangliste am Turnierplatz
 - Ergebnishistorie je Schütze über mehrere Turniere
 

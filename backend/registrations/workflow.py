@@ -2,6 +2,7 @@
 
 - Ohne Voraussetzungen ist eine Anmeldung sofort bestätigt (`confirmed_at`).
 - Gebühr 0 € (z. B. Vereinsmitglieder): Die Überweisung entfällt als Voraussetzung (`Registration.payment_required`).
+- Nachmeldungen durch den Sportleiter (`entered_by`) haben keine Voraussetzungen und sind sofort bestätigt.
 - Mit Voraussetzungen ist sie vorläufig, bis das Dokument **akzeptiert** und/oder die Zahlung **bestätigt** ist.
   Dann geht die Mail „Finale Bestätigung der Anmeldung“.
 - Nach dem Meldeschluss wird abgelehnt, wenn kein Dokument vorliegt, es abgelehnt ist oder die Zahlung fehlt.
@@ -32,9 +33,8 @@ DOC = Registration.DocumentStatus
 
 def open_items(r: Registration) -> list[str]:
     """Was fehlt noch zur finalen Bestätigung? Codes für Frontend und Mails."""
-    t = r.tournament
     items = []
-    if t.requires_document:
+    if r.document_required:
         if not r.document:
             items.append('DOKUMENT_FEHLT')
         elif r.document_status == DOC.ABGELEHNT:
@@ -68,6 +68,7 @@ TEMPLATES = {
     'BESTAETIGT': 'emails/anmeldung_bestaetigt.html',
     'DOKUMENT_ABGELEHNT': 'emails/dokument_abgelehnt.html',
     'ABGELEHNT': 'emails/anmeldung_abgelehnt.html',
+    'STORNIERT': 'emails/anmeldung_storniert.html',
 }
 
 
@@ -119,11 +120,15 @@ def notify_document_rejected(r: Registration) -> None:
     _mail(r, 'DOKUMENT_ABGELEHNT')
 
 
+def notify_cancelled(r: Registration) -> None:
+    """Storno durch den Sportleiter (nicht beim eigenen Storno des Melders)."""
+    _mail(r, 'STORNIERT')
+
+
 def rejection_reason(r: Registration) -> str | None:
     """Grund für die Ablehnung zum Meldeschluss oder None. Ungeprüftes Dokument gilt als gültig."""
-    t = r.tournament
     reasons = []
-    if t.requires_document and (not r.document or r.document_status == DOC.ABGELEHNT):
+    if r.document_required and (not r.document or r.document_status == DOC.ABGELEHNT):
         reasons.append('kein gültiger Schießzettel' if r.document else 'kein Schießzettel hochgeladen')
     if r.payment_required and not r.payment_confirmed_at:
         reasons.append('Gebühr nicht eingegangen')
@@ -132,6 +137,8 @@ def rejection_reason(r: Registration) -> str | None:
 
 def process_deadline(t: Tournament) -> int:
     """Lehnt nach dem Meldeschluss Anmeldungen ohne erfüllte Voraussetzungen ab. Rückgabe: Anzahl Ablehnungen."""
+    if t.status != Tournament.Status.VEROEFFENTLICHT:  # abgesagt/Entwurf: keine Ablehnungsmails
+        return 0
     if t.deadline_processed_at or not t.deadline_passed() or not t.has_requirements:
         return 0
     rejected = []

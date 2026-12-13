@@ -11,7 +11,11 @@
 	};
 </script>
 
-<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090">
+<div
+	class="toast-container position-fixed end-0 p-3"
+	style:bottom="var(--toast-offset, 0px)"
+	style="z-index: 1090"
+>
 	{#each toasts.list as toast (toast.id)}
 		<div
 			class="toast show align-items-center text-bg-{toast.type} border-0 mb-2"

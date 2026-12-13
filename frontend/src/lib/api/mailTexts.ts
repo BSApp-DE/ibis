@@ -6,7 +6,8 @@ export type MailKind =
 	| 'EINGANG_VORLAEUFIG'
 	| 'BESTAETIGT'
 	| 'DOKUMENT_ABGELEHNT'
-	| 'ABGELEHNT';
+	| 'ABGELEHNT'
+	| 'STORNIERT';
 
 /** Woher der gültige Text kommt: eigener Turniertext, Vereinstext oder Standard */
 export type MailTextSource = 'TURNIER' | 'VEREIN' | 'STANDARD';

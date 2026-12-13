@@ -29,10 +29,11 @@ Bewusst **nicht** im Umfang ✅:
   (Magic Link). Über den Link kann er sich zu Turnieren anmelden und seine Anmeldungen sehen.
 - **Sportleiter:** hat einen **Account** (Selbstregistrierung mit Vereinsanlage, Einladung durch einen Sportleiter oder Anlage durch den Administrator). Login in **zwei Schritten**:
   1. Benutzername/E-Mail + **Passwort**
-  2. **Anmeldelink per E-Mail** als zweiter Faktor (ersetzt beim Sportleiter den 6-stelligen PIN)
+  2. **Anmeldelink per E-Mail** als zweiter Faktor (ersetzt beim Sportleiter den 6-stelligen PIN).
+     ⚠️ Noch nicht umgesetzt: Zurzeit kommt der 6-stellige PIN per E-Mail (oder TOTP).
 - ✅ Eine E-Mail-Adresse darf mehrere Teilnehmer anmelden (siehe 3.3.1).
-- 💡 Der Melder kann seine Anmeldungen bis zum Meldeschluss stornieren, danach nur der Sportleiter des Ausrichters
-  (Vorschlag, siehe [02a-datenmodell.md](02a-datenmodell.md), 4.3).
+- ✅ Der Melder kann seine Anmeldungen bis zum Meldeschluss stornieren, danach nur der Sportleiter des Ausrichters
+  (siehe [02a-datenmodell.md](02a-datenmodell.md), 4.3).
 
 - ✅ Die Rolle *Sportleiter* ist **vereinsgebunden**: Ein Benutzer ist Sportleiter für einen oder mehrere bestimmte Vereine, nicht global.
 - ❓ Kann ein Sportleiter Mitglieder seines Vereins zu Turnieren **anderer** Vereine anmelden?
@@ -71,6 +72,14 @@ Bewusst **nicht** im Umfang ✅:
 - ✅ **PDF neben dem Formular** (2026-12-13): Beim **Anlegen und Bearbeiten des Turniers** wird die Ausschreibung **neben den Eingabefeldern**
   angezeigt. So kann der Sportleiter die vorbelegten Werte direkt mit dem Original vergleichen. Auf schmalen Bildschirmen (Handy)
   stehen PDF und Formular untereinander oder das PDF ist über einen Umschalter erreichbar.
+- ✅ **Aufbau der Turniermaske** (2026-12-13): gegliedert nach Aufgaben in vier Reiter.
+  - **Übersicht** (Startansicht bestehender Turniere): Status mit Checkliste „bereit zum Veröffentlichen“, Anmeldelink, Kurzfassung der
+    Einstellungen. Nur hier wird der Status geändert (veröffentlichen, zurück auf Entwurf, absagen, wieder öffnen).
+  - **Grunddaten** mit der Ausschreibung daneben, **Klassen & Wertung** (mit Weitermeldung und Ergebniswerten),
+    **Anmeldung** (öffentlich, Mehrfachstart, Schießzettel, Gebühr).
+  - Gespeichert wird immer das ganze Formular. Ungespeicherte Änderungen werden angezeigt, vor dem Verlassen der Seite wird gewarnt. Beim
+    Veröffentlichen werden sie mitgespeichert. Nur das Hochladen und Entfernen der Ausschreibung wirkt sofort.
+  - Beim Absagen werden die Melder **nicht automatisch** benachrichtigt; der Dialog weist darauf hin. ❓ Soll es dafür eine Mail geben?
 - ✅ **Veröffentlichen und Anmeldelink** (2026-12-13): Ein neues Turnier ist ein **Entwurf** und für Teilnehmer nicht sichtbar.
   Der Sportleiter veröffentlicht es mit einem Klick. Danach zeigt die Turniermaske den **Link zur Anmeldung** als Text (mit Kopieren)
   und als **QR-Code** (Download als PNG und als SVG für den Druck), z. B. für Mail, Vereinsseite oder Aushang.
@@ -82,12 +91,21 @@ Bewusst **nicht** im Umfang ✅:
 
 ### 3.3 Anmeldung
 - ✅ Teilnehmer werden zu einem Turnier angemeldet, jeweils mit **genau einer Wettkampfklasse**.
-- 💡 Anmeldung nur bis zur Anmeldefrist möglich, danach nur noch durch den Sportleiter des Ausrichters (so in 02a, 4.3 vorgesehen).
+- ✅ Anmeldung nur bis zum Meldeschluss möglich, danach nur noch durch den Sportleiter des Ausrichters (Nachmeldung).
 - ✅ Der Teilnehmer meldet sich **selbst** an (nach Login per E-Mail-Link). Das ist der Hauptzweck des Systems.
 - ✅ **Sammelmeldung** ist ebenfalls möglich: Eine Person (z. B. Vereinssportleiter, Trainer, Eltern) meldet unter ihrer E-Mail
   mehrere Schützen an. Das entspricht Fall A in 3.3.1 („Meine Schützen“) und braucht keine eigene Funktion.
   Damit sind auch Meisterschaften abgedeckt, bei denen der Verein meldet.
-- 💡 Der Sportleiter des Ausrichters kann zusätzlich manuell Teilnehmer erfassen (Nachmeldung, Meldungen auf Papier).
+- ✅ **Nachmeldung** (2026-12-13): Der Sportleiter des Ausrichters kann bei einem veröffentlichten Turnier selbst Teilnehmer erfassen
+  (z. B. Meldungen auf Papier), auch nach dem Meldeschluss.
+  - Es gelten dieselben Pflichtangaben und Regeln wie bei der Selbstanmeldung (Mitgliedsnummer, Klasse, Dublette, Mehrfachstart, Gebühr).
+  - 💡 Die Nachmeldung ist **sofort bestätigt**. Schießzettel und Zahlung sind keine Voraussetzung; die Gebühr wird ausgewiesen und kann als
+    bezahlt markiert werden.
+  - 💡 Die E-Mail-Adresse des Melders ist optional. Ohne Adresse werden keine Mails verschickt.
+  - Der Sportleiter bestätigt, dass die Einwilligung zur Veröffentlichung vorliegt.
+  - Ist der Schütze schon bekannt, werden seine gespeicherten Daten weder angezeigt noch geändert.
+- ✅ **Storno durch den Sportleiter** (2026-12-13): jederzeit, auch nach dem Meldeschluss. 💡 Der Melder wird per Mail informiert
+  (anpassbarer Text). Ein Storno lässt sich nicht zurücknehmen, der Schütze kann aber neu gemeldet werden.
 - ✅ **PDF neben dem Formular** (2026-12-13): Auch bei der **Anmeldung eines Schützen** wird die Ausschreibung des Turniers **neben den
   Eingabefeldern** angezeigt. Der Melder sieht so Klassen, Startzeiten, Startgeld und Bedingungen, ohne die Seite zu verlassen.
   Das gilt ebenso für die Nachmeldung durch den Sportleiter. Ohne hochgeladenes PDF entfällt die Anzeige.
@@ -97,9 +115,8 @@ Bewusst **nicht** im Umfang ✅:
   Weitermeldung vorsehen. Die Weitermeldung wird erst durch das erfasste Ergebnis freigegeben (siehe 3.5).
   - ❓ Gibt es eine Weitermeldung auch von der Kreis- zur Landesmeisterschaft im System? (Die Kreis-Ausschreibungen sprechen von
     „Weitermeldung“ zur LM, z. B. „Vollscheibe … ohne Weitermeldung“.) Vorschlag: gleiches Attribut, an jedem Turnier einschaltbar.
-  - ❓ Ausschreibungen verlangen teils besondere Ausschreibungsdaten: Bei Vereinsmeisterschaften ist die Weitermeldung
-    nicht für alle Klassen möglich („Vollscheibe … Weitermeldung zur Kreismeisterschaft möglich, nicht zur Landesmeisterschaft“).
-    Reicht ein Häkchen je Turnier, oder braucht es eine Einschränkung je Klasse?
+  - ✅ Weitermeldung je Klasse (2026-12-13): Ausschreibungen schließen sie teils für einzelne Klassen aus („Vollscheibe … nicht zur
+    Landesmeisterschaft“). Das decken **eigene Klassen** mit „Weitermeldung möglich ja/nein“ ab (3.4).
   - ✅ Die Kreismeldung Stuttgart verlangt Auflagentyp und komplettes Geburtsdatum. **Entschieden (2026-12-13): Es wird nur das
     Geburtsjahr erfasst**, auch für die Weitermeldung. Die Weitermeldeliste enthält das Geburtsjahr, kein Geburtsdatum.
     Den Auflagentyp kann sie aus den Stammdaten angeben (Entfernung/Auflage je Klasse, siehe 3.3.3).
@@ -204,7 +221,8 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
   unbestätigte Zahlungen offen sind. Die Mail nennt die Anzahl und verlinkt die Ansicht „zu prüfen“.
 
 **Mailtexte anpassen** ✅ (2026-12-13)
-- Die Mails an den Melder (Eingang bestätigt, Eingang vorläufig, Finale Bestätigung, Schießzettel abgelehnt, Anmeldung abgelehnt)
+- Die Mails an den Melder (Eingang bestätigt, Eingang vorläufig, Finale Bestätigung, Schießzettel abgelehnt, Anmeldung abgelehnt,
+  Storno durch den Ausrichter)
   haben **anpassbare Texte**: Betreff, Einleitung und Schlusstext. Vorbelegt sind die bisherigen Texte als Standard.
 - Der Sportleiter pflegt die Texte **je Verein** (Vereinsseite) und kann sie **je Turnier** überschreiben (Turnier → „Mailtexte“).
   Reihenfolge: Turniertext → Vereinstext → Standard. Eigene Texte lassen sich wieder entfernen.
@@ -236,7 +254,7 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - Zusammengelegte Klassen („bXXX“, z. B. Compound-Junioren bei Herren/Damen) schießen wie die Zielklasse und stehen dort.
   Die Liste zeigt den Hinweis „gewertet bei …“.
 - Turniere ohne Wettkampf oder Klassen ohne Angabe stehen am Ende in einer Gruppe „Ohne Angabe“.
-- 💡 Der Excel-Export der Teilnehmerliste soll dieselbe Reihenfolge verwenden.
+- ✅ Der Excel-Export der Teilnehmerliste verwendet dieselbe Reihenfolge (2026-12-13).
 
 ### 3.4 Wettkampfklassen ✅
 - Grundlage: **WSV-Jahrgangsstufen Bogen, Sportjahr 2027** (siehe [01a-wettkampfklassen-2027.md](01a-wettkampfklassen-2027.md))
@@ -293,6 +311,10 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - 💡 Rangliste je Wettkampfklasse, sortiert nach Wert 1 (Richtung je nach Typ), bei Gleichstand nach Wert 2, sonst gleicher Platz
   (z. B. 1, 2, 2, 4). Ausgearbeitet in 02a, 4.4.
 - ✅ Ergebnislisten sind **öffentlich ohne Login** sichtbar.
+- ✅ **Zusammengelegte Klassen („bXXX“)** (2026-12-13) werden in der Rangliste **bei der Zielklasse** gewertet, z. B. Compound Junioren (140) bei
+  110/111. Die Zuordnung steht in den Stammdaten (`ClassSetup.merged_into`).
+- ✅ **Eigene Klassen** (2026-12-13): eigene Rangliste, darin **getrennt je WSV-Basisklasse**. So werden z. B. Herren und Senioren einer
+  „40er Vollscheibe“ nicht gegeneinander gewertet.
 - 💡 Öffentlich angezeigt werden nur: Platz, Name, Verein, Wettkampfklasse, Wert(e).
   **Nicht** öffentlich: Mitgliedsnummer, Geburtsjahr, E-Mail des Melders.
 - 💡 Veröffentlichung erst, wenn der Sportleiter die Ergebnisse freigibt (Status „veröffentlicht“), nicht schon während der Erfassung.
@@ -300,18 +322,20 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
   akzeptiert ist. Die Beispiel-Ausschreibungen enthalten genau diese Einwilligungsklausel.
 
 ### 3.7 Exporte ✅
-- **Teilnehmerliste** als Excel-Datei, inkl. Wettkampfklasse (Nr. + Bezeichnung)
+- ✅ **Teilnehmerliste** als Excel-Datei, inkl. Wettkampfklasse (Nr. + Bezeichnung), umgesetzt 2026-12-13
 - **Ergebnisliste** als Excel-Datei: wie die Teilnehmerliste, zusätzlich die Ergebnisse (Wert 1, ggf. Wert 2, Platz), Spaltenköpfe = konfigurierte Bezeichnungen
 - 💡 **Weitermeldeliste** (Vereinsmeisterschaft) als Excel-Datei: alle freigegebenen Weitermeldungen mit Klasse und Ergebnis,
   für die Meldung an den Kreisbogenreferenten.
 - ✅ Format `.xlsx`, **reine Daten** ohne Vorlage und ohne Formatierung. Es geht nur um die Daten.
-- 💡 Eine Gesamtliste auf einem Tabellenblatt, eine Zeile je Start, sortiert nach Klassennummer und Name.
-  Spalten (Vorschlag): Klasse-Nr., Klasse, Disziplin, Landesverband, Mitgliedsnr., Nachname, Vorname, Jahrgang, Geschlecht, Verein, Höhermeldung (ja/nein), E-Mail Melder,
-  bei der Ergebnisliste zusätzlich: Wert 1, Wert 2, Platz
+- ✅ Eine Gesamtliste auf einem Tabellenblatt, eine Zeile je **aktivem** Start (ohne Stornierte und Abgelehnte), **sortiert wie die
+  Teilnehmerliste** (Entfernung → Auflage → Altersklasse, 3.3.3).
+  Spalten: Entfernung, Auflage/Pflock, Klasse-Nr., Klasse, Eigene Klasse, Gewertet bei, Disziplin, Landesverband, Mitgliedsnr., Nachname,
+  Vorname, Jahrgang, Geschlecht, Verein, Höhermeldung, Weitermeldung, Anmeldenummer, Stand (bestätigt/vorläufig), Zugehörigkeit, Gebühr,
+  Bezahlt, E-Mail Melder. Bei der Ergebnisliste zusätzlich: Wert 1, Wert 2, Platz.
 
 ### 3.8 Startseite ✅ (2026-12-13)
 
-Die Startseite hat drei Bereiche, von oben nach unten:
+Die Startseite hat vier Bereiche, von oben nach unten:
 
 **0. Öffentliche Turniere als Liste oder Kalender (für alle)** ✅ umgesetzt (2026-12-13)
 - Alle **öffentlichen** veröffentlichten Turniere (3.2), umschaltbar zwischen **Liste** (anstehende, nach Datum) und **Monatskalender**
@@ -382,7 +406,19 @@ Details, Quellen und Algorithmus: **[01b-hoehermeldung.md](01b-hoehermeldung.md)
 - Die SpO-Grafik auf S. 22 gilt nur für Schusswaffen. Für Bogen wird der Regeltext von 0.7.1.1 übertragen.
 - Die Höhermeldung gehört zum **Schützen**, nicht zur Anmeldung. Sie ist verbindlich für alle Bogenwettbewerbe und gilt beim WSV bis auf Widerruf.
 - Das System **ermittelt** die Klasse aus Jahrgang, Geschlecht, Disziplin und Höhermeldung. Eine freie Wahl gibt es nicht.
-- Die Ausweichregel der SpO (Klasse nicht ausgeschrieben) ist irrelevant, weil in jedem Turnier alle Klassen antreten können.
+- Die Ausweichregel der SpO (Klasse nicht ausgeschrieben) wird nicht umgesetzt: Ist die Klasse im Turnier abgewählt, ist keine Anmeldung
+  möglich, außer über eine eigene Klasse (3.4).
 
 ### 4.2 Fristen
-- 💡 Nach Ablauf der Anmeldefrist sind keine Selbstanmeldungen mehr möglich.
+- ✅ Nach dem Meldeschluss sind keine Selbstanmeldungen und kein Storno durch den Melder mehr möglich, nur durch den Sportleiter.
+- ✅ Wird der Meldeschluss in die Zukunft verschoben, laufen Erinnerung und Ablehnung zum neuen Termin erneut. Schon abgelehnte
+  Anmeldungen bleiben abgelehnt, der Melder kann sich neu anmelden.
+- ✅ Ein Turnier mit Anmeldungen kann nicht gelöscht, nur abgesagt werden. Bei abgesagten Turnieren wird nicht mehr abgelehnt.
+
+### 4.3 Löschen nur mit Bestätigung ✅ (2026-12-13)
+- Vor jedem Löschen gespeicherter Daten fragt das System nach. Ohne Bestätigung wird nichts gelöscht.
+- **Mit zusätzlichem Häkchen** („Ja, ich möchte das endgültig löschen“): Turnier, Verein, Benutzer, Rolle sowie Storno einer Anmeldung durch
+  den Sportleiter.
+- **Einfache Rückfrage:** Ausschreibung, Klassenvorlage, Vereinslogo, Einladung, eigener Mailtext, Sportleiter-Zuordnung, Schütze aus „Meine
+  Schützen“, Storno durch den Melder.
+- Ein Verein mit Turnieren und ein Turnier mit Anmeldungen können nicht gelöscht werden.

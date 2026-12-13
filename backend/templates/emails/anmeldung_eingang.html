@@ -14,6 +14,6 @@ Die Bankverbindung steht in der Ausschreibung.</p>
 {% endif %}
 <p style="margin:0 0 16px 0;">Fehlt zum Meldeschluss etwas davon, wird die Anmeldung abgelehnt.</p>
 {% endif %}
-<p style="margin:0 0 16px 0;">Bis zum Meldeschluss ({{ deadline|date:"d.m.Y" }}) kannst du die Anmeldung unter „Meine Anmeldungen“ stornieren: {{ frontend_url }}/melder</p>
+{% if not t.deadline_passed %}<p style="margin:0 0 16px 0;">Bis zum Meldeschluss ({{ deadline|date:"d.m.Y" }}) kannst du die Anmeldung unter „Meine Anmeldungen“ stornieren: {{ frontend_url }}/melder</p>{% endif %}
 {{ outro }}
 {% endblock %}

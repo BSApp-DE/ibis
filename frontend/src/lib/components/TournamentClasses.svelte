@@ -148,7 +148,7 @@
 	<span>
 		{$_('turniere.classes_count', { values: { count: allowedCount, total: classes.length } })}
 	</span>
-	<Button size="sm" color="link" class="p-0" onclick={() => (showList = !showList)}>
+	<Button type="button" size="sm" color="link" class="p-0" onclick={() => (showList = !showList)}>
 		<Icon name={showList ? 'chevron-up' : 'chevron-down'} class="me-1" />{showList
 			? $_('turniere.classes_hide')
 			: $_('turniere.classes_edit')}
@@ -169,10 +169,22 @@
 							</span>
 						</th>
 						<th class="text-end text-nowrap fw-normal">
-							<Button size="sm" color="link" class="p-0 me-2" onclick={() => setAllowed(ids, true)}>
+							<Button
+								type="button"
+								size="sm"
+								color="link"
+								class="p-0 me-2"
+								onclick={() => setAllowed(ids, true)}
+							>
 								{$_('turniere.classes_all')}
 							</Button>
-							<Button size="sm" color="link" class="p-0" onclick={() => setAllowed(ids, false)}>
+							<Button
+								type="button"
+								size="sm"
+								color="link"
+								class="p-0"
+								onclick={() => setAllowed(ids, false)}
+							>
 								{$_('turniere.classes_none')}
 							</Button>
 						</th>
@@ -236,6 +248,7 @@
 					{/if}
 					<td class="text-end text-nowrap">
 						<Button
+							type="button"
 							size="sm"
 							color="outline-secondary"
 							title={$_('turniere.custom_edit')}
@@ -244,6 +257,7 @@
 							<Icon name="pencil" />
 						</Button>
 						<Button
+							type="button"
 							size="sm"
 							color="outline-danger"
 							disabled={!!c.registration_count}
@@ -261,7 +275,7 @@
 	</Table>
 {/if}
 <div class="d-flex flex-wrap gap-2">
-	<Button size="sm" color="outline-primary" onclick={() => openEditor(-1)}>
+	<Button type="button" size="sm" color="outline-primary" onclick={() => openEditor(-1)}>
 		<Icon name="plus-lg" class="me-1" />{$_('turniere.custom_add')}
 	</Button>
 	{#if templates.length > 0}
@@ -280,6 +294,7 @@
 							<span class="text-muted small ms-1">{setupLabel(t)}</span>
 						</DropdownItem>
 						<Button
+							type="button"
 							size="sm"
 							color="link"
 							class="text-danger px-2"
@@ -353,6 +368,7 @@
 				{/each}
 			</Input>
 			<Button
+				type="button"
 				size="sm"
 				color="link"
 				onclick={() => draftClasses.forEach((c) => toggleBase(c.id, true))}
@@ -360,6 +376,7 @@
 				{$_('turniere.classes_all')}
 			</Button>
 			<Button
+				type="button"
 				size="sm"
 				color="link"
 				onclick={() => draftClasses.forEach((c) => toggleBase(c.id, false))}
@@ -393,8 +410,10 @@
 		</div>
 	</ModalBody>
 	<ModalFooter>
-		<Button color="secondary" onclick={() => (editIndex = null)}>{$_('admin.cancel')}</Button>
-		<Button color="primary" disabled={!draftValid} onclick={saveDraft}>
+		<Button type="button" color="secondary" onclick={() => (editIndex = null)}
+			>{$_('admin.cancel')}</Button
+		>
+		<Button type="button" color="primary" disabled={!draftValid} onclick={saveDraft}>
 			{$_('turniere.custom_apply')}
 		</Button>
 	</ModalFooter>

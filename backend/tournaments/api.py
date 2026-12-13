@@ -76,6 +76,7 @@ def _to_dict(t: Tournament, full: bool = True) -> dict:
                 {**_class_fields(c), 'id': c.id, 'registration_count': c.registrations.count()}
                 for c in t.custom_classes.prefetch_related('base_classes')
             ],
+            registration_count=t.registrations.filter(status='AKTIV').count(),
             value1_label=t.value1_label,
             value1_type=t.value1_type,
             value2_enabled=t.value2_enabled,
@@ -344,9 +345,13 @@ class TournamentController:
         merged = SimpleNamespace(**{**_to_dict(t), **changes})
         _validate_or_400(merged)
 
+        old_deadline = t.registration_deadline
         with transaction.atomic():
             for key, value in changes.items():
                 setattr(t, key, value.strip() if key == 'document_hint' else value)
+            if t.registration_deadline != old_deadline and not t.deadline_passed():
+                # Meldeschluss verschoben: Verarbeitung und Erinnerung laufen zum neuen Termin erneut
+                t.deadline_processed_at = t.reminder_sent_at = None
             if not t.value2_enabled:
                 t.value2_label, t.value2_type = '', ''
             t.save()
@@ -358,6 +363,8 @@ class TournamentController:
     @route.delete('/{tournament_id}', response={204: None})
     def delete_tournament(self, request, tournament_id: int):
         t = _get_tournament(request.user, tournament_id, 'delete')
+        if t.registrations.exists():
+            raise HttpError(400, 'Zu diesem Turnier gibt es Anmeldungen. Bitte das Turnier absagen statt löschen.')
         t.delete_announcement()
         t.delete()
         return 204, None

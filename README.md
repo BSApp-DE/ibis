@@ -105,6 +105,13 @@ Frontend läuft auf: http://localhost:5173
 - `ALLOWED_HOSTS` konfigurieren
 - SQLite durch PostgreSQL/MySQL ersetzen
 - CORS für das Frontend konfigurieren
+- `FRONTEND_URL` auf die öffentliche Adresse setzen (Links in E-Mails), in `docker-compose.yml` steht `http://localhost:8000`
+
+### Docker: Ablage der SQLite-Datenbank
+
+Die Datenbank liegt im Volume `db_data` unter `/app/data/db.sqlite3` (`DB_PATH`). Früher war das Volume auf `/app/db.sqlite3`
+eingehängt. Wer noch Daten aus einem älteren Container hat, kopiert die Datei vor dem Neustart mit `docker cp` heraus und
+danach nach `/app/data/db.sqlite3`.
 
 ---
 

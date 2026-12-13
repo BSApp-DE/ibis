@@ -107,7 +107,7 @@ def _sample_registration(tournament) -> SimpleNamespace:
         payment_required=with_fee and (tournament is None or tournament.requires_fee),
         payment_purpose=f'{t.title[:60]} – A-0042', confirmed_at=None,
         document_reject_reason='Ergebnis nicht lesbar', rejection_reason='Zum Meldeschluss: Gebühr nicht eingegangen.',
-        document=None, document_status='', payment_confirmed_at=None, registered_by=None,
+        document_required=t.requires_document, document=None, document_status='', payment_confirmed_at=None, registered_by=None,
     )
     return r
 

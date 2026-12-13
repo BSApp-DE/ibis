@@ -168,6 +168,7 @@
 		}
 	}
 
+	let confirmLogo = $state(false);
 	async function removeLogo() {
 		if (!vereinId) return;
 		deletingLogo = true;
@@ -178,6 +179,7 @@
 			toastFromError(e);
 		} finally {
 			deletingLogo = false;
+			confirmLogo = false;
 		}
 	}
 
@@ -257,8 +259,10 @@
 		}
 	}
 
-	async function widerrufeEinladung(einladungId: number) {
-		if (!vereinId) return;
+	let einladungTarget = $state<VereinsEinladung | null>(null);
+	async function widerrufeEinladung() {
+		const einladungId = einladungTarget?.id;
+		if (!vereinId || !einladungId) return;
 		widerrufendId = einladungId;
 		try {
 			await vereineApi.widerrufeEinladung(auth.accessToken!, vereinId, einladungId);
@@ -268,6 +272,7 @@
 			toastFromError(e);
 		} finally {
 			widerrufendId = null;
+			einladungTarget = null;
 		}
 	}
 </script>
@@ -454,7 +459,12 @@
 							{$_('vereine.logo_upload')}
 						</Button>
 						{#if logoUrl}
-							<Button color="outline-danger" size="sm" disabled={deletingLogo} onclick={removeLogo}>
+							<Button
+								color="outline-danger"
+								size="sm"
+								disabled={deletingLogo}
+								onclick={() => (confirmLogo = true)}
+							>
 								{#if deletingLogo}
 									<Spinner size="sm" class="me-1" />
 								{:else}
@@ -541,7 +551,7 @@
 										color="outline-danger"
 										size="sm"
 										disabled={widerrufendId === einladung.id}
-										onclick={() => widerrufeEinladung(einladung.id)}
+										onclick={() => (einladungTarget = einladung)}
 										title={$_('vereine.einladung_widerrufen')}
 									>
 										{#if widerrufendId === einladung.id}
@@ -603,6 +613,28 @@
 	loading={removingBenutzerId !== null}
 	onConfirm={confirmRemoveBenutzer}
 	onCancel={() => (removeBenutzerTarget = null)}
+/>
+
+<ConfirmModal
+	open={confirmLogo}
+	title={$_('vereine.logo_delete')}
+	message={$_('vereine.logo_delete_confirm', { values: { name } })}
+	loading={deletingLogo}
+	onConfirm={removeLogo}
+	onCancel={() => (confirmLogo = false)}
+/>
+
+<ConfirmModal
+	open={einladungTarget !== null}
+	title={$_('vereine.einladung_widerrufen')}
+	message={$_('vereine.einladung_widerrufen_confirm', {
+		values: { email: einladungTarget?.email ?? '' }
+	})}
+	confirmLabel={$_('vereine.einladung_widerrufen')}
+	confirmIcon="x-lg"
+	loading={widerrufendId !== null}
+	onConfirm={widerrufeEinladung}
+	onCancel={() => (einladungTarget = null)}
 />
 
 <style>

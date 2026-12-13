@@ -9,31 +9,37 @@
 	interface Props {
 		federations: Federation[];
 		archer?: MyArcher | null;
+		/** Vorbelegung ohne Sperre von Verband/Mitgliedsnummer (Nachmeldung: zurück zur Eingabe) */
+		initial?: ArcherInput | null;
+		submitLabel?: string;
 		saving?: boolean;
 		onsave: (data: ArcherInput) => void;
 		oncancel?: () => void;
 	}
-	let { federations, archer = null, saving = false, onsave, oncancel }: Props = $props();
+	let {
+		federations,
+		archer = null,
+		initial = null,
+		submitLabel = '',
+		saving = false,
+		onsave,
+		oncancel
+	}: Props = $props();
+	// svelte-ignore state_referenced_locally
+	const start = archer ?? initial;
 
 	const thisYear = new Date().getFullYear();
 	// svelte-ignore state_referenced_locally
 	let federationId = $state(
-		archer?.federation_id ?? federations.find((f) => f.is_default)?.id ?? federations[0]?.id ?? 0
+		start?.federation_id ?? federations.find((f) => f.is_default)?.id ?? federations[0]?.id ?? 0
 	);
-	// svelte-ignore state_referenced_locally
-	let memberNo = $state(archer?.member_no ?? '');
-	// svelte-ignore state_referenced_locally
-	let lastName = $state(archer?.last_name ?? '');
-	// svelte-ignore state_referenced_locally
-	let firstName = $state(archer?.first_name ?? '');
-	// svelte-ignore state_referenced_locally
-	let birthYear = $state<number | null>(archer?.birth_year ?? null);
-	// svelte-ignore state_referenced_locally
-	let gender = $state<'M' | 'W'>(archer?.gender ?? 'M');
-	// svelte-ignore state_referenced_locally
-	let clubName = $state(archer?.club_name ?? '');
-	// svelte-ignore state_referenced_locally
-	let promotionTarget = $state<PromotionTarget>(archer?.promotion_target ?? '');
+	let memberNo = $state(start?.member_no ?? '');
+	let lastName = $state(start?.last_name ?? '');
+	let firstName = $state(start?.first_name ?? '');
+	let birthYear = $state<number | null>(start?.birth_year ?? null);
+	let gender = $state<'M' | 'W'>(start?.gender ?? 'M');
+	let clubName = $state(start?.club_name ?? '');
+	let promotionTarget = $state<PromotionTarget>(start?.promotion_target ?? '');
 
 	const federation = $derived(federations.find((f) => f.id === Number(federationId)));
 	const memberNoValid = $derived.by(() => {
@@ -151,7 +157,7 @@
 			>
 		{/if}
 		<Button type="submit" color="primary" disabled={saving || !memberNoValid}>
-			{#if saving}<Spinner size="sm" class="me-1" />{/if}{$_('melder.save_archer')}
+			{#if saving}<Spinner size="sm" class="me-1" />{/if}{submitLabel || $_('melder.save_archer')}
 		</Button>
 	</div>
 </form>
