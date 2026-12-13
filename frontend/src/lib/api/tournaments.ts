@@ -30,6 +30,8 @@ export interface TournamentListItem {
 	registration_deadline: string;
 	location: string;
 	has_announcement: boolean;
+	/** öffentlich = Turnierliste und Kalender auf der Startseite; sonst nur über den Anmeldelink */
+	is_public: boolean;
 	status: TournamentStatus;
 }
 
@@ -39,6 +41,7 @@ export interface Tournament extends TournamentListItem {
 	forwarding_enabled: boolean;
 	forwarding_target: string;
 	allow_multiple_starts: boolean;
+	is_public: boolean;
 	requires_document: boolean;
 	document_hint: string;
 	fee_enabled: boolean;
@@ -70,6 +73,7 @@ export interface TournamentData {
 	forwarding_enabled: boolean;
 	forwarding_target: string;
 	allow_multiple_starts: boolean;
+	is_public: boolean;
 	requires_document: boolean;
 	document_hint: string;
 	fee_enabled: boolean;

@@ -86,6 +86,7 @@
 	let forwardingEnabled = $state(false);
 	let forwardingTarget = $state('');
 	let allowMultipleStarts = $state(false);
+	let isPublic = $state(true);
 	// Eingangsvoraussetzungen (01, 3.3.2)
 	let requiresDocument = $state(false);
 	let documentHint = $state('');
@@ -242,6 +243,7 @@
 				forwardingEnabled = t.forwarding_enabled;
 				forwardingTarget = t.forwarding_target;
 				allowMultipleStarts = t.allow_multiple_starts;
+				isPublic = t.is_public;
 				requiresDocument = t.requires_document;
 				documentHint = t.document_hint;
 				feeEnabled = t.fee_enabled;
@@ -295,7 +297,10 @@
 			location = ex.location;
 			filled.push('location');
 		}
-		if (ex.kind === 'VEREINSMEISTERSCHAFT') forwardingEnabled = true;
+		if (ex.kind === 'VEREINSMEISTERSCHAFT') {
+			forwardingEnabled = true;
+			isPublic = false;
+		}
 		prefilled = new Set(filled);
 	}
 
@@ -392,7 +397,11 @@
 	});
 
 	function onKindChange() {
-		if (kind === 'VEREINSMEISTERSCHAFT') forwardingEnabled = true;
+		if (kind === 'VEREINSMEISTERSCHAFT') {
+			forwardingEnabled = true;
+			// Vereinsmeisterschaften sind meist intern; beim Anlegen nicht öffentlich vorbelegen
+			if (isNew) isPublic = false;
+		}
 	}
 
 	function fmtDate(iso: string): string {
@@ -418,6 +427,7 @@
 			forwarding_enabled: forwardingEnabled,
 			forwarding_target: forwardingEnabled ? forwardingTarget.trim() : '',
 			allow_multiple_starts: allowMultipleStarts,
+			is_public: isPublic,
 			requires_document: requiresDocument,
 			document_hint: requiresDocument ? documentHint.trim() : '',
 			fee_enabled: feeEnabled,
@@ -882,6 +892,15 @@
 							<Icon name="sliders" class="me-1" />{$_('turniere.section_options')}
 						</CardHeader>
 						<CardBody>
+							<FormGroup>
+								<Input
+									id="is_public"
+									type="switch"
+									bind:checked={isPublic}
+									label={$_('turniere.is_public')}
+								/>
+								<div class="form-text">{$_('turniere.is_public_hint')}</div>
+							</FormGroup>
 							<FormGroup>
 								<Input
 									id="forwarding_enabled"

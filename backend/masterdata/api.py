@@ -9,9 +9,10 @@ from django.conf import settings
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 
-from .models import AgeClass, ClassSetup, CompetitionClass, Discipline, Federation, sport_year_for
+from .models import AgeClass, ClassSetup, CompetitionClass, CompetitionRule, Discipline, Federation, sport_year_for
 from .schemas import (
     AgeClassSchema,
+    ClassTableSchema,
     CompetitionClassSchema,
     DisciplineSchema,
     FederationSchema,
@@ -35,6 +36,59 @@ def _years(a: AgeClass, sport_year: int) -> dict:
     }
 
 
+def _sport_year_start(year: int) -> datetime.date:
+    month = getattr(settings, 'SPORT_YEAR_START_MONTH', 10)
+    return datetime.date(year - 1 if month > 1 else year, month, 1)
+
+
+def _cell(s: ClassSetup) -> dict:
+    return {
+        'championship': s.championship, 'arrows': s.arrows, 'distance_label': s.distance_label, 'face': s.face,
+        'face_option': s.face_option, 'peg': s.peg, 'team': s.team, 'merged_into': s.merged_into,
+    }
+
+
+def _row_label(c: CompetitionClass, pair: bool) -> str:
+    a = c.age_class
+    if pair:
+        return f'{a.name} m+w'  # getrennte Einzelwertung
+    if not c.gender:
+        return f'{a.name} m/w'  # gemeinsame Einzelwertung
+    return a.name_w if c.gender == 'W' else a.name_m
+
+
+def class_table(sport_year: int) -> dict:
+    """Klassentabelle wie „WSV-Jahrgangsstufen“: je Disziplin die Klassen mit Jahrgängen und je Wettkampf
+    Meisterschaft, Pfeile, Entfernung, Auflage bzw. Pflock und Mannschaft. m/w-Klassen derselben Altersklasse
+    mit gleichen Angaben stehen wie im PDF in einer Zeile („24/25 Schüler C m+w“)."""
+    setups: dict[int, dict[str, dict]] = {}
+    for s in ClassSetup.objects.all():
+        setups.setdefault(s.competition_class_id, {})[s.competition_type] = _cell(s)
+    rules: dict[int, dict[str, str]] = {}
+    for r in CompetitionRule.objects.all():
+        rules.setdefault(r.discipline_id, {})[r.competition_type] = r.spo_ref
+    classes = list(CompetitionClass.objects.select_related('discipline', 'age_class'))
+    out = []
+    for d in Discipline.objects.all():
+        own = [c for c in classes if c.discipline_id == d.id]
+        rows, i = [], 0
+        while i < len(own):
+            c = own[i]
+            nxt = own[i + 1] if i + 1 < len(own) else None
+            pair = (
+                nxt is not None and c.age_class.is_youth and nxt.age_class_id == c.age_class_id
+                and c.gender == 'M' and nxt.gender == 'W' and setups.get(c.id, {}) == setups.get(nxt.id, {})
+            )
+            members = [c, nxt] if pair else [c]
+            rows.append({
+                'numbers': [m.number for m in members], 'label': _row_label(c, pair),
+                'birth_years_label': c.age_class.birth_years_label(sport_year), 'cells': setups.get(c.id, {}),
+            })
+            i += len(members)
+        out.append({'code': d.code, 'name': d.name, 'rules': rules.get(d.id, {}), 'rows': rows})
+    return {'sport_year': sport_year, 'starts_on': _sport_year_start(sport_year).isoformat(), 'disciplines': out}
+
+
 @api_controller('/masterdata', tags=['Stammdaten'], auth=None)
 class MasterdataController:
 
@@ -46,6 +100,11 @@ class MasterdataController:
         starts = datetime.date(year - 1 if month > 1 else year, month, 1)
         ends = datetime.date(starts.year + 1, month, 1) - datetime.timedelta(days=1)
         return {'sport_year': year, 'starts_on': starts.isoformat(), 'ends_on': ends.isoformat()}
+
+    @route.get('/class-table', response=ClassTableSchema)
+    def get_class_table(self, request, sport_year: int | None = None):
+        """Klassentabelle (ersetzt das PDF „WSV-Jahrgangsstufen“), Jahrgänge für das Sportjahr."""
+        return class_table(_sport_year(sport_year))
 
     @route.get('/federations', response=list[FederationSchema])
     def list_federations(self, request):

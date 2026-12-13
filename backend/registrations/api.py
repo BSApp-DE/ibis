@@ -4,6 +4,7 @@
 - `RegistrantController` (`/registrant`): Melder-Login per E-Mail-Link, „Meine Schützen“, Anmeldungen.
 - `TournamentRegistrationController` (`/tournaments/{id}/registrations`, Sportleiter): Teilnehmerliste.
 """
+import datetime
 import re
 from urllib.parse import urlencode
 
@@ -108,11 +109,18 @@ def _published(tournament_id: int) -> Tournament:
 class PublicTournamentController:
 
     @route.get('', response=list[PublicTournamentSchema])
-    def list_tournaments(self, request):
-        """Veröffentlichte Turniere, die noch nicht vorbei sind."""
+    def list_tournaments(self, request, date_from: datetime.date | None = None, date_to: datetime.date | None = None):
+        """Öffentliche, veröffentlichte Turniere. Ohne Zeitraum: die noch nicht vorbei sind; mit Zeitraum
+        (Kalender): alle, die ihn berühren (höchstens ein Jahr). Nicht öffentliche Turniere sind nur über den Link erreichbar."""
         qs = Tournament.objects.select_related('verein').filter(
-            status=Tournament.Status.VEROEFFENTLICHT, date_to__gte=timezone.localdate(),
+            status=Tournament.Status.VEROEFFENTLICHT, is_public=True,
         ).order_by('date_from', 'title')
+        if date_from is None and date_to is None:
+            qs = qs.filter(date_to__gte=timezone.localdate())
+        else:
+            if date_from is None or date_to is None or not 0 <= (date_to - date_from).days <= 400:
+                raise HttpError(400, 'Ungültiger Zeitraum.')
+            qs = qs.filter(date_to__gte=date_from, date_from__lte=date_to)
         return [_public_dict(t) for t in qs]
 
     @route.get('/{tournament_id}', response=PublicTournamentSchema)

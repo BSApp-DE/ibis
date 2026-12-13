@@ -155,6 +155,11 @@ class ClassSetup(models.Model):
     face = models.CharField(max_length=20, blank=True, default='')  # „122 cm“, „80er Spot“, „Spots“
     peg = models.CharField(max_length=10, blank=True, default='')  # Feld/3D: gelb, blau, rot
     merged_into = models.CharField(max_length=20, blank=True, default='')
+    # Weitere Angaben der WSV-Tabelle (nur Anzeige, Seite „Wettkampfklassen“)
+    championship = models.CharField(max_length=20, blank=True, default='')  # „bis Meisterschaft“: LM, DM, LM/DM, DM m/w
+    arrows = models.CharField(max_length=20, blank=True, default='')  # „2x 36“, „2x/1x 36“
+    team = models.CharField(max_length=20, blank=True, default='')  # Mannschaft: M, gem. M, M*, b10+11
+    face_option = models.CharField(max_length=30, blank=True, default='')  # „wahlweise Vegas-Spot“
 
     class Meta:
         constraints = [
@@ -165,6 +170,24 @@ class ClassSetup(models.Model):
 
     def __str__(self):
         return f'{self.competition_class.number} {self.competition_type}: {self.distance_label} {self.face or self.peg}'
+
+
+class CompetitionRule(models.Model):
+    """Regelwerksverweis je Disziplin und Wettkampf (Spaltenkopf der WSV-Tabelle, z. B. „6.10.“ oder „RP (6.17.)“)."""
+
+    discipline = models.ForeignKey(Discipline, on_delete=models.CASCADE, related_name='rules')
+    competition_type = models.CharField(max_length=20, choices=ClassSetup.CompetitionType.choices)
+    spo_ref = models.CharField(max_length=30)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['discipline', 'competition_type'], name='uniq_competition_rule'),
+        ]
+        verbose_name = 'Regelwerksverweis'
+        verbose_name_plural = 'Regelwerksverweise'
+
+    def __str__(self):
+        return f'{self.discipline.code} {self.competition_type}: {self.spo_ref}'
 
 
 @dataclass

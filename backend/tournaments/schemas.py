@@ -63,6 +63,7 @@ class TournamentSchema(BaseModel):
     registration_deadline: datetime.date
     location: str
     has_announcement: bool
+    is_public: bool
     announcement_filename: str
     extraction: dict | None = None
     forwarding_enabled: bool
@@ -99,6 +100,7 @@ class TournamentListSchema(BaseModel):
     registration_deadline: datetime.date
     location: str
     has_announcement: bool
+    is_public: bool
     status: str
 
 
@@ -113,6 +115,7 @@ class _TournamentFields(BaseModel):
     # Ohne Zeitzone = Ortszeit (Europe/Berlin)
     registration_deadline: datetime.date
     location: str = Field(min_length=1, max_length=1000)
+    is_public: bool = True
     forwarding_enabled: bool = False
     forwarding_target: str = Field(default='', max_length=100)
     allow_multiple_starts: bool = False
@@ -146,6 +149,7 @@ class UpdateTournamentSchema(BaseModel):
     sport_year: int | None = None
     registration_deadline: datetime.date | None = None
     location: str | None = Field(default=None, min_length=1, max_length=1000)
+    is_public: bool | None = None
     forwarding_enabled: bool | None = None
     forwarding_target: str | None = Field(default=None, max_length=100)
     allow_multiple_starts: bool | None = None

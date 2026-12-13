@@ -67,7 +67,7 @@
 	}
 </script>
 
-<Navbar expand="md" class="bg-body border-bottom px-3 px-md-4 sticky-top">
+<Navbar expand="md" class="bg-body border-bottom px-3 px-md-4 sticky-top d-print-none">
 	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
 		<img src={logo} alt="Ibis Logo" height="38" width="38" class="rounded" />
 		<span class="fw-semibold">Ibis</span>
@@ -78,6 +78,9 @@
 		<Nav class="me-auto align-items-md-center gap-md-1 py-2 py-md-0" navbar>
 			<NavItem>
 				<NavLink href="/turniere" onclick={closeNav}>{$_('nav.tournaments')}</NavLink>
+			</NavItem>
+			<NavItem>
+				<NavLink href="/klassen" onclick={closeNav}>{$_('nav.classes')}</NavLink>
 			</NavItem>
 			{#if registrant.isLoggedIn}
 				<NavItem>

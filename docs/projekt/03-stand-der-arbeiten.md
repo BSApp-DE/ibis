@@ -29,12 +29,14 @@ Neueste Einträge oben.
 - **Eingangsvoraussetzungen umgesetzt** (2026-12-13): Schießzettel (Upload, Prüfung durch den Sportleiter), Gebühr nach Klassengruppe × Zugehörigkeit,
   Gebühr vor Ort, vorläufig → finale Bestätigung, Ablehnung zum Meldeschluss, Erinnerungsmail 3 Tage vorher (01, 3.3.2; 02a, 4.3a).
 - **Klassenauswahl je Turnier umgesetzt** (2026-12-13): WSV-Klassen abwählbar, eigene Klassen (Wahlklassen) mit Vorlagen je Verein (01, 3.4).
+- **Öffentliche Turniere und Klassentabelle umgesetzt** (2026-12-13): Flag „öffentlich“, Startseite mit Liste/Kalender, Seite `/klassen` statt PDF.
 - Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse?
 
 ## Entscheidungslog
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Turnier „öffentlich ja/nein“: öffentliche in Liste/Kalender auf der Startseite, nicht öffentliche nur über den Link; Klassentabelle `/klassen` ersetzt das PDF „WSV-Jahrgangsstufen“ | Vorgabe Auftraggeber |
 | 2026-12-13 | Zugelassene Klassen je Turnier: alle WSV-Klassen vorbelegt, abwählbar; abgewählte Klasse = keine Anmeldung (keine Ausweichregel); eigene Klassen als Wahlklassen auf Basis von WSV-Klassen, Vorlagen je Verein | Vorgabe Auftraggeber (z. B. 40er Vollscheibe ohne Weitermeldung); ersetzt „keine Auswahl angebotener Klassen“ |
 | 2026-12-13 | Klassen ohne Gültigkeit (alle gelten immer); Sportjahr des Turniers aus dem Termin vorbelegt, aber editierbar (±1 Jahr) | Vorgabe Auftraggeber: Turniere können schon zum folgenden Sportjahr zählen |
 | 2026-12-13 | Klassen sind altersabhängig, nicht jahresabhängig; Jahrgänge werden je Sportjahr berechnet; Referenz = Sportjahr des Turniers (aus dem Termin, Beginn 1. Oktober) | Vorgabe Auftraggeber; kein Modell `SportYear`, keine Klassentabelle je Jahr |
@@ -112,6 +114,14 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – Öffentliche Turniere, Kalender, Klassentabelle
+- `Tournament.is_public` (Standard true, neue Vereinsmeisterschaften false). Öffentliche Liste und Kalender zeigen nur öffentliche Turniere;
+  nicht öffentliche bleiben über Anmeldelink/QR-Code erreichbar. In der Verwaltungsliste mit Symbol „nicht öffentlich“ markiert.
+- Startseite: Begrüßung mit Kurzbeschreibung und Schaltflächen, darunter „Kommende Turniere“ als Liste oder Monatskalender.
+- Klassentabelle: Meisterschaft, Pfeile, Mannschaft und Vegas-Spot aus dem PDF ausgelesen (`masterdata/0009`), Regelwerksverweise als
+  `CompetitionRule`. Öffentliche Seite `/klassen` (auch im Menü), ersetzt `/verwaltung/klassen`.
+- Offen: Soll die farbige Markierung „neu ab Sportjahr“ übernommen werden? Randnotizen des Verbands pflegen (z. B. als Freitext je Sportjahr)?
 
 ### 2026-12-13 – Wettkampfklassen je Turnier
 - Turniermaske: Karte „Wettkampfklassen“ mit allen WSV-Klassen (Jahrgänge zum Sportjahr, Entfernung/Auflage zum Wettkampf), je Disziplin

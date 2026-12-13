@@ -51,6 +51,7 @@ def _to_dict(t: Tournament, full: bool = True) -> dict:
         'registration_deadline': t.registration_deadline,
         'location': t.location,
         'has_announcement': bool(t.announcement_pdf),
+        'is_public': t.is_public,
         'status': t.status,
     }
     if full:
@@ -323,7 +324,7 @@ class TournamentController:
         excluded = changes.pop('excluded_class_ids', None)
         customs = changes.pop('custom_classes', None)
         for key in ('title', 'kind', 'competition_type', 'date_from', 'location', 'value1_label',
-                    'value1_type', 'forwarding_enabled', 'allow_multiple_starts', 'value2_enabled',
+                    'value1_type', 'forwarding_enabled', 'allow_multiple_starts', 'is_public', 'value2_enabled',
                     'requires_document', 'fee_enabled', 'fee_on_site'):
             if key in changes and changes[key] is None:
                 raise HttpError(400, f'Feld „{key}“ darf nicht leer sein.')

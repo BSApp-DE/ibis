@@ -74,6 +74,8 @@ class Tournament(models.Model):
     announcement_filename = models.CharField(max_length=255, blank=True, default='')
     extraction = models.JSONField(null=True, blank=True)
 
+    # Öffentlich = in Turnierliste und Kalender auf der Startseite; sonst nur über den Anmeldelink erreichbar
+    is_public = models.BooleanField(default=True)
     forwarding_enabled = models.BooleanField(default=False)
     forwarding_target = models.CharField(max_length=100, blank=True, default='')
     allow_multiple_starts = models.BooleanField(default=False)

@@ -75,6 +75,9 @@ Bewusst **nicht** im Umfang ✅:
   Der Sportleiter veröffentlicht es mit einem Klick. Danach zeigt die Turniermaske den **Link zur Anmeldung** als Text (mit Kopieren)
   und als **QR-Code** (Download als PNG und als SVG für den Druck), z. B. für Mail, Vereinsseite oder Aushang.
   Der Link führt direkt zum Anmeldeformular des Turniers.
+- ✅ **Öffentlich ja/nein** (2026-12-13): Ein Turnier ist entweder **öffentlich** (steht in der Turnierliste und im Kalender auf der
+  Startseite, Schützen melden sich darüber an) oder **nicht öffentlich** (nur über den Anmeldelink bzw. QR-Code erreichbar, z. B. für
+  Vereinsmeisterschaften). Vorbelegt ist „öffentlich“, bei neuen Vereinsmeisterschaften „nicht öffentlich“.
 - ❓ Welche Felder sind Pflicht? Was passiert, wenn die Erkennung scheitert (gescanntes Bild-PDF)? Vorschlag: manuelle Eingabe.
 
 ### 3.3 Anmeldung
@@ -246,6 +249,11 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
   (Sportjahr 2027) schon in der nächsthöheren Klasse starten als im September 2026.
 - ✅ Die Klassen sind als Stammdaten angelegt (Seite „Wettkampfklassen“ unter Verwaltung, Jahrgänge je Sportjahr).
   Klassen haben **keine Gültigkeit**: Alle Klassen gelten in jedem Sportjahr.
+- ✅ **Klassentabelle ersetzt das PDF „WSV-Jahrgangsstufen“** (2026-12-13): Öffentliche Seite `/klassen` im Aufbau des PDFs. Je Disziplin
+  die Klassen mit Jahrgängen zum gewählten Sportjahr, je Wettkampf (Freien, Halle, Feld, 3D) „bis Meisterschaft“, Pfeile, Entfernung,
+  Auflage bzw. Pflock und Mannschaft, Regelwerksverweis im Spaltenkopf, Legende und Hinweise. Filter nach Disziplin und Wettkampf,
+  Druck im Querformat. m/w-Jugendklassen mit gleichen Angaben stehen wie im PDF in einer Zeile („24/25 Schüler C m+w“).
+  Nicht übernommen: die farbige Markierung „neu ab Sportjahr 2027“ und jahresbezogene Randnotizen des Verbands.
 
 ### 3.5 Ergebniserfassung ✅
 - Je Anmeldung **ein Ergebnis**, bestehend aus **einem Wert**, optional einem **zweiten Wert**.
@@ -290,6 +298,10 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 ### 3.8 Startseite ✅ (2026-12-13)
 
 Die Startseite hat drei Bereiche, von oben nach unten:
+
+**0. Öffentliche Turniere als Liste oder Kalender (für alle)** ✅ umgesetzt (2026-12-13)
+- Alle **öffentlichen** veröffentlichten Turniere (3.2), umschaltbar zwischen **Liste** (anstehende, nach Datum) und **Monatskalender**
+  (mehrtägige Turniere an jedem Tag). Klick führt zur Anmeldeseite. Die gewählte Ansicht merkt sich der Browser.
 
 **1. Nächste Turniere (nur für angemeldete Benutzer)**
 - Ganz oben stehen die **nächsten Turniere, nach Datum sortiert** (früheste zuerst). Ein Klick führt **direkt** zum Turnier.

@@ -80,7 +80,7 @@
 							title: $_('verwaltung.klassen_title'),
 							desc: $_('verwaltung.klassen_desc'),
 							icon: 'list-ol',
-							href: '/verwaltung/klassen',
+							href: '/klassen',
 							visible: canSeeKlassen
 						}
 					]

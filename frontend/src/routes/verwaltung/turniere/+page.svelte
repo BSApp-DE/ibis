@@ -140,6 +140,9 @@
 					<Badge color={statusColor[row.status] ?? 'secondary'}>
 						{$_(`turniere.statuses.${row.status}`)}
 					</Badge>
+					{#if !row.is_public}
+						<Icon name="eye-slash" class="text-muted ms-1" title={$_('turniere.not_public')} />
+					{/if}
 				{:else}
 					{(row as unknown as Record<string, unknown>)[key] ?? ''}
 				{/if}

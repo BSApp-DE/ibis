@@ -38,6 +38,36 @@ export interface Discipline {
 	name: string;
 }
 
+/** Zelle der Klassentabelle (Klasse × Wettkampf) wie im PDF „WSV-Jahrgangsstufen“. */
+export interface ClassTableCell {
+	championship: string;
+	arrows: string;
+	distance_label: string;
+	face: string;
+	face_option: string;
+	peg: string;
+	team: string;
+	/** „10/11“ = gewertet bei Klasse 10 (m) bzw. 11 (w); leer = eigene Angaben */
+	merged_into: string;
+}
+
+export interface ClassTable {
+	sport_year: number;
+	starts_on: string;
+	disciplines: {
+		code: string;
+		name: string;
+		/** Regelwerksverweis je Wettkampf, z. B. „6.10.“ */
+		rules: Record<string, string>;
+		rows: {
+			numbers: number[];
+			label: string;
+			birth_years_label: string;
+			cells: Record<string, ClassTableCell>;
+		}[];
+	}[];
+}
+
 /** Stammdaten sind öffentlich (keine personenbezogenen Daten). */
 export const masterdataApi = {
 	/** Sportjahr zu einem Datum (Standard: heute). Die Regel liegt nur im Backend. */
@@ -47,6 +77,10 @@ export const masterdataApi = {
 	federations: () => apiClient.get<Federation[]>('/masterdata/federations'),
 
 	disciplines: () => apiClient.get<Discipline[]>('/masterdata/disciplines'),
+
+	/** Klassentabelle (ersetzt das PDF „WSV-Jahrgangsstufen“) mit den Jahrgängen des Sportjahrs. */
+	classTable: (sportYear: number) =>
+		apiClient.get<ClassTable>(`/masterdata/class-table?sport_year=${sportYear}`),
 
 	/** Wettkampfklassen mit den Jahrgängen des Sportjahrs. */
 	classes: (sportYear?: number, competitionType?: string) => {

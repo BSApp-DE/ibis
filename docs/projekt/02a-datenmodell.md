@@ -139,10 +139,16 @@ Alter = Sportjahr − Geburtsjahr, `birth_years(sport_year)`. Referenz ist das *
 | face | Char | „122 cm“, „80er Spot“, „Spots“ (Halle/Freien) |
 | peg | Char | „gelb“, „blau“, „rot“ (Feld/3D) |
 | merged_into | Char | „bXXX“: „10/11“ = bei 10 (m) bzw. 11 (w) gewertet, schießt wie diese |
+| championship, arrows, team | Char | ✅ nur Anzeige (Klassentabelle): „bis Meisterschaft“ (LM, DM, LM/DM, DM m/w), Pfeile („2x 36“), Mannschaft (M, gem. M, M*, b10+11). Data-Migration `0009` |
+| face_option | Char | „wahlweise Vegas-Spot“ (im PDF „40 cm *“) |
+
+**CompetitionRule** ✅: Regelwerksverweis je Disziplin und Wettkampf (Spaltenkopf im PDF, z. B. „6.10.“, „RP (6.17.)“),
+UNIQUE(discipline, competition_type).
 
 - `shooting_setup(class, competition_type, gender)` löst Zusammenlegungen auf. Fehlt ein Eintrag (z. B. Traditioneller Bogen in der
   Halle), gibt es keine Angabe.
-- API (öffentlich, nur lesen): `GET /api/masterdata/sport-year?date=`, `/disciplines`, `/age-classes?sport_year=`, `/classes?sport_year=`.
+- API (öffentlich, nur lesen): `GET /api/masterdata/sport-year?date=`, `/disciplines`, `/age-classes?sport_year=`, `/classes?sport_year=&competition_type=`,
+  `/class-table?sport_year=` (Klassentabelle wie das PDF; m/w-Jugendklassen mit gleichen Angaben in einer Zeile).
 
 ### 3.3 Turnier (`tournaments`)
 
@@ -159,6 +165,7 @@ Alter = Sportjahr − Geburtsjahr, `birth_years(sport_year)`. Referenz ist das *
 | date_from / date_to | Date / Date | date_to = date_from bei eintägigen Turnieren; Liga: erster bis letzter Wettkampftag; Vereinsmeisterschaft: Zeitraum |
 | registration_deadline | Date | Meldeschluss, **immer ein ganzer Tag** (keine Uhrzeit). Anmeldung bis einschließlich dieses Tages (Ortszeit) |
 | location | Text | Freitext inkl. Adresse |
+| is_public | Bool, Standard true | ✅ öffentlich = Turnierliste und Kalender auf der Startseite; sonst nur über den Anmeldelink. Neue Vereinsmeisterschaften: false vorbelegt |
 | sport_year | SmallInt | ✅ Referenz für die Klassenzuordnung. **Vorbelegt** aus `date_from` (`sport_year_for`), **editierbar** (höchstens ±1 Jahr Abweichung), leer = neu berechnen |
 | announcement_pdf | File, optional | unter `MEDIA_ROOT/announcements/` |
 | extraction | JSON | Vorbelegung aus dem PDF: Werte + Fundstellen, nur zur Nachvollziehbarkeit |

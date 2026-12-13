@@ -45,6 +45,38 @@ class CompetitionClassSchema(BaseModel):
     setup_label: str = ''
 
 
+class TableCellSchema(BaseModel):
+    """Eine Zelle der WSV-Tabelle: Klasse × Wettkampf."""
+    championship: str
+    arrows: str
+    distance_label: str
+    face: str
+    face_option: str
+    peg: str
+    team: str
+    merged_into: str  # „b10/11“ ohne „b“: „10/11“
+
+
+class TableRowSchema(BaseModel):
+    numbers: list[int]  # zwei Nummern bei gleich behandeltem m/w-Paar („24/25 Schüler C m+w“)
+    label: str
+    birth_years_label: str
+    cells: dict[str, TableCellSchema]  # Schlüssel: Wettkampf (WA_FREIEN, HALLE, FELD, 3D)
+
+
+class TableDisciplineSchema(BaseModel):
+    code: str
+    name: str
+    rules: dict[str, str]  # Regelwerksverweis je Wettkampf, z. B. „6.10.“
+    rows: list[TableRowSchema]
+
+
+class ClassTableSchema(BaseModel):
+    sport_year: int
+    starts_on: str
+    disciplines: list[TableDisciplineSchema]
+
+
 class SportYearSchema(BaseModel):
     sport_year: int
     starts_on: str

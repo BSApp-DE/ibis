@@ -163,7 +163,11 @@ export interface Participant extends RequirementFields {
 
 /** Öffentlich (ohne Login). */
 export const publicTournamentsApi = {
-	list: () => apiClient.get<PublicTournament[]>('/public/tournaments'),
+	/** Öffentliche Turniere; ohne Zeitraum die anstehenden, mit Zeitraum (Kalender) alle, die ihn berühren. */
+	list: (range?: { from: string; to: string }) =>
+		apiClient.get<PublicTournament[]>(
+			`/public/tournaments${range ? `?date_from=${range.from}&date_to=${range.to}` : ''}`
+		),
 	get: (id: number) => apiClient.get<PublicTournament>(`/public/tournaments/${id}`),
 	announcement: (id: number) => apiClient.getBlob(`/public/tournaments/${id}/announcement`)
 };
