@@ -1,6 +1,6 @@
 # Fachliche Anforderungen
 
-> Stand: 2026-12-03
+> Stand: 2026-12-13
 
 ## 1. Ziel des Systems ✅
 
@@ -255,6 +255,48 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - 💡 Eine Gesamtliste auf einem Tabellenblatt, eine Zeile je Start, sortiert nach Klassennummer und Name.
   Spalten (Vorschlag): Klasse-Nr., Klasse, Disziplin, Landesverband, Mitgliedsnr., Nachname, Vorname, Jahrgang, Geschlecht, Verein, Höhermeldung (ja/nein), E-Mail Melder,
   bei der Ergebnisliste zusätzlich: Wert 1, Wert 2, Platz
+
+### 3.8 Startseite ✅ (2026-12-13)
+
+Die Startseite hat drei Bereiche, von oben nach unten:
+
+**1. Nächste Turniere (nur für angemeldete Benutzer)**
+- Ganz oben stehen die **nächsten Turniere, nach Datum sortiert** (früheste zuerst). Ein Klick führt **direkt** zum Turnier.
+- Es zählen nur Turniere, die noch nicht vorbei sind (Ende ≥ heute).
+- Je Turnier: Datum, Bezeichnung, Ort, Meldeschluss.
+- 💡 Was ein Benutzer sieht und wohin der Klick führt, hängt von der Rolle ab:
+
+  | Rolle | Turniere | Klick führt zu |
+  |---|---|---|
+  | Sportleiter | Turniere **seiner Vereine**, auch Entwürfe (als Entwurf markiert) | Turniermaske; zusätzlich Link zur Teilnehmerliste mit Anzahl der Anmeldungen |
+  | Administrator | alle Turniere | wie Sportleiter |
+  | Melder (per E-Mail-Link angemeldet) | Turniere, zu denen er **Schützen angemeldet** hat | Anmeldeseite des Turniers (dort sieht er seine Anmeldungen und kann weitere Schützen anmelden) |
+
+- 💡 Angezeigt werden die nächsten **5** Turniere. Über „Weitere anzeigen“ lassen sich die folgenden nachladen.
+- 💡 Gibt es keine anstehenden Turniere, erscheint ein kurzer Hinweis mit Link zur Turnierliste (Melder) bzw. zu „Neues Turnier“ (Sportleiter).
+- Besucher ohne Anmeldung sehen diesen Bereich nicht. Für sie gibt es die öffentliche Turnierliste.
+
+**2. Kurzbeschreibung von Ibis (für alle)**
+- Ein kurzer Text, was Ibis ist und kann. Er richtet sich vor allem an Besucher, die zum ersten Mal kommen.
+- 💡 Inhalt (Vorschlag): Ibis ist die Plattform der Vereine für Bogenturniere. Vereine schreiben ihre Turniere mit der Ausschreibung aus.
+  Schützen bzw. Melder melden sich **ohne Konto** per E-Mail-Link an, die Wettkampfklasse ermittelt das System automatisch.
+  Die Ergebnisse werden zentral erfasst und veröffentlicht.
+- Dazu zwei Schaltflächen: **„Turniere ansehen“** (öffentliche Turnierliste) und **„Meine Anmeldungen“** (Melder-Login).
+- 💡 Der Text ist fest in der Anwendung hinterlegt (Deutsch und Englisch). Eine Pflege durch den Administrator ist für später denkbar.
+
+**3. News (für alle, nach dem Vorbild von Bennu)**
+- Kurze, datierte **Neuigkeiten**, z. B. neue Ausschreibungen, Änderungen in der Sportordnung, Hinweise zur Anwendung.
+- Auf der Startseite stehen die **neuesten Beiträge** (💡 Standard: 3) mit Bild, Titel, Datum und kurzem Textauszug.
+  Ein Klick öffnet den ganzen Beitrag. Über **„Alle News anzeigen“** geht es zur Übersicht aller Beiträge (neueste zuerst).
+- Lesen ist **öffentlich ohne Login**.
+- Ein Beitrag hat: **Titel**, **Text** (einfache Formatierung: Absätze, fett, kursiv, Zwischenüberschriften, Listen),
+  **Veröffentlichungsdatum** (Standard heute) und ein optionales **Bild**. Ohne eigenes Bild wird das Ibis-Logo als Platzhalter gezeigt.
+- Beiträge mit einem Datum in der **Zukunft** sind **geplant**. Sie erscheinen erst ab diesem Tag; bis dahin sieht sie nur die Verwaltung.
+- Anlegen, Ändern und Löschen: **nur der Administrator** (wie bei Bennu). Eine Verwaltungsseite listet alle Beiträge mit Status
+  „veröffentlicht“ bzw. „geplant“.
+- Der Ersteller wird intern gespeichert, aber **nie öffentlich** angezeigt.
+- Bilder: JPEG, PNG, WebP oder GIF, höchstens 2 MB. Das System prüft, dass es wirklich ein Bild ist.
+- ❓ Sollen auch Sportleiter News schreiben dürfen, z. B. zu den Turnieren ihres Vereins?
 
 ## 3a. Erste Version (MVP) ✅
 

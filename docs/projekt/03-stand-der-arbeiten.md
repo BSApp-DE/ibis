@@ -50,6 +50,7 @@ Neueste Einträge oben.
 | 2026-12-13 | Keine allgemeine PLZ-Suche für den Ort, nur im Zusammenhang (Ort-Schlüsselwort, Terminzeile, „finden … statt“) | PLZ im Briefkopf (Absender) führte zu falschem Ort |
 | 2026-12-13 | Titel-Fallback = Dateiname (außer Zufalls-ID) | Flyer und Rundschreiben haben keinen erkennbaren Titel |
 | 2026-12-13 | Meldeschluss ist immer ein ganzer Tag, keine Uhrzeit; Anmeldung bis einschließlich dieses Tages | Vorgabe Auftraggeber |
+| 2026-12-13 | Startseite: oben die nächsten Turniere für angemeldete Benutzer (nach Datum, direkt anspringbar), Kurzbeschreibung von Ibis, News-Feed nach Vorbild Bennu | Vorgabe Auftraggeber; Details in 01, 3.8 |
 | 2026-12-03 | Vereinsmodell aus Bennu: `Region`-Hierarchie, `Verein` mit M2M `mitarbeiter`, globale Gruppe „Sportleiter“ mit `manage_own_verein`; ersetzt `Club`/`ClubMembership` | Wunsch Auftraggeber; bewährter Code |
 | 2026-12-03 | Registrierung wie Bennu: Selbstregistrierung mit Vereinsanlage + Captcha; Einladung durch Sportleiter (7 Tage) | Wunsch Auftraggeber |
 | 2026-12-03 | Abweichend von Bennu: Name/Kennung/Region und Anlegen/Löschen von Vereinen nur durch Admin; Sportleiter kann sich nicht selbst entfernen; keine SVG-Logos | Sicherheit, weniger Abhängigkeiten |
@@ -96,6 +97,7 @@ Neueste Einträge oben.
 0. Turniermaske und Anmeldung im Browser durchspielen (Rückmeldung Auftraggeber)
 0a. Eingangsvoraussetzungen: Dokument (Schießzettel), Gebühren, finale Bestätigung, Erinnerungsmail an den Sportleiter
 0b. Nachmeldung und Storno durch den Sportleiter, Excel-Export der Teilnehmerliste
+0c. Startseite: nächste Turniere je Rolle, Kurzbeschreibung, News (01, 3.8; Modell und Seiten noch zu entwerfen)
 
 1. Datenmodell mit dem Auftraggeber abstimmen (`02a-datenmodell.md`, Abschnitt 7)
 2. Erste Version in Arbeitspakete schneiden
@@ -103,6 +105,11 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – Startseite fachlich beschrieben
+- Neuer Abschnitt 01, 3.8: nächste Turniere für angemeldete Benutzer (Sportleiter, Admin, Melder) nach Datum mit direktem Sprung,
+  Kurzbeschreibung von Ibis mit Links zur Turnierliste und zu „Meine Anmeldungen“, News-Feed wie bei Bennu (nur Admin pflegt, öffentlich lesbar).
+- Offen: Dürfen Sportleiter News schreiben?
 
 ### 2026-12-13 – Meldeschluss ohne Uhrzeit
 - `Tournament.registration_deadline` ist jetzt ein Datum (Migration `tournaments/0004` übernimmt den Tag in Ortszeit). PDF-Vorbelegung liest keine Uhrzeit mehr, Maske mit reinem Datumsfeld.
