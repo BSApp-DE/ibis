@@ -11,6 +11,7 @@ from registrations.api import (
     RegistrantController,
     TournamentRegistrationController,
 )
+from registrations.mail_texts_api import TournamentMailTextController, VereinMailTextController
 from tournaments.api import TournamentController
 from user_management.api import GroupController, PermissionController, UserController
 from vereinsverwaltung.api import PublicRegionController, RegionController, VereinController
@@ -33,6 +34,8 @@ api.register_controllers(MasterdataController)
 api.register_controllers(TournamentRegistrationController)
 api.register_controllers(PublicTournamentController)
 api.register_controllers(RegistrantController)
+api.register_controllers(VereinMailTextController)
+api.register_controllers(TournamentMailTextController)
 
 
 class _RefreshIn(Schema):

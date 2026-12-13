@@ -21,6 +21,7 @@ from django.utils import timezone
 from backend.mail_utils import send_branded_mail
 from tournaments.models import Tournament
 
+from . import mail_texts
 from .models import Registration
 
 log = logging.getLogger(__name__)
@@ -61,22 +62,40 @@ def needs_review(r: Registration) -> bool:
     return 'DOKUMENT_OFFEN' in items or 'ZAHLUNG_OFFEN' in items
 
 
-def _mail(r: Registration, subject: str, template: str, **extra) -> None:
-    if r.registered_by is None:
-        return
+TEMPLATES = {
+    'EINGANG_BESTAETIGT': 'emails/anmeldung_eingang.html',
+    'EINGANG_VORLAEUFIG': 'emails/anmeldung_eingang.html',
+    'BESTAETIGT': 'emails/anmeldung_bestaetigt.html',
+    'DOKUMENT_ABGELEHNT': 'emails/dokument_abgelehnt.html',
+    'ABGELEHNT': 'emails/anmeldung_abgelehnt.html',
+}
+
+
+def build_mail(r, kind: str, text: mail_texts.Text | None = None) -> tuple[str, str, dict]:
+    """(Betreff, Template, Kontext) einer Melder-Mail. `text` = abweichender Text (Vorschau), sonst der gültige."""
+    text = text or mail_texts.effective_text(r.tournament, kind)
+    values = mail_texts.values_for(r)
     context = {
         'r': r, 't': r.tournament, 'open_items': [OPEN_ITEM_TEXT[i] for i in open_items(r)],
-        'deadline': r.tournament.registration_deadline, **extra,
+        'deadline': r.tournament.registration_deadline,
+        'intro': mail_texts.to_html(text.intro, values), 'outro': mail_texts.to_html(text.outro, values),
     }
+    subject = mail_texts.substitute(text.subject, values).replace('\n', ' ').strip()[:200]
+    return subject, TEMPLATES[kind], context
+
+
+def _mail(r: Registration, kind: str) -> None:
+    if r.registered_by is None:
+        return
     try:
+        subject, template, context = build_mail(r, kind)
         send_branded_mail(subject, template, context, [r.registered_by.email])
     except Exception:  # Mailfehler dürfen die Aktion nicht zurückrollen
         log.exception('Mail an Melder fehlgeschlagen (Anmeldung %s)', r.id)
 
 
 def send_receipt(r: Registration) -> None:
-    subject = 'Anmeldung bestätigt' if r.confirmed_at else 'Anmeldung eingegangen (vorläufig)'
-    _mail(r, f'{subject}: {r.tournament.title}', 'emails/anmeldung_eingang.html')
+    _mail(r, 'EINGANG_BESTAETIGT' if r.confirmed_at else 'EINGANG_VORLAEUFIG')
 
 
 def maybe_confirm(r: Registration) -> bool:
@@ -85,7 +104,7 @@ def maybe_confirm(r: Registration) -> bool:
         return False
     r.confirmed_at = timezone.now()
     r.save(update_fields=['confirmed_at'])
-    _mail(r, f'Finale Bestätigung der Anmeldung: {r.tournament.title}', 'emails/anmeldung_bestaetigt.html')
+    _mail(r, 'BESTAETIGT')
     return True
 
 
@@ -97,7 +116,7 @@ def unconfirm(r: Registration) -> None:
 
 
 def notify_document_rejected(r: Registration) -> None:
-    _mail(r, f'Schießzettel abgelehnt: {r.tournament.title}', 'emails/dokument_abgelehnt.html')
+    _mail(r, 'DOKUMENT_ABGELEHNT')
 
 
 def rejection_reason(r: Registration) -> str | None:
@@ -134,7 +153,7 @@ def process_deadline(t: Tournament) -> int:
         locked.save(update_fields=['deadline_processed_at'])
         t.deadline_processed_at = locked.deadline_processed_at
     for r in rejected:
-        _mail(r, f'Anmeldung abgelehnt: {r.tournament.title}', 'emails/anmeldung_abgelehnt.html')
+        _mail(r, 'ABGELEHNT')
     return len(rejected)
 
 

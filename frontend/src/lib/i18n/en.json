@@ -602,5 +602,31 @@
 		"payment_confirmed": "Payment confirmed.",
 		"payment_revoked": "Payment confirmation revoked.",
 		"custom_base": "instead of {cls}"
+	},
+	"mailtexte": {
+		"title": "E-mail texts",
+		"title_verein": "E-mail texts for registrations",
+		"hint_vereine": "These texts apply to all tournaments of the club. They can additionally be adjusted per tournament (tournament → e-mail texts). Without an own text, the default text applies.",
+		"hint_tournaments": "Texts for this tournament only. Without an own text, the club text or the default text applies.",
+		"source_TURNIER": "Tournament",
+		"source_VEREIN": "Club",
+		"source_STANDARD": "Default",
+		"subject": "Subject",
+		"intro": "Introduction",
+		"outro": "Closing text",
+		"format_hint": "Blank line = new paragraph, **text** = bold. Placeholders in curly braces are replaced when sending.",
+		"placeholders": "Insert placeholder",
+		"preview": "Preview",
+		"save": "Save",
+		"preview_hint": "Preview with sample data (Max Mustermann, A-0042). Nothing is sent.",
+		"reset_vereine": "Restore default text",
+		"reset_tournaments": "Use club text",
+		"saved": "E-mail text saved.",
+		"reset_done": "Own text removed.",
+		"fixed_EINGANG_BESTAETIGT": "Inserted automatically: registration details (tournament, archer, class, registration number, fee) and the cancellation note.",
+		"fixed_EINGANG_VORLAEUFIG": "Inserted automatically: registration details, open items until the deadline, payment note with amount and reference, upload link and cancellation note.",
+		"fixed_BESTAETIGT": "Inserted automatically: registration details (tournament, archer, class, registration number, fee).",
+		"fixed_DOKUMENT_ABGELEHNT": "Inserted automatically: registration details, reason for rejection and link to upload again before the deadline.",
+		"fixed_ABGELEHNT": "Inserted automatically: registration details and reason for rejection."
 	}
 }

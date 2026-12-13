@@ -184,6 +184,9 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
     aus den Möglichkeiten, die der Sportleiter am Turnier angelegt hat.
 - Der Sportleiter pflegt am Turnier eine **Gebührentabelle** (Klassengruppe × Zugehörigkeit → Betrag). Das System ermittelt bei der
   Anmeldung den Betrag und nennt ihn in der Eingangsbestätigung.
+- ✅ **Gebühr 0 €** (2026-12-13), z. B. für Vereinsmitglieder: Für diese Anmeldung **entfällt die Überweisung** als Voraussetzung
+  (kein Verwendungszweck, keine Zahlungsbestätigung, keine Ablehnung wegen fehlender Zahlung). Ist sonst nichts offen, ist die Anmeldung
+  sofort bestätigt.
 - **Sammelmeldung:** Der Betrag wird **je Teilnehmer** ausgewiesen (dazu die Summe als Hinweis).
 - Ist die Gebühr **bis zum Meldeschluss nicht entrichtet** (Zahlungseingang nicht bestätigt), wird die Anmeldung **abgelehnt**.
   Der Teilnehmer erhält eine Info.
@@ -199,6 +202,17 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
   benachteiligend, weil er nicht mehr reagieren kann. Die Prüfung muss also vor dem Meldeschluss erfolgen.
 - **Erinnerungsmail an den Sportleiter** einige Tage vor dem Meldeschluss (💡 Vorschlag: 3 Tage), wenn noch ungeprüfte Dokumente oder
   unbestätigte Zahlungen offen sind. Die Mail nennt die Anzahl und verlinkt die Ansicht „zu prüfen“.
+
+**Mailtexte anpassen** ✅ (2026-12-13)
+- Die Mails an den Melder (Eingang bestätigt, Eingang vorläufig, Finale Bestätigung, Schießzettel abgelehnt, Anmeldung abgelehnt)
+  haben **anpassbare Texte**: Betreff, Einleitung und Schlusstext. Vorbelegt sind die bisherigen Texte als Standard.
+- Der Sportleiter pflegt die Texte **je Verein** (Vereinsseite) und kann sie **je Turnier** überschreiben (Turnier → „Mailtexte“).
+  Reihenfolge: Turniertext → Vereinstext → Standard. Eigene Texte lassen sich wieder entfernen.
+- Platzhalter: `{vorname}`, `{nachname}`, `{turnier}`, `{termin}`, `{ort}`, `{meldeschluss}`, `{anmeldenummer}`, `{klasse}`,
+  `{gebuehr}`, `{ausrichter}`. Format: Leerzeile = Absatz, `**fett**`. Unbekannte Platzhalter werden beim Speichern abgelehnt.
+- **Pflichtangaben fügt das System immer selbst ein** (Anmeldedaten, offene Punkte, Zahlungshinweis mit Verwendungszweck, Begründungen,
+  Links). Sie können nicht versehentlich gelöscht werden.
+- Vorschau mit Beispieldaten vor dem Speichern. Die Erinnerungsmail an den Sportleiter ist nicht anpassbar.
 
 **Zahlungszuordnung** ✅
 - Das System speichert **keine Bankdaten** (keine IBAN, kein Kontoinhaber). Wohin gezahlt wird, steht in der Ausschreibung

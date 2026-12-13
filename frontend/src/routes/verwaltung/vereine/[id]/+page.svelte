@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MailTextsEditor from '$lib/components/MailTextsEditor.svelte';
 	import { _ } from 'svelte-i18n';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
@@ -398,6 +399,21 @@
 			{/if}
 		</CardBody>
 	</Card>
+
+	{#if !isNew && !loading && vereinId}
+		<Card class="mt-4">
+			<CardHeader class="fw-semibold">
+				<Icon name="envelope" class="me-1" />{$_('mailtexte.title_verein')}
+			</CardHeader>
+			<CardBody>
+				<MailTextsEditor
+					scope="vereine"
+					ownerId={vereinId}
+					canEdit={isAdmin || auth.hasPermission('tournaments.change_tournament')}
+				/>
+			</CardBody>
+		</Card>
+	{/if}
 
 	{#if !isNew && !loading}
 		<!-- ── Logo ──────────────────────────────────────────────────────────── -->

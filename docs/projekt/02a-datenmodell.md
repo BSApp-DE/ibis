@@ -283,7 +283,12 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 | document_reject_reason, document_checked_at / _by | | Begründung geht per Mail an den Melder |
 | | | **UNIQUE(tournament, archer, discipline) WHERE status = AKTIV** |
 
-Verwendungszweck (`payment_purpose`): Turniertitel + Anmeldenummer.
+Verwendungszweck (`payment_purpose`): Turniertitel + Anmeldenummer. `payment_required` = Gebühr als Voraussetzung und Betrag > 0
+(bei 0 € entfällt die Überweisung).
+
+**MailText** ✅ (`registrations`): angepasster Mailtext an Melder. verein FK null **oder** tournament FK null (genau eines),
+kind (`EINGANG_BESTAETIGT`, `EINGANG_VORLAEUFIG`, `BESTAETIGT`, `DOKUMENT_ABGELEHNT`, `ABGELEHNT`), subject(200), intro, outro,
+updated_at/by; UNIQUE(verein, kind) bzw. (tournament, kind). Standardtexte und Platzhalter in `registrations/mail_texts.py`.
 
 ### 3.5 Ergebnisse (`results`)
 

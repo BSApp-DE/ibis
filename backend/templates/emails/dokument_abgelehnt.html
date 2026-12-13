@@ -1,8 +1,9 @@
 {% extends 'emails/base.html' %}
 {% block content %}
-<p style="margin:0 0 16px 0;">Der Schießzettel zu dieser Anmeldung wurde <strong>abgelehnt</strong>:</p>
+{{ intro }}
 {% include 'emails/_anmeldung_details.html' %}
 <p style="margin:0 0 16px 0;"><strong>Begründung:</strong> {{ r.document_reject_reason }}</p>
 <p style="margin:0 0 16px 0;">Bitte lade bis zum Meldeschluss am {{ deadline|date:"d.m.Y" }} einen neuen Schießzettel hoch: {{ frontend_url }}/melder<br>
 Ohne gültigen Schießzettel wird die Anmeldung zum Meldeschluss abgelehnt.</p>
+{{ outro }}
 {% endblock %}

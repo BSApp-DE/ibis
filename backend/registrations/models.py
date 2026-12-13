@@ -226,3 +226,45 @@ class Registration(models.Model):
         self.document_reject_reason = ''
         self.document_checked_at = None
         self.document_checked_by = None
+
+
+class MailText(models.Model):
+    """Angepasster Mailtext (Betreff, Einleitung, Schlusstext) eines Vereins oder eines Turniers.
+
+    Genau eines von `verein`/`tournament` ist gesetzt. Fehlt ein Eintrag, gilt der Vereinstext bzw. der Standard
+    (`mail_texts.KINDS`).
+    """
+
+    class Kind(models.TextChoices):
+        EINGANG_BESTAETIGT = 'EINGANG_BESTAETIGT', 'Eingang, sofort bestätigt'
+        EINGANG_VORLAEUFIG = 'EINGANG_VORLAEUFIG', 'Eingang, vorläufig'
+        BESTAETIGT = 'BESTAETIGT', 'Finale Bestätigung'
+        DOKUMENT_ABGELEHNT = 'DOKUMENT_ABGELEHNT', 'Schießzettel abgelehnt'
+        ABGELEHNT = 'ABGELEHNT', 'Anmeldung abgelehnt'
+
+    verein = models.ForeignKey(
+        'vereinsverwaltung.Verein', null=True, blank=True, on_delete=models.CASCADE, related_name='mail_texts',
+    )
+    tournament = models.ForeignKey(
+        'tournaments.Tournament', null=True, blank=True, on_delete=models.CASCADE, related_name='mail_texts',
+    )
+    kind = models.CharField(max_length=30, choices=Kind.choices)
+    subject = models.CharField(max_length=200)
+    intro = models.TextField(blank=True, default='')
+    outro = models.TextField(blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(verein__isnull=False, tournament__isnull=True) | Q(verein__isnull=True, tournament__isnull=False),
+                name='mail_text_one_owner',
+            ),
+            models.UniqueConstraint(fields=['verein', 'kind'], condition=Q(verein__isnull=False), name='uniq_mail_text_verein'),
+            models.UniqueConstraint(
+                fields=['tournament', 'kind'], condition=Q(tournament__isnull=False), name='uniq_mail_text_tournament',
+            ),
+        ]
+        verbose_name = 'Mailtext'
+        verbose_name_plural = 'Mailtexte'

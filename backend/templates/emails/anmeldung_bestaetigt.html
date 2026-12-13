@@ -1,6 +1,6 @@
 {% extends 'emails/base.html' %}
 {% block content %}
-<p style="margin:0 0 16px 0;"><strong>Finale Bestätigung der Anmeldung:</strong> Alle Eingangsvoraussetzungen sind erfüllt.</p>
+{{ intro }}
 {% include 'emails/_anmeldung_details.html' %}
-<p style="margin:0 0 16px 0;">Wir freuen uns auf den Start!</p>
+{{ outro }}
 {% endblock %}

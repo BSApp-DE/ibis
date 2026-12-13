@@ -36,6 +36,7 @@ Neueste Einträge oben.
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Gebühr 0 € = keine Überweisung als Voraussetzung; Mailtexte (Betreff, Einleitung, Schluss) je Verein, am Turnier überschreibbar; Pflichtangaben fügt das System ein | Vorgabe Auftraggeber |
 | 2026-12-13 | Turnier „öffentlich ja/nein“: öffentliche in Liste/Kalender auf der Startseite, nicht öffentliche nur über den Link; Klassentabelle `/klassen` ersetzt das PDF „WSV-Jahrgangsstufen“ | Vorgabe Auftraggeber |
 | 2026-12-13 | Zugelassene Klassen je Turnier: alle WSV-Klassen vorbelegt, abwählbar; abgewählte Klasse = keine Anmeldung (keine Ausweichregel); eigene Klassen als Wahlklassen auf Basis von WSV-Klassen, Vorlagen je Verein | Vorgabe Auftraggeber (z. B. 40er Vollscheibe ohne Weitermeldung); ersetzt „keine Auswahl angebotener Klassen“ |
 | 2026-12-13 | Klassen ohne Gültigkeit (alle gelten immer); Sportjahr des Turniers aus dem Termin vorbelegt, aber editierbar (±1 Jahr) | Vorgabe Auftraggeber: Turniere können schon zum folgenden Sportjahr zählen |
@@ -114,6 +115,11 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – Gebühr 0 €, anpassbare Mailtexte
+- Gebühr 0 € (z. B. Vereinsmitglieder): keine Überweisung nötig, Anmeldung ggf. sofort bestätigt; Anzeige „kostenfrei“.
+- Mailtexte: Modell `MailText`, Standardtexte in `registrations/mail_texts.py`, Pflege auf der Vereinsseite und unter
+  `/verwaltung/turniere/[id]/mailtexte`, Vorschau mit Beispieldaten. Freitexte werden maskiert (kein Template-Code).
 
 ### 2026-12-13 – Öffentliche Turniere, Kalender, Klassentabelle
 - `Tournament.is_public` (Standard true, neue Vereinsmeisterschaften false). Öffentliche Liste und Kalender zeigen nur öffentliche Turniere;

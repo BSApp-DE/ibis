@@ -603,5 +603,31 @@
 		"payment_confirmed": "Zahlungseingang bestätigt.",
 		"payment_revoked": "Zahlungsbestätigung zurückgenommen.",
 		"custom_base": "statt {cls}"
+	},
+	"mailtexte": {
+		"title": "Mailtexte",
+		"title_verein": "Mailtexte für Anmeldungen",
+		"hint_vereine": "Diese Texte gelten für alle Turniere des Vereins. Am einzelnen Turnier können sie zusätzlich angepasst werden (Turnier → Mailtexte). Ohne eigenen Text gilt der Standardtext.",
+		"hint_tournaments": "Texte nur für dieses Turnier. Ohne eigenen Text gilt der Text des Vereins bzw. der Standardtext.",
+		"source_TURNIER": "Turnier",
+		"source_VEREIN": "Verein",
+		"source_STANDARD": "Standard",
+		"subject": "Betreff",
+		"intro": "Einleitung",
+		"outro": "Schlusstext",
+		"format_hint": "Leerzeile = neuer Absatz, **Text** = fett. Platzhalter in geschweiften Klammern werden beim Versand ersetzt.",
+		"placeholders": "Platzhalter einfügen",
+		"preview": "Vorschau",
+		"save": "Speichern",
+		"preview_hint": "Vorschau mit Beispieldaten (Max Mustermann, A-0042). Es wird nichts verschickt.",
+		"reset_vereine": "Standardtext wiederherstellen",
+		"reset_tournaments": "Vereinstext verwenden",
+		"saved": "Mailtext gespeichert.",
+		"reset_done": "Eigener Text entfernt.",
+		"fixed_EINGANG_BESTAETIGT": "Automatisch eingefügt: Anmeldedaten (Turnier, Schütze, Klasse, Anmeldenummer, Gebühr) und der Hinweis zum Stornieren.",
+		"fixed_EINGANG_VORLAEUFIG": "Automatisch eingefügt: Anmeldedaten, offene Punkte bis zum Meldeschluss, Zahlungshinweis mit Betrag und Verwendungszweck, Link zum Hochladen und Hinweis zum Stornieren.",
+		"fixed_BESTAETIGT": "Automatisch eingefügt: Anmeldedaten (Turnier, Schütze, Klasse, Anmeldenummer, Gebühr).",
+		"fixed_DOKUMENT_ABGELEHNT": "Automatisch eingefügt: Anmeldedaten, Begründung der Ablehnung und Link zum erneuten Hochladen bis zum Meldeschluss.",
+		"fixed_ABGELEHNT": "Automatisch eingefügt: Anmeldedaten und Grund der Ablehnung."
 	}
 }

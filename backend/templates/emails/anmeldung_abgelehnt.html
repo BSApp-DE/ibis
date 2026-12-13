@@ -1,7 +1,7 @@
 {% extends 'emails/base.html' %}
 {% block content %}
-<p style="margin:0 0 16px 0;">Die Anmeldung wurde <strong>abgelehnt</strong>, weil die Eingangsvoraussetzungen zum Meldeschluss nicht erfüllt waren.</p>
+{{ intro }}
 {% include 'emails/_anmeldung_details.html' %}
 <p style="margin:0 0 16px 0;"><strong>Grund:</strong> {{ r.rejection_reason }}</p>
-<p style="margin:0 0 16px 0;">Bei Fragen wende dich bitte an den Ausrichter (Kontakt siehe Ausschreibung).</p>
+{{ outro }}
 {% endblock %}

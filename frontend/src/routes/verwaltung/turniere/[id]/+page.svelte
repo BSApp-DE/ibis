@@ -546,6 +546,13 @@
 			>
 				<Icon name="people" class="me-1" />{$_('teilnehmer.title')}
 			</Button>
+			<Button
+				color="outline-secondary"
+				size="sm"
+				href="/verwaltung/turniere/{tournamentId}/mailtexte"
+			>
+				<Icon name="envelope" class="me-1" />{$_('mailtexte.title')}
+			</Button>
 			{#if savedStatus === 'ENTWURF'}
 				<Button
 					color="success"
