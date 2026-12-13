@@ -29,8 +29,14 @@ Bewusst **nicht** im Umfang ✅:
   (Magic Link). Über den Link kann er sich zu Turnieren anmelden und seine Anmeldungen sehen.
 - **Sportleiter:** hat einen **Account** (Selbstregistrierung mit Vereinsanlage, Einladung durch einen Sportleiter oder Anlage durch den Administrator). Login in **zwei Schritten**:
   1. Benutzername/E-Mail + **Passwort**
-  2. **Anmeldelink per E-Mail** als zweiter Faktor (ersetzt beim Sportleiter den 6-stelligen PIN).
-     ⚠️ Noch nicht umgesetzt: Zurzeit kommt der 6-stellige PIN per E-Mail (oder TOTP).
+  2. **6-stelliger Anmeldecode per E-Mail** (5 Minuten gültig) als zweiter Faktor, wie in Bennu; wahlweise Authenticator-App (TOTP).
+     „Code erneut senden“ höchstens dreimal je Anmeldung, nach drei falschen Eingaben neu anmelden. Der früher geplante Anmeldelink entfällt
+     (2026-12-13).
+  - Nach 10 Fehlversuchen beim Passwort ist die Anmeldung von dieser Internetadresse (IP) 15 Minuten gesperrt. Groß-/Kleinschreibung des
+    Benutzernamens ist egal.
+- ✅ **Passwort vergessen** (2026-12-13, Sportleiter und Administratoren): Benutzername oder E-Mail-Adresse eingeben → Link per E-Mail (1 Stunde,
+  einmalig) → neues Passwort. Die Seite verrät nicht, ob es ein Konto gibt. Danach sind alle Sitzungen beendet, und es geht eine Hinweismail raus.
+  Der zweite Faktor bleibt nötig.
 - ✅ Eine E-Mail-Adresse darf mehrere Teilnehmer anmelden (siehe 3.3.1).
 - ✅ Der Melder kann seine Anmeldungen bis zum Meldeschluss stornieren, danach nur der Sportleiter des Ausrichters
   (siehe [02a-datenmodell.md](02a-datenmodell.md), 4.3).
@@ -391,6 +397,14 @@ Die Startseite hat vier Bereiche, von oben nach unten:
   „veröffentlicht“ bzw. „geplant“.
 - Der Ersteller wird intern gespeichert, aber **nie öffentlich** angezeigt.
 - Bilder: JPEG, PNG, WebP oder GIF, höchstens 2 MB. Das System prüft, dass es wirklich ein Bild ist.
+
+### 3.9 Hilfeseiten ✅ (2026-12-13)
+Für ungeübte Anwender, in einfacher Sprache mit nummerierten Schritten, Hinweisen und häufigen Fragen (Deutsch und Englisch).
+- **Öffentlich** (`/hilfe`, im Menü): Anmeldung von Schützen, vorläufig/bestätigt, Storno, Registrierung eines Vereins, Einladung,
+  Passwort vergessen.
+- **Nur für angemeldete Benutzer** (`/hilfe/verwaltung`, im Benutzermenü und auf der Verwaltungsseite): Turnier anlegen und veröffentlichen,
+  Anmeldungen prüfen, Excel-Exporte, Ergebnisse, Verein, eigenes Konto. Den Abschnitt zu Benutzern und Rollen sieht nur, wer Benutzer verwalten darf.
+- Die Anleitungen nennen die Beschriftungen der Oberfläche wörtlich. Ändert sich ein Ablauf oder eine Beschriftung, wird die Hilfe mit angepasst.
 
 ## 3a. Erste Version (MVP) ✅
 

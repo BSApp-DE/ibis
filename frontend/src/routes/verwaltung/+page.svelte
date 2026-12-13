@@ -108,7 +108,10 @@
 <Container xl class="py-4">
 	<div class="mb-5">
 		<h1 class="h3 mb-1">{$_('verwaltung.title')}</h1>
-		<p class="text-muted mb-0">{$_('verwaltung.subtitle')}</p>
+		<p class="text-muted mb-0">
+			{$_('verwaltung.subtitle')} ·
+			<a href="/hilfe/verwaltung">{$_('hilfe.nav_management')}</a>
+		</p>
 	</div>
 
 	{#each groups as group, i (group.label)}

@@ -1,7 +1,8 @@
+import hashlib
 import uuid
 
 from django.conf import settings
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -14,7 +15,8 @@ from ninja_jwt.tokens import RefreshToken
 from backend.request_utils import get_client_ip, rate_limit_exceeded, rate_limit_record
 from vereinsverwaltung.models import Region, Verein, VereinsEinladung
 
-from . import captcha
+from . import captcha, password_reset
+from .login import LOGIN_BLOCKED_MESSAGE, check_credentials, login_blocked
 from .mfa import (
     confirm_totp,
     create_email_challenge,
@@ -22,17 +24,22 @@ from .mfa import (
     generate_totp_secret,
     get_mfa_method,
     get_totp_uri,
+    resend_email_challenge,
     verify_mfa_challenge,
 )
 from .models import MFAConfig
 from .schemas import (
     CaptchaChallengeSchema,
     ChangePasswordSchema,
+    DetailSchema,
     EinladungInfoSchema,
     EinladungRegisterSchema,
     LoginSchema,
     MFAChallengeSchema,
+    MFAResendSchema,
     MFAVerifySchema,
+    PasswordResetConfirmSchema,
+    PasswordResetRequestSchema,
     RegisterSchema,
     TOTPConfirmSchema,
     TOTPSetupSchema,
@@ -51,6 +58,13 @@ _CAPTCHA_RATE_LIMIT = 30
 _CAPTCHA_RATE_WINDOW = 600  # 10 Minuten
 _EINLADUNG_RATE_LIMIT = 30
 _EINLADUNG_RATE_WINDOW = 600  # 10 Minuten
+_MFA_RESEND_LIMIT = 3  # je Anmeldung
+_MFA_RESEND_WINDOW = 1800  # 30 Minuten
+_RESET_LIMIT_PER_IP = 10
+_RESET_LIMIT_PER_ACCOUNT = 3
+_RESET_CONFIRM_LIMIT = 20
+_RESET_WINDOW = 3600  # 1 Stunde
+_RESET_MESSAGE = 'Falls es ein passendes Konto gibt, wurde ein Link verschickt. Bitte prüfe dein Postfach.'
 
 
 def _user_schema(user) -> dict:
@@ -186,8 +200,10 @@ class AuthController:
 
     @route.post('/login', response=MFAChallengeSchema, auth=None)
     def login(self, request, data: LoginSchema):
-        user = authenticate(request, username=data.username, password=data.password)
-        if user is None or not user.is_active:
+        if login_blocked(request):
+            raise HttpError(429, LOGIN_BLOCKED_MESSAGE)
+        user = check_credentials(request, data.username, data.password)
+        if user is None:
             raise HttpError(401, 'Invalid credentials')
 
         method = get_mfa_method(user)
@@ -202,6 +218,55 @@ class AuthController:
         if user is None:
             raise HttpError(401, 'Invalid or expired code')
         return _tokens_for(user)
+
+    @route.post('/mfa/resend', response=DetailSchema, auth=None)
+    def mfa_resend(self, request, data: MFAResendSchema):
+        """Neuer Code per E-Mail zur laufenden Anmeldung (Passwort ist schon geprüft)."""
+        key = f'mfa_resend:{data.mfa_token}'
+        if rate_limit_exceeded(key, _MFA_RESEND_LIMIT):
+            raise HttpError(429, 'Der Code wurde schon mehrfach verschickt. Bitte melde dich neu an.')
+        if not resend_email_challenge(data.mfa_token):
+            raise HttpError(410, 'Die Anmeldung ist abgelaufen. Bitte melde dich neu an.')
+        rate_limit_record(key, _MFA_RESEND_WINDOW)
+        return {'detail': 'ok'}
+
+    # ── Passwort vergessen ───────────────────────────────────────────────────
+
+    # Bewusst öffentlich: gleiche Antwort, egal ob es das Konto gibt
+    @route.post('/password-reset/request', response=DetailSchema, auth=None)
+    def request_password_reset(self, request, data: PasswordResetRequestSchema):
+        identifier = data.identifier.strip()
+        ip_key = f'pw_reset_ip:{get_client_ip(request)}'
+        if rate_limit_exceeded(ip_key, _RESET_LIMIT_PER_IP):
+            raise HttpError(429, 'Zu viele Anfragen. Bitte später erneut versuchen.')
+        rate_limit_record(ip_key, _RESET_WINDOW)
+        # Schlüssel als Hash: Eingaben können Zeichen enthalten, die der Cache nicht erlaubt
+        account_key = 'pw_reset:' + hashlib.sha256(identifier.casefold().encode()).hexdigest()
+        if identifier and not rate_limit_exceeded(account_key, _RESET_LIMIT_PER_ACCOUNT):
+            rate_limit_record(account_key, _RESET_WINDOW)
+            password_reset.send_reset_links(identifier)
+        return {'detail': _RESET_MESSAGE}
+
+    @route.post('/password-reset/confirm', response=DetailSchema, auth=None)
+    def confirm_password_reset(self, request, data: PasswordResetConfirmSchema):
+        """Setzt das Passwort über den Link. Meldet nicht an: Es folgt der normale Login mit zweitem Faktor."""
+        key = f'pw_reset_confirm:{get_client_ip(request)}'
+        if rate_limit_exceeded(key, _RESET_CONFIRM_LIMIT):
+            raise HttpError(429, 'Zu viele Anfragen. Bitte später erneut versuchen.')
+        rate_limit_record(key, _RESET_WINDOW)
+        with transaction.atomic():
+            user = password_reset.user_for_token(data.uid, data.token)
+            if user is None:
+                raise HttpError(410, 'Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.')
+            try:
+                validate_password(data.password, user)
+            except DjangoValidationError as e:
+                raise HttpError(400, ' '.join(e.messages))
+            user.set_password(data.password)
+            user.save(update_fields=['password'])
+            password_reset.end_sessions(user)
+        password_reset.send_changed_notice(user)
+        return {'detail': 'ok'}
 
     # ── Authenticated endpoints ───────────────────────────────────────────────
 

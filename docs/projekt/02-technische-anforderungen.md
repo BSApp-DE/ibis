@@ -39,13 +39,10 @@ Bereits vorhandene Module: `accounts` (Login, MFA, Profil), `user_management` (B
 
 **Sportleiter (mit Account):**
 - Haben einen Django-`User` (angelegt durch Admin bzw. per Einladungsmail).
-- ✅ Login in zwei Schritten: **Passwort**, danach **Link per E-Mail** als zweiter Faktor.
-  ⚠️ **Noch nicht umgesetzt** (Stand 2026-12-13): `accounts/mfa.py` verschickt weiterhin den 6-stelligen PIN.
-- Umsetzung: Der bestehende MFA-Ablauf wird erweitert. `POST /api/auth/login` legt die `MFAChallenge` an und verschickt statt des
-  6-stelligen PIN einen Link mit Token. Der Link öffnet eine Frontend-Seite, die `POST /api/auth/mfa/verify` aufruft.
-  💡 Der Link sollte nur in dem Browser gelten, in dem das Passwort eingegeben wurde (Bindung an das `mfa_token` aus Schritt 1).
-  Sonst könnte jemand, der nur die Mail abfängt, die Sitzung übernehmen.
-- ❓ Bleiben TOTP und PIN als Alternative für Admins erhalten? Vorschlag: ja, TOTP optional. Der Link ersetzt den E-Mail-PIN.
+- ✅ Login in zwei Schritten: **Passwort**, danach **6-stelliger Code per E-Mail** (oder TOTP), nach dem Vorbild von Bennu. Der zuvor geplante
+  Link als zweiter Faktor entfällt (Entscheidung 2026-12-13): Der Code lässt sich auch eingeben, wenn die Mail auf einem anderen Gerät ankommt.
+- Umsetzung: `accounts/login.py` (Passwort, Sperre nach Fehlversuchen, gemeinsam für API und Django-Admin), `accounts/mfa.py` (Code, erneut
+  senden). Nicht übernommen aus Bennu: Versand per Telegram; Login ohne zweiten Faktor bei Konten ohne E-Mail.
 
 **Sicherheit:**
 - Rate-Limit für das Anfordern von Links (je E-Mail und je IP)

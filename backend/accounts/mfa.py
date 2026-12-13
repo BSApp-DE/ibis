@@ -3,8 +3,9 @@ import string
 
 import pyotp
 from django.conf import settings
-from django.core.mail import send_mail
 from django.utils import timezone
+
+from backend.mail_utils import send_branded_mail
 
 from .models import MFAChallenge, MFAConfig
 
@@ -33,11 +34,32 @@ def _new_challenge(user, method: str, pin: str = '') -> MFAChallenge:
     )
 
 
+def _new_pin() -> str:
+    return ''.join(secrets.choice(string.digits) for _ in range(6))
+
+
 def create_email_challenge(user) -> MFAChallenge:
-    pin = ''.join(secrets.choice(string.digits) for _ in range(6))
-    challenge = _new_challenge(user, MFAChallenge.METHOD_EMAIL, pin)
-    _send_pin_email(user, pin)
+    challenge = _new_challenge(user, MFAChallenge.METHOD_EMAIL, _new_pin())
+    _send_pin_email(user, challenge.pin)
     return challenge
+
+
+def resend_email_challenge(token: str) -> bool:
+    """Schickt einen neuen Code zur laufenden Anmeldung (nach Bennu); der alte gilt nicht mehr.
+
+    Fehlversuche zählen weiter, damit sich über „erneut senden“ keine zusätzlichen Rateversuche ergeben.
+    False = Anmeldung abgelaufen oder gesperrt, bitte von vorn beginnen.
+    """
+    challenge = MFAChallenge.objects.select_related('user').filter(
+        token=token, method=MFAChallenge.METHOD_EMAIL,
+    ).first()
+    if challenge is None or not challenge.is_valid() or not challenge.user.is_active:
+        return False
+    challenge.pin = _new_pin()
+    challenge.expires_at = timezone.now() + timezone.timedelta(minutes=_EXPIRY)
+    challenge.save(update_fields=['pin', 'expires_at'])
+    _send_pin_email(challenge.user, challenge.pin)
+    return True
 
 
 def create_totp_challenge(user) -> MFAChallenge:
@@ -45,17 +67,9 @@ def create_totp_challenge(user) -> MFAChallenge:
 
 
 def _send_pin_email(user, pin: str) -> None:
-    send_mail(
-        subject='Ihr Anmeldecode',
-        message=(
-            f'Hallo {user.username},\n\n'
-            f'Ihr Anmeldecode lautet: {pin}\n\n'
-            f'Der Code ist {_EXPIRY} Minuten gültig.\n\n'
-            f'Falls Sie sich nicht angemeldet haben, ignorieren Sie diese E-Mail.'
-        ),
-        from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@webapp.local'),
-        recipient_list=[user.email],
-        fail_silently=False,
+    send_branded_mail(
+        'Dein Anmeldecode für Ibis', 'emails/anmeldecode.html',
+        {'user': user, 'code': pin, 'minuten': _EXPIRY}, [user.email],
     )
 
 
@@ -77,9 +91,9 @@ def verify_mfa_challenge(token: str, pin: str):
     correct = False
 
     if challenge.method == MFAChallenge.METHOD_EMAIL:
-        correct = challenge.pin == pin
+        correct = secrets.compare_digest(challenge.pin.encode(), pin.strip().encode())
     elif challenge.method == MFAChallenge.METHOD_TOTP:
-        correct = _verify_totp(user, pin)
+        correct = _verify_totp(user, pin.strip())
 
     if not correct:
         challenge.failed_attempts += 1

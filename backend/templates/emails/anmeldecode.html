@@ -1,0 +1,8 @@
+{% extends 'emails/base.html' %}
+{% block content %}
+<p style="margin:0 0 16px 0;">Hallo {{ user.username }},</p>
+<p style="margin:0 0 8px 0;">dein Anmeldecode für Ibis lautet:</p>
+<p style="margin:0 0 16px 0; font-size:32px; font-weight:700; letter-spacing:6px; text-align:center;">{{ code }}</p>
+<p style="margin:0 0 16px 0;">Der Code ist {{ minuten }} Minuten gültig und gilt nur einmal. Gib ihn nur auf der Anmeldeseite von Ibis ein und niemals weiter.</p>
+<p style="margin:0; color:#888888; font-size:13px;">Wolltest du dich gar nicht anmelden? Dann kennt jemand dein Passwort. Ändere es bitte: {{ frontend_url }}/passwort-vergessen</p>
+{% endblock %}

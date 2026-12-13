@@ -103,6 +103,9 @@ MFA ist für alle Benutzer verpflichtend. Der Login-Ablauf ist zweistufig:
 
 1. `POST /api/auth/login` – Credentials prüfen → 6-stelligen PIN per E-Mail senden (oder TOTP wenn konfiguriert) → gibt `{mfa_token, method}` zurück
 2. `POST /api/auth/mfa/verify` – PIN/TOTP prüfen → gibt JWT-Tokens zurück
+   `POST /api/auth/mfa/resend` – neuer Code zur laufenden Anmeldung (höchstens 3-mal, Fehlversuche zählen weiter)
+
+`accounts/login.py` prüft das Passwort für API und Django-Admin: 10 Fehlversuche je IP → 15 Minuten Sperre, Benutzername ohne Groß-/Kleinschreibung
 
 **Methoden:**
 - **E-Mail (Standard):** 6-stelliger Code, 5 min gültig, wird per E-Mail gesendet
@@ -191,6 +194,7 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - `GET /api/regionen`, `GET /api/public/regionen` (öffentlich), `GET|POST /api/vereine`, `GET|PATCH|DELETE /api/vereine/{id}`, `PATCH|DELETE /api/vereine/{id}/logo`, `GET /api/vereine/{id}/benutzer`, `POST|DELETE /api/vereine/{id}/benutzer/{uid}`, `POST /api/vereine/{id}/einladen`, `GET /api/vereine/{id}/einladungen`, `DELETE /api/vereine/{id}/einladungen/{eid}`. Sportleiter sehen nur eigene Vereine; Anlegen/Löschen sowie Name/Kennung/Region nur Staff
 
 **accounts (Registrierung):**
+- `POST /api/auth/password-reset/request` (`identifier` = Benutzername oder E-Mail; immer gleiche Antwort, Rate-Limit), `POST /api/auth/password-reset/confirm` (`uid`, `token`; 410 = Link ungültig) — `accounts/password_reset.py`, Django-Token, 1 Stunde (`PASSWORD_RESET_TIMEOUT`), beendet alle Sitzungen, umgeht MFA nicht; Seiten `/passwort-vergessen`, `/passwort-neu`
 - `GET /api/auth/captcha`, `POST /api/auth/register` (legt User + Verein an, macht ihn zum Sportleiter), `GET /api/auth/einladung/{token}`, `POST /api/auth/einladung/{token}/registrieren`
 
 ### Frontend-Seiten
@@ -203,6 +207,7 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - `/verwaltung/turniere/[id]/mailtexte` — Mailtexte des Turniers (`MailTextsEditor.svelte`, auch auf der Vereinsseite)
 - `/verwaltung/turniere/[id]/teilnehmer` — Teilnehmerliste (Sportleiter) mit Spalte „Voraussetzungen“ (Schießzettel prüfen im `DocumentModal`, Zahlung bestätigen), Filter „Nur zu prüfen“ (`?pruefen=1`)
 - `/verwaltung/turniere/[id]/ergebnisse` — Ergebniserfassung (Tabelle, Eingabetaste = nächste Zeile), Rangliste (`?ansicht=rangliste`), Freigabe, Exporte; `/ergebnisse`, `/turniere/[id]/ergebnisse` — öffentliche Ergebnislisten (`ResultRanking.svelte`); Zeitformat in `lib/resultValue.ts`
+- `/hilfe` (öffentlich), `/hilfe/verwaltung` (nur angemeldet) — Hilfeseiten (`HelpPage.svelte`); Texte in `lib/help/{de,en}.ts` (statt i18n-JSON, da lange strukturierte Texte; `**fett**` = wörtliche Beschriftung der Oberfläche). Bei geänderten Abläufen oder Beschriftungen mitpflegen
 - `/turniere` (öffentlich), `/turniere/[id]/anmelden` (PDF links, Anmeldung rechts), `/melder/login` (Link anfordern; mit `?token=…&next=…` automatisch einlösen und zur Zielseite weiter, `next` nur `/turniere/{id}/anmelden` oder `/melder`), `/melder` (Meine Anmeldungen + Meine Schützen). Melder-Sitzung in `stores/registrant.svelte.ts` (getrennt von `auth`)
 - `/verwaltung/vereine`, `/verwaltung/vereine/[id]` (`neu` = anlegen, nur Admin) — Vereinsliste und -pflege inkl. Logo, Sportleiter, Einladungen
 - `/register` — Registrierung mit Vereinsanlage + Captcha (nur wenn `ALLOW_REGISTRATION`); `/einladung/[token]` — Konto über Einladung anlegen

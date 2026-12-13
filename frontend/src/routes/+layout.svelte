@@ -85,6 +85,9 @@
 			<NavItem>
 				<NavLink href="/klassen" onclick={closeNav}>{$_('nav.classes')}</NavLink>
 			</NavItem>
+			<NavItem>
+				<NavLink href="/hilfe" onclick={closeNav}>{$_('nav.help')}</NavLink>
+			</NavItem>
 			{#if registrant.isLoggedIn}
 				<NavItem>
 					<NavLink href="/melder" onclick={closeNav}>
@@ -116,6 +119,9 @@
 									<Icon name="gear" class="me-2" />{$_('nav.verwaltung')}
 								</DropdownItem>
 							{/if}
+							<DropdownItem href="/hilfe/verwaltung" onclick={closeNav}>
+								<Icon name="question-circle" class="me-2" />{$_('hilfe.nav_management')}
+							</DropdownItem>
 							<li><hr class="dropdown-divider" /></li>
 							<DropdownItem onclick={logout}>
 								<Icon name="box-arrow-right" class="me-2" />{$_('nav.logout')}

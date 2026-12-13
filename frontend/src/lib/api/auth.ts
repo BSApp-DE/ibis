@@ -63,8 +63,22 @@ export const authApi = {
 	verifyMfa: (mfa_token: string, pin: string) =>
 		apiClient.post<TokenPair>('/auth/mfa/verify', { mfa_token, pin }),
 
+	/** neuen Code per E-Mail zur laufenden Anmeldung */
+	resendMfa: (mfa_token: string) =>
+		apiClient.post<{ detail: string }>('/auth/mfa/resend', { mfa_token }),
+
 	refresh: (refreshToken: string) =>
 		apiClient.post<TokenPair>('/token/refresh', { refresh: refreshToken }),
+
+	/** „Passwort vergessen“: gleiche Antwort, egal ob es das Konto gibt */
+	requestPasswordReset: (identifier: string) =>
+		apiClient.post<{ detail: string }>('/auth/password-reset/request', { identifier }),
+	confirmPasswordReset: (data: {
+		uid: string;
+		token: string;
+		password: string;
+		password_confirm: string;
+	}) => apiClient.post<{ detail: string }>('/auth/password-reset/confirm', data),
 
 	/** Selbstregistrierung als Sportleiter inkl. Anlage des eigenen Vereins. */
 	register: (data: RegisterData) => apiClient.post<User>('/auth/register', data),

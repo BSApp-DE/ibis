@@ -1,6 +1,6 @@
 import re
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 # Deckt sich mit Djangos UnicodeUsernameValidator. ORM-Validatoren greifen bei create_user()
 # nicht, deshalb hier explizit erzwungen (u. a. keine Leerzeichen).
@@ -30,6 +30,27 @@ class ChangePasswordSchema(BaseModel):
         if self.new_password != self.new_password_confirm:
             raise ValueError('Passwords do not match')
         return self
+
+
+class PasswordResetRequestSchema(BaseModel):
+    identifier: str = Field(min_length=1, max_length=254)  # Benutzername oder E-Mail
+
+
+class PasswordResetConfirmSchema(BaseModel):
+    uid: str = Field(max_length=50)
+    token: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+    password_confirm: str
+
+    @model_validator(mode='after')
+    def passwords_match(self) -> 'PasswordResetConfirmSchema':
+        if self.password != self.password_confirm:
+            raise ValueError('Passwords do not match')
+        return self
+
+
+class DetailSchema(BaseModel):
+    detail: str
 
 
 class CaptchaChallengeSchema(BaseModel):
@@ -144,6 +165,10 @@ class MFAChallengeSchema(BaseModel):
 class MFAVerifySchema(BaseModel):
     mfa_token: str
     pin: str
+
+
+class MFAResendSchema(BaseModel):
+    mfa_token: str = Field(max_length=64, pattern=r'^[\w-]+$')
 
 
 class TokenPairSchema(BaseModel):

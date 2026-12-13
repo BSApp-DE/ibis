@@ -1,0 +1,6 @@
+{% extends 'emails/base.html' %}
+{% block content %}
+<p style="margin:0 0 16px 0;">Hallo {{ user.username }},</p>
+<p style="margin:0 0 16px 0;">das Passwort für dein Ibis-Konto wurde geändert. Auf allen Geräten musst du dich neu anmelden: {{ frontend_url }}/login</p>
+<p style="margin:0; color:#888888; font-size:13px;">Warst du das nicht? Dann fordere sofort ein neues Passwort an ({{ frontend_url }}/passwort-vergessen) und informiere den Administrator.</p>
+{% endblock %}

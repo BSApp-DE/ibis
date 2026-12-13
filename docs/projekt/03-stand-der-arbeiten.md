@@ -18,7 +18,6 @@ Neueste Einträge oben.
 Damit ist der **MVP (01, 3a) vollständig umgesetzt**; die Rückmeldung aus dem praktischen Einsatz steht noch aus.
 
 **Entschieden, aber noch nicht umgesetzt**
-- Sportleiter-Login mit Link statt PIN (02, 2a)
 - Startseite: nächste Turniere je Rolle, News (01, 3.8)
 
 **Offene Fragen**
@@ -34,6 +33,9 @@ Damit ist der **MVP (01, 3a) vollständig umgesetzt**; die Rückmeldung aus dem 
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Sportleiter-Login bleibt bei Passwort + 6-stelligem Code per E-Mail wie in Bennu; ersetzt den geplanten Anmeldelink | Wunsch Auftraggeber; erprobt, funktioniert auch, wenn die Mail auf einem anderen Gerät ankommt |
+| 2026-12-13 | „Passwort vergessen“ per E-Mail-Link für Sportleiter und Administratoren | Vorgabe Auftraggeber (01, 2.1) |
+| 2026-12-13 | Zwei Hilfeseiten: öffentlich (Anmeldung, Registrierung) und für angemeldete Benutzer (Turniere, Exporte, Verwaltung) | Vorgabe Auftraggeber (01, 3.9) |
 | 2026-12-13 | Scheibennummer im Excel-Export der Teilnehmer, automatisch aus Entfernung/Auflage, höchstens vier je Scheibe; ganze Auflagen ab 60 cm gemeinsam (jede Entfernung), 40 cm und Spots (auch Compound 50 m) eine je Schütze | Vorgabe Auftraggeber; Berechnung ist ein Vorschlag (01, 3.3.3) |
 | 2026-12-13 | Keine Mindestringzahl für die Weitermeldung | Vorgabe Auftraggeber |
 | 2026-12-13 | 💡 Ergebnisse: Freigabe erst nach dem Meldeschluss und nur vollständig; danach gesperrt, Korrektur über Zurücknehmen der Freigabe | Vorschlag; verhindert nachträgliche Änderungen an einer öffentlichen Liste (01, 3.5) |
@@ -115,12 +117,22 @@ Damit ist der **MVP (01, 3a) vollständig umgesetzt**; die Rückmeldung aus dem 
 
 1. Turniermaske, Anmeldung und Teilnehmerliste im Browser durchspielen (Rückmeldung Auftraggeber)
 2. Ergebniserfassung an einem echten Turnier ausprobieren
-3. Sportleiter-Login mit Link per E-Mail statt PIN (02, 2a)
-4. Startseite: nächste Turniere je Rolle, News (01, 3.8; Vorlage in Bennu: App `homepage`)
-5. Betrieb: täglicher Cron für `python manage.py process_registrations` (ohne ihn keine Erinnerungsmails), PostgreSQL, gemeinsamer Cache für
+3. Startseite: nächste Turniere je Rolle, News (01, 3.8; Vorlage in Bennu: App `homepage`)
+4. Betrieb: täglicher Cron für `python manage.py process_registrations` (ohne ihn keine Erinnerungsmails), PostgreSQL, gemeinsamer Cache für
    Rate-Limits (`CACHE_BACKEND`), SMTP, Löschfristen. Docker-Setup nach der Änderung von `DB_PATH` einmal prüfen
 
 ## Verlauf
+
+### 2026-12-13 – Anmeldung an Bennu angeglichen
+- Code erneut senden, gestaltete Code-Mail, Sperre nach 10 Fehlversuchen (auch im Django-Admin), Benutzername ohne Groß-/Kleinschreibung.
+
+### 2026-12-13 – Passwort vergessen
+- `accounts/password_reset.py`, Seiten `/passwort-vergessen` und `/passwort-neu`, Abschnitt in der Hilfe.
+- Erneuerte Refresh-Tokens werden jetzt dem Benutzer zugeordnet (`backend/api.py`), sonst ließen sich nicht alle Sitzungen beenden.
+
+### 2026-12-13 – Hilfeseiten
+- `/hilfe` und `/hilfe/verwaltung`, Texte in `frontend/src/lib/help/`.
+- Falsche Hinweise berichtigt: Registrierung („Ligaleiter wird informiert“) und Logo (SVG ist nicht erlaubt), beides Reste aus Bennu.
 
 ### 2026-12-13 – Ergebniserfassung
 - App `results` (`Result`, `ranking.py`, `exports.py`, `api.py`), Seiten `/verwaltung/turniere/[id]/ergebnisse` (Erfassung, Rangliste, Freigabe, Exporte),

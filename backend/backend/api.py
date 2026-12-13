@@ -1,8 +1,12 @@
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from ninja import Schema
 from ninja.errors import HttpError
 from ninja_extra import NinjaExtraAPI
+from ninja_jwt.settings import api_settings
+from ninja_jwt.token_blacklist.models import OutstandingToken
 from ninja_jwt.tokens import RefreshToken
+from ninja_jwt.utils import datetime_from_epoch
 
 from accounts.api import AuthController
 from masterdata.api import MasterdataController
@@ -63,6 +67,12 @@ def token_refresh(request, data: _RefreshIn):
         except AttributeError:
             pass
         new_refresh = str(old_token)
+        # Erneuerte Tokens dem Benutzer zuordnen, damit „Passwort vergessen“ alle Sitzungen beenden kann
+        user = get_user_model().objects.get(pk=old_token[api_settings.USER_ID_CLAIM])
+        OutstandingToken.objects.create(
+            user=user, jti=old_token[api_settings.JTI_CLAIM], token=new_refresh,
+            created_at=old_token.current_time, expires_at=datetime_from_epoch(old_token['exp']),
+        )
         # Blacklist the original token so a stolen copy cannot be reused
         try:
             RefreshToken(data.refresh).blacklist()

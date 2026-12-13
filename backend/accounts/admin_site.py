@@ -1,9 +1,12 @@
 from django.contrib.admin import AdminSite
 from django.contrib.auth import get_user_model, login as auth_login
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
+
+from .login import LOGIN_BLOCKED_MESSAGE, check_credentials, login_blocked
 
 _ADMIN_DEFAULT = '/django-admin/'
 
@@ -41,14 +44,10 @@ class MFAAdminSite(AdminSite):
 
         # ── Step 1: credential submission ────────────────────────────────────
         if request.method == 'POST' and 'username' in request.POST:
-            from django.contrib.auth import authenticate as auth_authenticate
-
-            user = auth_authenticate(
-                request,
-                username=request.POST.get('username', ''),
-                password=request.POST.get('password', ''),
-            )
-            if user is not None and user.is_active and (user.is_staff or user.is_superuser):
+            if login_blocked(request):
+                return HttpResponse(LOGIN_BLOCKED_MESSAGE, status=429, content_type='text/plain; charset=utf-8')
+            user = check_credentials(request, request.POST.get('username', ''), request.POST.get('password', ''))
+            if user is not None and (user.is_staff or user.is_superuser):
                 from .mfa import create_email_challenge, create_totp_challenge, get_mfa_method
 
                 method = get_mfa_method(user)

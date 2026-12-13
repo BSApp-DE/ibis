@@ -92,6 +92,11 @@ class AuthStore {
 		}
 	}
 
+	/** Neuen Code per E-Mail anfordern (Schritt 2) */
+	async resendMfa(): Promise<void> {
+		if (this.mfaToken) await authApi.resendMfa(this.mfaToken);
+	}
+
 	cancelMfa() {
 		this.mfaToken = null;
 		this.mfaMethod = null;

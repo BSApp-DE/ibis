@@ -3,6 +3,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { goto } from '$app/navigation';
+	import { toasts } from '$lib/stores/toast.svelte';
 	import { APIError } from '$lib/api/client';
 	import { Alert, Button, Form, Spinner } from '@sveltestrap/sveltestrap';
 	import AuthCard from '$lib/components/AuthCard.svelte';
@@ -23,7 +24,9 @@
 			errorKey =
 				err instanceof APIError && err.status === 401
 					? 'login.error_invalid'
-					: 'login.error_unexpected';
+					: err instanceof APIError && err.status === 429
+						? 'login.error_blocked'
+						: 'login.error_unexpected';
 		}
 	}
 
@@ -40,6 +43,27 @@
 				errorKey = 'mfa.error_unexpected';
 			}
 			pin = '';
+		}
+	}
+
+	let resending = $state(false);
+	async function resend() {
+		resending = true;
+		errorKey = null;
+		pin = '';
+		try {
+			await auth.resendMfa();
+			toasts.success($_('mfa.resent'));
+		} catch (err) {
+			const status = err instanceof APIError ? err.status : 0;
+			errorKey =
+				status === 410
+					? 'mfa.expired'
+					: status === 429
+						? 'mfa.resend_limit'
+						: 'mfa.error_unexpected';
+		} finally {
+			resending = false;
 		}
 	}
 
@@ -76,11 +100,16 @@
 				{/if}
 			</Button>
 		</Form>
-		<p class="text-center text-muted small mt-3 mb-0">
+		<div class="d-flex flex-wrap justify-content-between gap-2 mt-3">
 			<button type="button" class="btn btn-link btn-sm p-0 text-muted" onclick={cancelMfa}>
 				{$_('mfa.back')}
 			</button>
-		</p>
+			{#if auth.mfaMethod === 'email'}
+				<button type="button" class="btn btn-link btn-sm p-0" disabled={resending} onclick={resend}>
+					{#if resending}<Spinner size="sm" class="me-1" />{/if}{$_('mfa.resend')}
+				</button>
+			{/if}
+		</div>
 	</AuthCard>
 {:else}
 	<AuthCard title={$_('login.title')}>
@@ -115,6 +144,9 @@
 				{/if}
 			</Button>
 		</Form>
+		<p class="text-center small mt-3 mb-0">
+			<a href="/passwort-vergessen" class="text-decoration-none">{$_('passwort.forgot_link')}</a>
+		</p>
 		{#if appConfig.allowRegistration}
 			<p class="text-center text-muted small mt-3 mb-0">
 				{$_('login.no_account')}

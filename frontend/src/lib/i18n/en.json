@@ -9,7 +9,8 @@
 		"tournaments": "Tournaments",
 		"my_registrations": "My registrations",
 		"classes": "Classes",
-		"results": "Results"
+		"results": "Results",
+		"help": "Help"
 	},
 	"home": {
 		"welcome_user": "Welcome, {username}!",
@@ -39,7 +40,8 @@
 		"error_unexpected": "An unexpected error occurred.",
 		"loading": "Logging in…",
 		"submit": "Login",
-		"no_account": "No account yet?"
+		"no_account": "No account yet?",
+		"error_blocked": "Too many failed attempts. Please wait 15 minutes."
 	},
 	"register": {
 		"title": "Register",
@@ -59,7 +61,7 @@
 		"captcha_error": "The security check could not be completed. Please reload the page and try again.",
 		"captcha_running": "Security check running…",
 		"captcha_unsupported": "Your browser does not support the automatic security check. Please use a current browser over a secure (https) connection.",
-		"intro": "You create your club and are automatically assigned to it as Sportleiter. The responsible league manager is informed. If your club already exists in the app, ask its Sportleiter for an invitation instead.",
+		"intro": "You create your club and are automatically assigned to it as Sportleiter. If your club already exists in the app, ask its Sportleiter for an invitation instead.",
 		"region": "Region",
 		"region_hint": "Choose the lowest-level region your club belongs to.",
 		"region_kette": "Hierarchy: {pfad}",
@@ -100,7 +102,11 @@
 		"submit": "Confirm",
 		"back": "← Back to login",
 		"error_invalid": "Invalid or expired code.",
-		"error_unexpected": "An error occurred. Please try again."
+		"error_unexpected": "An error occurred. Please try again.",
+		"resend": "Send code again",
+		"resent": "A new code is on its way. The old one is no longer valid.",
+		"expired": "The login has expired. Please sign in again.",
+		"resend_limit": "The code has already been sent several times. Please sign in again."
 	},
 	"totp": {
 		"section": "Two-Factor Authentication",
@@ -225,7 +231,7 @@
 		"identifier_placeholder": "e.g. 12345",
 		"logo_delete": "Remove logo",
 		"logo_error_size": "Logo is too large. Maximum 2 MB allowed.",
-		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 2 MB",
+		"logo_hint": "JPG, PNG, WebP, or GIF – max. 2 MB",
 		"logo_title": "Club Logo / Crest",
 		"logo_upload": "Upload logo",
 		"name": "Club name",
@@ -754,5 +760,32 @@
 		"not_released": "No results have been published for this tournament.",
 		"none_public": "No results have been published yet.",
 		"print": "Print"
+	},
+	"hilfe": {
+		"contents": "Contents",
+		"to_management": "Do you host tournaments?",
+		"management_link": "Help on tournaments and administration",
+		"to_public": "Questions from archers and registrants are answered on the public page:",
+		"public_link": "Help on registration",
+		"nav_management": "Administration help"
+	},
+	"passwort": {
+		"forgot_link": "Forgot your password?",
+		"forgot_title": "Forgot your password",
+		"forgot_intro": "Enter your user name or e-mail address. You will receive a link to set a new password.",
+		"identifier": "User name or e-mail address",
+		"request": "Request link",
+		"sent": "If there is a matching account, the link is on its way.",
+		"sent_hint": "The link is valid for one hour and works only once. No e-mail? Check your spam folder and whether your input was correct.",
+		"again": "Try a different input",
+		"to_login": "Back to login",
+		"new_title": "Set a new password",
+		"rules": "At least 8 characters, not only digits, not a common password and not similar to your user name or e-mail address.",
+		"save": "Save password",
+		"done": "Your new password has been saved.",
+		"done_hint": "You have been signed out on all devices. Sign in with the new password now. You still need the code as usual.",
+		"invalid": "The link is invalid or has expired. Please request a new one.",
+		"too_weak": "This password is too weak. Please follow the notes below the field.",
+		"too_many": "Too many attempts. Please wait an hour."
 	}
 }

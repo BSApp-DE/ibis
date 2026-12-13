@@ -44,7 +44,7 @@ erDiagram
 
 | App | Modelle | Zweck |
 |---|---|---|
-| `accounts` (vorhanden) | `MFAChallenge`, `MFAConfig` | Login Sportleiter/Admin: Passwort + PIN/TOTP (Link geplant) |
+| `accounts` (vorhanden) | `MFAChallenge`, `MFAConfig` | Login Sportleiter/Admin: Passwort + Code per E-Mail/TOTP |
 | `vereinsverwaltung` ✅ umgesetzt | `Region`, `Verein`, `VereinsEinladung` | Mandanten (ausrichtende Vereine), Sportleiter-Rolle (aus Bennu übernommen) |
 | `masterdata` ✅ umgesetzt | `Federation`, `Discipline`, `AgeClass`, `CompetitionClass`, `ClassSetup`, `CompetitionRule` | Stammdaten, altersbasiert, unabhängig vom Sportjahr |
 | `tournaments` ✅ umgesetzt | `Tournament`, `TournamentClass`, `ClassTemplate`, `TournamentAffiliation`, `TournamentFee` | Turnier, Ausschreibungs-PDF, Vorbelegung |
@@ -241,8 +241,7 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 | used_at | DateTime null | einmalig verwendbar |
 | created_at, request_ip | | für Rate-Limit |
 
-> Sportleiter-Link (⚠️ noch nicht umgesetzt): Das vorhandene `accounts.MFAChallenge` wird um `METHOD_LINK` erweitert. Der Link enthält ein zweites,
-> gehashtes Token und gilt nur zusammen mit dem `mfa_token` aus Schritt 1, also nur im selben Browser.
+> Sportleiter und Administratoren melden sich nicht per Link an, sondern mit Passwort und Code (`accounts.MFAChallenge`).
 
 **Archer**: der Schütze.
 

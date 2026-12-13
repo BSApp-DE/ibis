@@ -109,6 +109,7 @@ else:
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@webapp.local')
 
 MFA_CHALLENGE_EXPIRY_MINUTES = 5
+PASSWORD_RESET_TIMEOUT = 3600  # „Passwort vergessen“: Link 1 Stunde gültig
 MFA_APP_NAME = os.getenv('MFA_APP_NAME', 'Ibis')
 
 LANGUAGE_CODE = 'de-de'

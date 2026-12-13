@@ -9,7 +9,8 @@
 		"tournaments": "Turniere",
 		"my_registrations": "Meine Anmeldungen",
 		"classes": "Wettkampfklassen",
-		"results": "Ergebnisse"
+		"results": "Ergebnisse",
+		"help": "Hilfe"
 	},
 	"home": {
 		"welcome_user": "Willkommen, {username}!",
@@ -40,7 +41,8 @@
 		"loading": "Anmelden…",
 		"submit": "Anmelden",
 		"no_account": "Noch kein Konto?",
-		"password_placeholder": "••••••••"
+		"password_placeholder": "••••••••",
+		"error_blocked": "Zu viele Fehlversuche. Bitte warte 15 Minuten."
 	},
 	"register": {
 		"title": "Registrieren",
@@ -60,7 +62,7 @@
 		"captcha_error": "Die Sicherheitsprüfung konnte nicht durchgeführt werden. Bitte lade die Seite neu und versuche es erneut.",
 		"captcha_running": "Sicherheitsprüfung läuft…",
 		"captcha_unsupported": "Dein Browser unterstützt die automatische Sicherheitsprüfung nicht. Bitte nutze einen aktuellen Browser über eine sichere (https-)Verbindung.",
-		"intro": "Du legst deinen Verein neu an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird informiert. Gehört dein Verein schon zur App, lass dich stattdessen vom dortigen Sportleiter einladen.",
+		"intro": "Du legst deinen Verein neu an und wirst automatisch als Sportleiter zugeordnet. Gehört dein Verein schon zur App, lass dich stattdessen vom dortigen Sportleiter einladen.",
 		"region": "Region",
 		"region_hint": "Wähle die unterste Region, zu der dein Verein gehört.",
 		"region_kette": "Einordnung: {pfad}",
@@ -94,14 +96,18 @@
 	},
 	"mfa": {
 		"step_title": "Zwei-Faktor-Authentifizierung",
-		"email_hint": "Wir haben einen 6-stelligen Code an Ihre E-Mail-Adresse gesendet.",
-		"totp_hint": "Geben Sie den Code aus Ihrer Authenticator-App ein.",
+		"email_hint": "Wir haben einen 6-stelligen Code an deine E-Mail-Adresse gesendet. Er ist 5 Minuten gültig.",
+		"totp_hint": "Gib den Code aus deiner Authenticator-App ein.",
 		"pin_label": "Code",
 		"pin_placeholder": "000000",
 		"submit": "Bestätigen",
 		"back": "← Zurück zur Anmeldung",
 		"error_invalid": "Ungültiger oder abgelaufener Code.",
-		"error_unexpected": "Ein Fehler ist aufgetreten. Bitte erneut versuchen."
+		"error_unexpected": "Ein Fehler ist aufgetreten. Bitte erneut versuchen.",
+		"resend": "Code erneut senden",
+		"resent": "Ein neuer Code ist unterwegs. Der alte gilt nicht mehr.",
+		"expired": "Die Anmeldung ist abgelaufen. Bitte melde dich neu an.",
+		"resend_limit": "Der Code wurde schon mehrfach verschickt. Bitte melde dich neu an."
 	},
 	"totp": {
 		"section": "Zwei-Faktor-Authentifizierung",
@@ -226,7 +232,7 @@
 		"identifier_placeholder": "z. B. 12345",
 		"logo_delete": "Logo entfernen",
 		"logo_error_size": "Logo ist zu groß. Maximal 2 MB erlaubt.",
-		"logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 2 MB",
+		"logo_hint": "JPG, PNG, WebP, oder GIF – max. 2 MB",
 		"logo_title": "Vereinslogo / Wappen",
 		"logo_upload": "Logo hochladen",
 		"name": "Vereinsname",
@@ -755,5 +761,32 @@
 		"not_released": "Für dieses Turnier sind keine Ergebnisse veröffentlicht.",
 		"none_public": "Es sind noch keine Ergebnisse veröffentlicht.",
 		"print": "Drucken"
+	},
+	"hilfe": {
+		"contents": "Inhalt",
+		"to_management": "Du richtest Turniere aus?",
+		"management_link": "Hilfe zu Turnieren und Verwaltung",
+		"to_public": "Fragen von Schützen und Meldern beantwortet die öffentliche Seite:",
+		"public_link": "Hilfe zu Anmeldung und Registrierung",
+		"nav_management": "Hilfe zur Verwaltung"
+	},
+	"passwort": {
+		"forgot_link": "Passwort vergessen?",
+		"forgot_title": "Passwort vergessen",
+		"forgot_intro": "Gib deinen Benutzernamen oder deine E-Mail-Adresse ein. Du bekommst einen Link, mit dem du ein neues Passwort festlegst.",
+		"identifier": "Benutzername oder E-Mail-Adresse",
+		"request": "Link anfordern",
+		"sent": "Falls es ein passendes Konto gibt, ist der Link unterwegs.",
+		"sent_hint": "Der Link ist eine Stunde gültig und funktioniert nur einmal. Keine E-Mail? Schau im Spam-Ordner nach und prüfe, ob die Eingabe richtig war.",
+		"again": "Andere Eingabe versuchen",
+		"to_login": "Zurück zur Anmeldung",
+		"new_title": "Neues Passwort festlegen",
+		"rules": "Mindestens 8 Zeichen, nicht nur Ziffern, kein häufig benutztes Passwort und nicht ähnlich wie Benutzername oder E-Mail-Adresse.",
+		"save": "Passwort speichern",
+		"done": "Dein neues Passwort ist gespeichert.",
+		"done_hint": "Du wurdest auf allen Geräten abgemeldet. Melde dich jetzt mit dem neuen Passwort an. Den Code brauchst du wie gewohnt zusätzlich.",
+		"invalid": "Der Link ist ungültig oder abgelaufen. Fordere bitte einen neuen an.",
+		"too_weak": "Dieses Passwort ist zu einfach. Bitte beachte die Hinweise unter dem Feld.",
+		"too_many": "Zu viele Versuche. Bitte warte eine Stunde."
 	}
 }

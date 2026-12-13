@@ -1,0 +1,16 @@
+{% extends 'emails/base.html' %}
+{% block content %}
+<p style="margin:0 0 16px 0;">Hallo {{ user.username }},<br><br>für dein Ibis-Konto wurde ein neues Passwort angefordert. Mit diesem Link legst du es fest:</p>
+<p style="margin:0 0 24px 0; text-align:center;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+<tr>
+<td style="background-color:#487AF5; border-radius:4px;">
+<a href="{{ link }}" style="display:inline-block; padding:12px 28px; font-family:Poppins, Arial, Helvetica, sans-serif; font-size:15px; font-weight:600; color:#FFFFFF; text-decoration:none;">Neues Passwort festlegen</a>
+</td>
+</tr>
+</table>
+</p>
+<p style="margin:0 0 8px 0; color:#212529;">Der Link ist {{ minuten }} Minuten gültig und kann nur einmal verwendet werden.</p>
+<p style="margin:0 0 16px 0; color:#212529;">Falls der Button nicht funktioniert: {{ link }}</p>
+<p style="margin:0; color:#888888; font-size:13px;">Dein Benutzername ist <strong>{{ user.username }}</strong>. Falls du das nicht angefordert hast, kannst du diese E-Mail ignorieren. Dein bisheriges Passwort gilt dann weiter.</p>
+{% endblock %}
