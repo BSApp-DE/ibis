@@ -292,7 +292,7 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
 - ✅ Der Normalfall ist **ein Wert** (Ringzahl).
 - ✅ Der zweite Wert ist für spätere **kombinierte Wettbewerbe** gedacht, z. B. **Bogenschießen + Laufen** (Ringzahl + Zeit).
   Er ist also nicht der zweite Durchgang. Er kann eine **andere Art** von Wert sein.
-- 💡 Deshalb ist am Turnier je Wert konfigurierbar:
+- ✅ Deshalb ist am Turnier je Wert konfigurierbar (nach dem ersten erfassten Ergebnis ist der Typ gesperrt):
   - Bezeichnung (z. B. „Ringe“, „Laufzeit“)
   - Typ: **Punkte** (Ganzzahl, höher = besser) oder **Zeit** (mm:ss bzw. hh:mm:ss, niedriger = besser)
   - Standard: nur Wert 1 = „Ringe“, Typ Punkte
@@ -300,31 +300,37 @@ Ein Turnier kann **Eingangsvoraussetzungen** haben. Der Sportleiter legt am Turn
   Vorschlag für Version 1: Rangliste nach Wert 1, Wert 2 als Stichkriterium bzw. nur zur Anzeige.
   Eine echte Kombinationsformel kommt später, wenn ein konkreter Wettbewerb ansteht.
 - **Ein zentraler Anwender** erfasst alle Ergebnisse eines Turniers, z. B. am Auswertungstisch nach Abgabe der Schießzettel.
-- 💡 Die Erfassungsmaske ist eine schnelle Tabellen-Eingabe (Teilnehmer je Zeile, Tab-Navigation), sortierbar nach Klasse/Name.
+- ✅ **Erfassungsmaske** (umgesetzt 2026-12-13, Turnier → „Ergebnisse“): Tabelle mit einer Zeile je aktivem Start, sortiert wie die
+  Teilnehmerliste oder nach Name. Die Eingabetaste springt zum nächsten Schützen, Tab zum nächsten Wert. Ein vorhandener Schießzettel lässt sich
+  aus der Zeile öffnen. Bei Ligen gibt es keine Erfassung.
+- ✅ **Freigabe** (2026-12-13): erst **nach dem Meldeschluss** und nur, wenn jeder aktive Start ein Ergebnis oder einen Status hat. Offene Starts
+  lassen sich gemeinsam auf „nicht angetreten“ setzen. Nach der Freigabe sind Ergebnisse und Storno gesperrt; zum Korrigieren nimmt der
+  Sportleiter die Freigabe zurück (die Liste ist dann nicht mehr öffentlich).
 - ✅ Bei **Vereinsmeisterschaften** ist das erfasste Ergebnis die **Freigabe zur Weitermeldung**: Weitergemeldet werden Starts mit
   Häkchen „Weitermeldung“ und Ergebnisstatus OK, sobald der Sportleiter die Ergebnisse freigibt.
-  ❓ Gibt es eine Mindestleistung (Ringzahl) für die Weitermeldung, oder reicht die Teilnahme?
-- 💡 Status je Ergebnis: OK / nicht angetreten / disqualifiziert. Nicht angetretene und disqualifizierte Schützen stehen ohne Platz
-  am Ende ihrer Klasse (Vorschlag, siehe 02a, 3.5 und 4.4).
+  ✅ Eine **Mindestringzahl gibt es nicht** (2026-12-13): Jedes gewertete Ergebnis reicht.
+- ✅ Status je Ergebnis: OK / nicht angetreten / disqualifiziert. Nicht angetretene und disqualifizierte Schützen stehen ohne Platz
+  am Ende ihrer Klasse (siehe 02a, 3.5 und 4.4).
 
 ### 3.6 Auswertung
-- 💡 Rangliste je Wettkampfklasse, sortiert nach Wert 1 (Richtung je nach Typ), bei Gleichstand nach Wert 2, sonst gleicher Platz
+- ✅ Rangliste je Wettkampfklasse, sortiert nach Wert 1 (Richtung je nach Typ), bei Gleichstand nach Wert 2, sonst gleicher Platz
   (z. B. 1, 2, 2, 4). Ausgearbeitet in 02a, 4.4.
-- ✅ Ergebnislisten sind **öffentlich ohne Login** sichtbar.
+- ✅ Ergebnislisten sind **öffentlich ohne Login** sichtbar: Übersicht `/ergebnisse` (nur öffentliche Turniere), je Turnier
+  `/turniere/{id}/ergebnisse` (nicht öffentliche Turniere nur über den Link). Liste und Kalender führen nach der Freigabe dorthin.
 - ✅ **Zusammengelegte Klassen („bXXX“)** (2026-12-13) werden in der Rangliste **bei der Zielklasse** gewertet, z. B. Compound Junioren (140) bei
   110/111. Die Zuordnung steht in den Stammdaten (`ClassSetup.merged_into`).
 - ✅ **Eigene Klassen** (2026-12-13): eigene Rangliste, darin **getrennt je WSV-Basisklasse**. So werden z. B. Herren und Senioren einer
   „40er Vollscheibe“ nicht gegeneinander gewertet.
-- 💡 Öffentlich angezeigt werden nur: Platz, Name, Verein, Wettkampfklasse, Wert(e).
+- ✅ Öffentlich angezeigt werden nur: Platz, Name, Verein, Wettkampfklasse, Wert(e).
   **Nicht** öffentlich: Mitgliedsnummer, Geburtsjahr, E-Mail des Melders.
-- 💡 Veröffentlichung erst, wenn der Sportleiter die Ergebnisse freigibt (Status „veröffentlicht“), nicht schon während der Erfassung.
+- ✅ Veröffentlichung erst, wenn der Sportleiter die Ergebnisse freigibt (Status „veröffentlicht“), nicht schon während der Erfassung.
 - 💡 Bei der Anmeldung bestätigt der Melder per Checkbox, dass die Veröffentlichung von Start- und Ergebnislisten
   akzeptiert ist. Die Beispiel-Ausschreibungen enthalten genau diese Einwilligungsklausel.
 
 ### 3.7 Exporte ✅
 - ✅ **Teilnehmerliste** als Excel-Datei, inkl. Wettkampfklasse (Nr. + Bezeichnung), umgesetzt 2026-12-13
-- **Ergebnisliste** als Excel-Datei: wie die Teilnehmerliste, zusätzlich die Ergebnisse (Wert 1, ggf. Wert 2, Platz), Spaltenköpfe = konfigurierte Bezeichnungen
-- 💡 **Weitermeldeliste** (Vereinsmeisterschaft) als Excel-Datei: alle freigegebenen Weitermeldungen mit Klasse und Ergebnis,
+- ✅ **Ergebnisliste** als Excel-Datei: wie die Teilnehmerliste, zusätzlich Wertung, Platz, Wert 1, ggf. Wert 2 und Ergebnisstatus (2026-12-13), Spaltenköpfe = konfigurierte Bezeichnungen
+- ✅ **Weitermeldeliste** als Excel-Datei, erst nach der Freigabe, sortiert nach Wertung und Platz, ohne E-Mail des Melders (2026-12-13): alle freigegebenen Weitermeldungen mit Klasse und Ergebnis,
   für die Meldung an den Kreisbogenreferenten.
 - ✅ Format `.xlsx`, **reine Daten** ohne Vorlage und ohne Formatierung. Es geht nur um die Daten.
 - ✅ Eine Gesamtliste auf einem Tabellenblatt, eine Zeile je **aktivem** Start (ohne Stornierte und Abgelehnte), **sortiert wie die

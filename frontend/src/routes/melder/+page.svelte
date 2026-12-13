@@ -236,9 +236,15 @@
 							{#each [...active, ...cancelled] as r (r.id)}
 								<tr class:text-muted={r.status !== 'AKTIV'}>
 									<td>
-										<a href="/turniere/{r.tournament_id}/anmelden" class="text-decoration-none">
+										<a
+											href={`/turniere/${r.tournament_id}/${r.has_results ? 'ergebnisse' : 'anmelden'}`}
+											class="text-decoration-none"
+										>
 											{r.tournament_title}
 										</a>
+										{#if r.has_results}<Badge color="primary" class="ms-1"
+												>{$_('ergebnisse.title')}</Badge
+											>{/if}
 									</td>
 									<td class="text-nowrap">{fmtDate(r.tournament_date_from, $locale)}</td>
 									<td>{r.last_name}, {r.first_name}</td>

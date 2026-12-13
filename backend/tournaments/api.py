@@ -185,6 +185,7 @@ def _apply_classes(t: Tournament, excluded: list[int] | None, customs: list | No
     for c in customs:
         for key in ('name', 'distance_label', 'face', 'peg'):
             c[key] = (c.get(key) or '').strip()
+        c.setdefault('forwarding_allowed', False)  # beim PATCH fehlen nicht gesetzte Felder
         if not c['name']:
             raise HttpError(400, 'Eigene Klassen brauchen eine Bezeichnung.')
     if len({c['name'].casefold() for c in customs}) != len(customs):
@@ -331,6 +332,15 @@ class TournamentController:
                 raise HttpError(400, f'Feld „{key}“ darf nicht leer sein.')
         if 'status' in changes and changes['status'] not in EDITABLE_STATUS:
             raise HttpError(400, 'Dieser Status kann hier nicht gesetzt werden.')
+        if 'status' in changes and t.status == Tournament.Status.ERGEBNISSE_FREIGEGEBEN:
+            raise HttpError(400, 'Die Ergebnisse sind freigegeben. Bitte zuerst die Freigabe zurücknehmen.')
+        # Gespeicherte Werte hingen sonst in der Luft (Sekunden würden zu Punkten, Wert 2 verschwände)
+        result_fields = {'value1_type', 'value2_type', 'value2_enabled'}
+        changed = {k for k in result_fields & changes.keys() if (changes[k] or '') != (getattr(t, k) or '')}
+        to_liga = changes.get('kind') == Tournament.Kind.LIGA and t.kind != Tournament.Kind.LIGA
+        if (changed or to_liga) and t.registrations.filter(result__isnull=False).exists():
+            raise HttpError(400, 'Es sind schon Ergebnisse erfasst. Turnierart „Liga“ und der Typ der Ergebniswerte '
+                                 'lassen sich nicht mehr ändern.')
         if 'registration_deadline' in changes:
             if changes['registration_deadline'] is None:
                 raise HttpError(400, 'Der Meldeschluss darf nicht leer sein.')

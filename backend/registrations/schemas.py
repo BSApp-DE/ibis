@@ -149,6 +149,7 @@ class RegistrationSchema(_RequirementFields):
     created_at: datetime.datetime
     cancelled_at: datetime.datetime | None
     can_cancel: bool
+    has_results: bool  # Ergebnisse freigegeben
     can_upload: bool
 
 
@@ -197,6 +198,7 @@ class PublicTournamentSchema(BaseModel):
     location: str
     has_announcement: bool
     registration_open: bool
+    has_results: bool  # Ergebnisse freigegeben
     forwarding_enabled: bool
     forwarding_target: str
     allow_multiple_starts: bool

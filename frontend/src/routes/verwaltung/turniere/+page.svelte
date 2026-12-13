@@ -157,6 +157,17 @@
 				>
 					<Icon name="people" />
 				</Button>
+				{#if row.kind !== 'LIGA'}
+					<Button
+						color="outline-secondary"
+						size="sm"
+						href="/verwaltung/turniere/{row.id}/ergebnisse"
+						class="me-1"
+						title={$_('ergebnisse.title')}
+					>
+						<Icon name="trophy" />
+					</Button>
+				{/if}
 				<Button
 					color="outline-primary"
 					size="sm"

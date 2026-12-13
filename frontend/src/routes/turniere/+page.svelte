@@ -77,6 +77,10 @@
 									<Button color="primary" size="sm" href={`/turniere/${t.id}/anmelden`}>
 										<Icon name="person-plus" class="me-1" />{$_('anmeldung.register')}
 									</Button>
+								{:else if t.has_results}
+									<Button color="outline-primary" size="sm" href={`/turniere/${t.id}/ergebnisse`}>
+										<Icon name="trophy" class="me-1" />{$_('ergebnisse.title')}
+									</Button>
 								{:else}
 									<Badge color="secondary">{$_('anmeldung.closed')}</Badge>
 								{/if}

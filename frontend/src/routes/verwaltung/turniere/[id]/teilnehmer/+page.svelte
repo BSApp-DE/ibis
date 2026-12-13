@@ -436,7 +436,7 @@
 											title={row.rejection_reason ?? ''}>{$_(`melder.state_${st.key}`)}</Badge
 										>
 									{/if}
-									{#if canChange && row.status === 'AKTIV'}
+									{#if canChange && row.status === 'AKTIV' && tournament.status !== 'ERGEBNISSE_FREIGEGEBEN'}
 										<Button
 											size="sm"
 											color="link"

@@ -112,8 +112,9 @@
 									{fmtRange(t.date_from, t.date_to, $locale)} ·
 									{$_(`turniere.competition_types.${t.competition_type}`)}
 								</div>
-								<a href={`/turniere/${t.id}/anmelden`} class="fw-semibold text-decoration-none"
-									>{t.title}</a
+								<a
+									href={`/turniere/${t.id}/${t.has_results ? 'ergebnisse' : 'anmelden'}`}
+									class="fw-semibold text-decoration-none">{t.title}</a
 								>
 								<div class="small text-muted">
 									<Icon name="geo-alt" class="me-1" />{t.location} · {t.verein_name}
@@ -127,6 +128,10 @@
 									</div>
 									<Button color="primary" size="sm" href={`/turniere/${t.id}/anmelden`}>
 										<Icon name="person-plus" class="me-1" />{$_('anmeldung.register')}
+									</Button>
+								{:else if t.has_results}
+									<Button color="outline-primary" size="sm" href={`/turniere/${t.id}/ergebnisse`}>
+										<Icon name="trophy" class="me-1" />{$_('ergebnisse.title')}
 									</Button>
 								{:else}
 									<Badge color="secondary">{$_('anmeldung.closed')}</Badge>

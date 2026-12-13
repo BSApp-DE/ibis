@@ -49,7 +49,7 @@ erDiagram
 | `masterdata` ✅ umgesetzt | `Federation`, `Discipline`, `AgeClass`, `CompetitionClass`, `ClassSetup`, `CompetitionRule` | Stammdaten, altersbasiert, unabhängig vom Sportjahr |
 | `tournaments` ✅ umgesetzt | `Tournament`, `TournamentClass`, `ClassTemplate`, `TournamentAffiliation`, `TournamentFee` | Turnier, Ausschreibungs-PDF, Vorbelegung |
 | `registrations` ✅ umgesetzt | `Registrant`, `MagicLinkToken`, `Archer`, `ArcherContact`, `Registration`, `MailText` | Melder-Login, Schützen, Anmeldungen |
-| `results` (folgt) | `Result` | Ergebniserfassung, Rangliste, Exporte |
+| `results` ✅ umgesetzt | `Result` | Ergebniserfassung, Rangliste, Exporte |
 
 ## 3. Modelle
 
@@ -218,7 +218,8 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 ```
 - `ENTWURF`: nur für die Sportleiter des Vereins sichtbar
 - `VEROEFFENTLICHT`: in der Turnierliste sichtbar. Die **Anmeldung ist offen bis einschließlich `registration_deadline`** (`Tournament.deadline_passed()`) (berechnet, kein eigener Status).
-- `ERGEBNISSE_FREIGEGEBEN`: Die Ergebnisliste ist öffentlich.
+- `ERGEBNISSE_FREIGEGEBEN`: Die Ergebnisliste ist öffentlich. Setzen und Zurücknehmen nur über `POST …/results/release` bzw. `…/results/withdraw`
+  (zurück auf `VEROEFFENTLICHT`), nie über `PATCH` am Turnier.
 - `ABGESAGT`: sichtbar mit Hinweis, keine Anmeldung
 
 ### 3.4 Melder, Schützen, Anmeldungen (`registrations`) ✅ umgesetzt
@@ -300,7 +301,7 @@ Verwendungszweck (`payment_purpose`): Turniertitel + Anmeldenummer. `payment_req
 kind (`EINGANG_BESTAETIGT`, `EINGANG_VORLAEUFIG`, `BESTAETIGT`, `DOKUMENT_ABGELEHNT`, `ABGELEHNT`, `STORNIERT`), subject(200), intro, outro,
 updated_at/by; UNIQUE(verein, kind) bzw. (tournament, kind). Standardtexte und Platzhalter in `registrations/mail_texts.py`.
 
-### 3.5 Ergebnisse (`results`)
+### 3.5 Ergebnisse (`results`) ✅ umgesetzt
 
 **Result**
 
@@ -312,6 +313,8 @@ updated_at/by; UNIQUE(verein, kind) bzw. (tournament, kind). Standardtexte und P
 | status | Choice: `OK`, `NICHT_ANGETRETEN`, `DISQUALIFIZIERT` | |
 | entered_by | FK User | |
 | updated_at | DateTime | |
+
+Kein Eintrag = noch offen. Bei „nicht angetreten“ und „disqualifiziert“ werden keine Werte gespeichert (Constraint: `OK` braucht Wert 1).
 
 Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren berechnet (siehe 4.4).
 
@@ -362,7 +365,7 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 - Export „Weitermeldeliste“ (`GET /api/tournaments/{id}/export/forwarding`) für den Sportleiter des Ausrichters.
 - Bei `kind = LIGA` gibt es keine Ergebniserfassung und keine Ergebnisliste. Die Teilnehmerliste ist die Liste der Interessenten.
 
-### 4.4 Rangliste
+### 4.4 Rangliste ✅ (`results/ranking.py`)
 - Je `CompetitionClass`, nur Status `OK` mit Wert 1
 - ✅ Zusammengelegte Klassen (`ShootingSetup.merged_into`) zählen in der Rangliste der **Zielklasse**
 - ✅ Starts mit `custom_class`: eigene Rangliste je **(eigene Klasse, WSV-Basisklasse)**

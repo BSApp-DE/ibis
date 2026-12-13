@@ -46,6 +46,8 @@ export interface PublicTournament {
 	location: string;
 	has_announcement: boolean;
 	registration_open: boolean;
+	/** Ergebnisse freigegeben */
+	has_results: boolean;
 	forwarding_enabled: boolean;
 	forwarding_target: string;
 	allow_multiple_starts: boolean;
@@ -124,6 +126,8 @@ export interface MyRegistration extends RequirementFields {
 	created_at: string;
 	cancelled_at: string | null;
 	can_cancel: boolean;
+	/** Ergebnisse freigegeben */
+	has_results: boolean;
 	can_upload: boolean;
 }
 

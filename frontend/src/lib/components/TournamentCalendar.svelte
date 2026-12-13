@@ -5,7 +5,7 @@
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	// Monatskalender der öffentlichen Turniere (Startseite). Mehrtägige Turniere stehen an jedem Tag.
-	// Klick führt zur Anmeldeseite des Turniers.
+	// Klick führt zur Anmeldeseite des Turniers bzw. zu den freigegebenen Ergebnissen.
 
 	const pad = (n: number) => String(n).padStart(2, '0');
 	const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -103,7 +103,7 @@
 							<div class="small text-end">{day.getDate()}</div>
 							{#each items as t (t.id)}
 								<a
-									href={`/turniere/${t.id}/anmelden`}
+									href={`/turniere/${t.id}/${t.has_results ? 'ergebnisse' : 'anmelden'}`}
 									class="d-block small text-truncate rounded px-1 mb-1 text-decoration-none"
 									class:bg-primary={t.registration_open}
 									class:text-white={t.registration_open}

@@ -13,10 +13,9 @@ Neueste Einträge oben.
 - Anmeldung durch Melder per E-Mail-Link inkl. Höhermeldung, Eingangsvoraussetzungen (Schießzettel, Gebühr), anpassbare Mailtexte
 - Teilnehmerliste mit Prüfung der Voraussetzungen, **Excel-Export, Nachmeldung und Storno durch den Sportleiter**
 - Startseite mit öffentlichen Turnieren als Liste oder Kalender
+- **Ergebniserfassung**, Rangliste, Freigabe, öffentliche Ergebnislisten, Excel-Ergebnisliste und Weitermeldeliste
 
-**Aus dem MVP (01, 3a) fehlt noch**
-- Zentrale Ergebniserfassung mit Rangliste und öffentlicher Ergebnisliste
-- Excel-Export der Ergebnisliste, Weitermeldeliste
+Damit ist der **MVP (01, 3a) vollständig umgesetzt**; die Rückmeldung aus dem praktischen Einsatz steht noch aus.
 
 **Entschieden, aber noch nicht umgesetzt**
 - Sportleiter-Login mit Link statt PIN (02, 2a)
@@ -25,7 +24,7 @@ Neueste Einträge oben.
 **Offene Fragen**
 - Löschfristen nach DSGVO (02a, 7)
 - Höhermeldung am gemeinsamen Schützen: sichtbar für andere Melder (02a, 7)
-- Weitermeldung auch Kreis → Land (01, 3.3)? Mindestleistung (01, 3.5)?
+- Weitermeldung auch Kreis → Land (01, 3.3)?
 - Mail an die Melder, wenn ein Turnier abgesagt wird (01, 3.2)?
 - Wertung kombinierter Wettbewerbe (später, 01, 3.5)
 - Reihenfolge der Auflagen innerhalb einer Entfernung bestätigen (01, 3.3.3)
@@ -35,6 +34,8 @@ Neueste Einträge oben.
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Keine Mindestringzahl für die Weitermeldung | Vorgabe Auftraggeber |
+| 2026-12-13 | 💡 Ergebnisse: Freigabe erst nach dem Meldeschluss und nur vollständig; danach gesperrt, Korrektur über Zurücknehmen der Freigabe | Vorschlag; verhindert nachträgliche Änderungen an einer öffentlichen Liste (01, 3.5) |
 | 2026-12-13 | Löschen nur nach ausdrücklicher Bestätigung; bei Turnier, Verein, Benutzer, Rolle und Storno durch den Sportleiter zusätzlich mit Häkchen | Vorgabe Auftraggeber (01, 4.3) |
 | 2026-12-13 | Turniermaske in Reitern nach Aufgaben (Übersicht, Grunddaten, Klassen & Wertung, Anmeldung) statt fünf Karten untereinander; Status nur noch in der Übersicht | Auswahl Auftraggeber; die alte Maske war unübersichtlich (01, 3.2) |
 | 2026-12-13 | Reihenfolge: erst Teilnehmerliste fertigstellen (Export, Nachmeldung, Storno), danach Ergebniserfassung als eigenes Paket | Vorgabe Auftraggeber |
@@ -112,14 +113,18 @@ Neueste Einträge oben.
 ## Nächste Schritte
 
 1. Turniermaske, Anmeldung und Teilnehmerliste im Browser durchspielen (Rückmeldung Auftraggeber)
-2. **Ergebniserfassung** (App `results`): Modell `Result`, Tabelleneingabe, Rangliste (02a, 4.4), Freigabe, öffentliche Ergebnisliste,
-   Excel-Export und Weitermeldeliste
+2. Ergebniserfassung an einem echten Turnier ausprobieren
 3. Sportleiter-Login mit Link per E-Mail statt PIN (02, 2a)
 4. Startseite: nächste Turniere je Rolle, News (01, 3.8; Vorlage in Bennu: App `homepage`)
 5. Betrieb: täglicher Cron für `python manage.py process_registrations` (ohne ihn keine Erinnerungsmails), PostgreSQL, gemeinsamer Cache für
    Rate-Limits (`CACHE_BACKEND`), SMTP, Löschfristen. Docker-Setup nach der Änderung von `DB_PATH` einmal prüfen
 
 ## Verlauf
+
+### 2026-12-13 – Ergebniserfassung
+- App `results` (`Result`, `ranking.py`, `exports.py`, `api.py`), Seiten `/verwaltung/turniere/[id]/ergebnisse` (Erfassung, Rangliste, Freigabe, Exporte),
+  `/ergebnisse` und `/turniere/[id]/ergebnisse` (öffentlich). „Meine Anmeldungen“, Turnierliste und Kalender verlinken die Ergebnisse.
+- Behoben: Turnier mit eigener Klasse ohne Angabe zur Weitermeldung ändern endete per API in einem Serverfehler.
 
 ### 2026-12-13 – Sicherheitsabfrage vor dem Löschen
 - `ConfirmModal` mit Pflicht-Häkchen (`acknowledge`). Fehlende Rückfragen ergänzt: Ausschreibung, Klassenvorlage, Logo, Einladung, Mailtext.

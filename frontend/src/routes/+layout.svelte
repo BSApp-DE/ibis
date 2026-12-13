@@ -80,6 +80,9 @@
 				<NavLink href="/turniere" onclick={closeNav}>{$_('nav.tournaments')}</NavLink>
 			</NavItem>
 			<NavItem>
+				<NavLink href="/ergebnisse" onclick={closeNav}>{$_('nav.results')}</NavLink>
+			</NavItem>
+			<NavItem>
 				<NavLink href="/klassen" onclick={closeNav}>{$_('nav.classes')}</NavLink>
 			</NavItem>
 			{#if registrant.isLoggedIn}

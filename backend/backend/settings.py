@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'masterdata',
     'tournaments',
     'registrations',
+    'results',
 ]
 
 MIDDLEWARE = [

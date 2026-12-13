@@ -193,6 +193,15 @@
 									class="me-1"
 								/>{/if}{form.dirty ? $_('turniere.save_and_publish') : $_('turniere.publish')}
 						</Button>
+					{:else if status === 'ERGEBNISSE_FREIGEGEBEN'}
+						<!-- Status ändert sich nur über die Freigabe auf der Ergebnisseite -->
+						<Button
+							color="outline-primary"
+							size="sm"
+							href={`/verwaltung/turniere/${form.saved?.id}/ergebnisse`}
+						>
+							<Icon name="trophy" class="me-1" />{$_('ergebnisse.title')}
+						</Button>
 					{:else}
 						<Button
 							type="button"

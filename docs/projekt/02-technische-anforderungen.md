@@ -58,7 +58,7 @@ Bereits vorhandene Module: `accounts` (Login, MFA, Profil), `user_management` (B
 ## 2b. Excel-Export ✅
 
 - ✅ Bibliothek: `openpyxl` (`.xlsx`), reine Datentabelle ohne Formatierung/Vorlage
-- Download-Endpoints je Turnier: `GET /api/tournaments/{id}/export/participants` (✅ umgesetzt, `registrations/exports.py`), `…/export/results` (folgt)
+- Download-Endpoints je Turnier: `GET /api/tournaments/{id}/export/participants` (✅ `registrations/exports.py`), `…/export/results` und `…/export/forwarding` (✅ `results/exports.py`; Zeiten als Excel-Dauer)
 - Texte werden immer als Text geschrieben, nie als Formel (Angaben der Melder können mit `=` beginnen)
 - Zugriff nur für den Sportleiter des Ausrichters / den Ergebniserfasser
 

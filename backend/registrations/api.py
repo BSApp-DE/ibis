@@ -68,6 +68,12 @@ def safe_next(value: str | None) -> str:
 LOGIN_MESSAGE = 'Falls die Adresse gültig ist, wurde ein Anmeldelink verschickt. Bitte prüfe dein Postfach.'
 
 
+def _check_not_released(t: Tournament) -> None:
+    """Nach der Freigabe steht die Ergebnisliste fest: kein Storno, bis die Freigabe zurückgenommen ist."""
+    if t.status == Tournament.Status.ERGEBNISSE_FREIGEGEBEN:
+        raise HttpError(400, 'Die Ergebnisse sind freigegeben, ein Storno ist nicht mehr möglich.')
+
+
 # ── Turniere (öffentlich) ────────────────────────────────────────────────────
 
 def registration_open(t: Tournament) -> bool:
@@ -80,7 +86,8 @@ def _public_dict(t: Tournament) -> dict:
         'competition_type': t.competition_type, 'date_from': t.date_from, 'date_to': t.date_to,
         'sport_year': t.sport_year, 'registration_deadline': t.registration_deadline,
         'location': t.location, 'has_announcement': bool(t.announcement_pdf),
-        'registration_open': registration_open(t), 'forwarding_enabled': t.forwarding_enabled,
+        'registration_open': registration_open(t), 'has_results': t.status == Tournament.Status.ERGEBNISSE_FREIGEGEBEN,
+        'forwarding_enabled': t.forwarding_enabled,
         'forwarding_target': t.forwarding_target, 'allow_multiple_starts': t.allow_multiple_starts,
         'requires_document': t.requires_document, 'document_hint': t.document_hint,
         'fee_enabled': t.fee_enabled, 'fee_on_site': t.fee_on_site,
@@ -109,7 +116,7 @@ class PublicTournamentController:
         """Öffentliche, veröffentlichte Turniere. Ohne Zeitraum: die noch nicht vorbei sind; mit Zeitraum
         (Kalender): alle, die ihn berühren (höchstens ein Jahr). Nicht öffentliche Turniere sind nur über den Link erreichbar."""
         qs = Tournament.objects.select_related('verein').filter(
-            status=Tournament.Status.VEROEFFENTLICHT, is_public=True,
+            status__in=(Tournament.Status.VEROEFFENTLICHT, Tournament.Status.ERGEBNISSE_FREIGEGEBEN), is_public=True,
         ).order_by('date_from', 'title')
         if date_from is None and date_to is None:
             qs = qs.filter(date_to__gte=timezone.localdate())
@@ -150,6 +157,7 @@ def _contact_dict(c: ArcherContact) -> dict:
 
 def _registration_dict(r: Registration) -> dict:
     t = r.tournament
+    released = t.status == Tournament.Status.ERGEBNISSE_FREIGEGEBEN
     return {
         'id': r.id, 'tournament_id': t.id, 'tournament_title': t.title, 'tournament_date_from': t.date_from,
         'tournament_location': t.location, 'registration_deadline': t.registration_deadline,
@@ -160,7 +168,8 @@ def _registration_dict(r: Registration) -> dict:
         'custom_class_name': r.custom_class.name if r.custom_class else None,
         'forwarding_requested': r.forwarding_requested, 'status': r.status, 'created_at': r.created_at,
         'cancelled_at': r.cancelled_at,
-        'can_cancel': r.status == Registration.Status.AKTIV and not t.deadline_passed(),
+        'can_cancel': r.status == Registration.Status.AKTIV and not t.deadline_passed() and not released,
+        'has_results': released,
         **_requirement_fields(r),
         'can_upload': r.status == Registration.Status.AKTIV and r.document_required and not t.deadline_passed(),
     }
@@ -442,6 +451,7 @@ class RegistrantController:
             raise HttpError(404, 'Anmeldung nicht gefunden')
         if r.status != Registration.Status.AKTIV:
             raise HttpError(400, 'Die Anmeldung ist nicht mehr aktiv.')
+        _check_not_released(r.tournament)
         if r.tournament.deadline_passed():
             raise HttpError(400, 'Nach dem Meldeschluss ist kein Storno mehr möglich.')
         r.status = Registration.Status.STORNIERT
@@ -569,6 +579,7 @@ class TournamentRegistrationController:
         r = self._registration(request, tournament_id, registration_id)
         if r.status != Registration.Status.AKTIV:
             raise HttpError(400, 'Die Anmeldung ist nicht mehr aktiv.')
+        _check_not_released(r.tournament)
         r.status = Registration.Status.STORNIERT
         r.cancelled_at = timezone.now()
         r.save(update_fields=['status', 'cancelled_at'])

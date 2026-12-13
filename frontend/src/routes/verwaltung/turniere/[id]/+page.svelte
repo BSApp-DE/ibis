@@ -390,6 +390,15 @@
 					<Icon name="people" class="me-1" />{$_('teilnehmer.title')} ({form.saved
 						.registration_count})
 				</Button>
+				{#if form.saved.kind !== 'LIGA'}
+					<Button
+						color="outline-secondary"
+						size="sm"
+						href="/verwaltung/turniere/{form.saved.id}/ergebnisse"
+					>
+						<Icon name="trophy" class="me-1" />{$_('ergebnisse.title')}
+					</Button>
+				{/if}
 				<Button
 					color="outline-secondary"
 					size="sm"
