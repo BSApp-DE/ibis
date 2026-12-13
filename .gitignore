@@ -95,5 +95,8 @@ fabric.properties
 # Projektdokumente: Liga-Unterlagen nicht versionieren
 /docs/liga/
 
+# DSB-Sportordnung: nur lokal, nicht veröffentlichen
+/docs/dsb_sportordnung.pdf
+
 # macOS
 .DS_Store

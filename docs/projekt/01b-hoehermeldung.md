@@ -6,7 +6,7 @@
 
 | Datei | Inhalt |
 |---|---|
-| `docs/dsb_sportordnung.pdf` | DSB-Sportordnung, Stand 01.01.2026. Relevant: **0.7.1** Wettkampfklassen (Tabelle Bogen, S. 20–21), **0.7.1.1** Wechsel der Wettkampfklasse (Regeltext S. 21), **6.1.2** Wettkampfklassen Bogen (Teil 6, S. 2) |
+| `docs/dsb_sportordnung.pdf` | DSB-Sportordnung, Stand 01.01.2026 (nur lokal, nicht im Repository). Relevant: **0.7.1** Wettkampfklassen (Tabelle Bogen, S. 20–21), **0.7.1.1** Wechsel der Wettkampfklasse (Regeltext S. 21), **6.1.2** Wettkampfklassen Bogen (Teil 6, S. 2) |
 
 > ⚠️ Die Grafik „Leistungsstärkere Wettkampfklassen“ (SpO S. 22) verwendet die Klassen Herren/Damen I–V. Sie gilt für
 > **Schusswaffen-Disziplinen** und ist für Bogen **nicht** direkt anwendbar. Teil 6 (Bogen) enthält keine eigene Regel zum Klassenwechsel.

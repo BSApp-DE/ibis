@@ -43,7 +43,7 @@
 ## Referenzen
 
 - World Archery Rulebook: https://www.worldarchery.sport/rulebook
-- DSB-Sportordnung, Stand 01.01.2026: `docs/dsb_sportordnung.pdf` (Höhermeldung: Regeltext 0.7.1.1 S. 21; Bogenklassen 6.1.2. Achtung: Die Grafik S. 22 gilt nur für Schusswaffen)
+- DSB-Sportordnung, Stand 01.01.2026: `docs/dsb_sportordnung.pdf`, nur lokal, nicht im Repository (Höhermeldung: Regeltext 0.7.1.1 S. 21; Bogenklassen 6.1.2. Achtung: Die Grafik S. 22 gilt nur für Schusswaffen)
 - Höhermeldungs-Formulare: `docs/Hoehermeldung_DSB.pdf`, `docs/Hhermeldung_Wettkampfklasse_Bogen_ab2020.pdf` (WSV)
 - WSV-Jahrgangsstufen 2027: `docs/WSV-Jahrgangsstufen_2027_v1.pdf`
 - Beispiel-Ausschreibungen: `docs/Beispiele/` (Auswertung in `02-technische-anforderungen.md`, Abschnitt 3.1)
