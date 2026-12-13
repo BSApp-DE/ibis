@@ -46,6 +46,15 @@ class TournamentApiTests(BaseAPITestCase):
 		self.sportleiter = self.make_sportleiter(self.verein)
 		self.staff = self.make_staff()
 
+	def test_publish_status_only(self):
+		res = self.post_json('/api/tournaments', self.payload(), user=self.sportleiter)
+		tid = res.json()['id']
+		res = self.patch_json(f'/api/tournaments/{tid}', {'status': 'VEROEFFENTLICHT'}, user=self.sportleiter)
+		self.assertEqual(res.status_code, 200, res.content)
+		self.assertEqual(res.json()['status'], 'VEROEFFENTLICHT')
+		res = self.patch_json(f'/api/tournaments/{tid}', {'status': 'ERGEBNISSE_FREIGEGEBEN'}, user=self.sportleiter)
+		self.assertEqual(res.status_code, 400)
+
 	def payload(self, **kw):
 		data = {
 			'verein_id': self.verein.id,

@@ -189,7 +189,7 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - `/verwaltung` — Kachel-Übersicht (Bennu-Stil) für Vereine und Benutzer
 - `/verwaltung/benutzer` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht; nur mit Admin-Recht
 - `/verwaltung/klassen` — Wettkampfklassen mit Jahrgängen je Sportjahr (nur lesen)
-- `/verwaltung/turniere`, `/verwaltung/turniere/[id]` (`neu` = anlegen) — Turnierliste und Maske: links Ausschreibung (`PdfViewer`, Blob-URL), rechts Formular; beim Anlegen wird die PDF sofort ausgewertet und vorbelegt (Fundstellen + Warnungen), beim Bearbeiten „Vorschläge übernehmen“
+- `/verwaltung/turniere`, `/verwaltung/turniere/[id]` (`neu` = anlegen) — Turnierliste und Maske (beim Bearbeiten oben Status-Badge, „Veröffentlichen“/„Zurück auf Entwurf“ per PATCH nur `status`, Link Teilnehmer): links Ausschreibung (`PdfViewer`, Blob-URL), rechts Formular; beim Anlegen wird die PDF sofort ausgewertet und vorbelegt (Fundstellen + Warnungen), beim Bearbeiten „Vorschläge übernehmen“
 - `/verwaltung/turniere/[id]/teilnehmer` — Teilnehmerliste (Sportleiter)
 - `/turniere` (öffentlich), `/turniere/[id]/anmelden` (PDF links, Anmeldung rechts), `/melder/login` (Link anfordern; mit `?token=` einlösen per Button), `/melder` (Meine Anmeldungen + Meine Schützen). Melder-Sitzung in `stores/registrant.svelte.ts` (getrennt von `auth`)
 - `/verwaltung/vereine`, `/verwaltung/vereine/[id]` (`neu` = anlegen, nur Admin) — Vereinsliste und -pflege inkl. Logo, Sportleiter, Einladungen

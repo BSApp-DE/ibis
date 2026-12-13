@@ -36,7 +36,8 @@
 		Button,
 		Spinner,
 		Icon,
-		Alert
+		Alert,
+		Badge
 	} from '@sveltestrap/sveltestrap';
 
 	// Turnier anlegen/bearbeiten: links die Ausschreibung (PDF), rechts das Formular (01, 3.2).
@@ -146,7 +147,7 @@
 				value2Enabled = t.value2_enabled;
 				value2Label = t.value2_label;
 				value2Type = t.value2_type || 'TIME';
-				status = t.status;
+				status = savedStatus = t.status;
 				extraction = t.extraction;
 				pdfFilename = t.announcement_filename;
 				if (t.has_announcement) {
@@ -339,7 +340,11 @@
 				toasts.success($_('turniere.created'));
 				goto('/verwaltung/turniere');
 			} else {
-				await tournamentsApi.update(auth.accessToken!, tournamentId!, { ...formData(), status });
+				const t = await tournamentsApi.update(auth.accessToken!, tournamentId!, {
+					...formData(),
+					status
+				});
+				savedStatus = t.status;
 				toasts.success($_('turniere.saved'));
 			}
 		} catch (e) {
@@ -350,6 +355,29 @@
 	}
 
 	const busy = $derived(reading || uploading);
+
+	const statusColor: Record<string, string> = {
+		ENTWURF: 'secondary',
+		VEROEFFENTLICHT: 'success',
+		ERGEBNISSE_FREIGEGEBEN: 'primary',
+		ABGESAGT: 'danger'
+	};
+	let savedStatus = $state<TournamentStatus>('ENTWURF');
+	let changingStatus = $state(false);
+
+	/** Status direkt umschalten (ohne die übrigen Formularänderungen zu speichern). */
+	async function setStatus(next: TournamentStatus) {
+		changingStatus = true;
+		try {
+			const t = await tournamentsApi.update(auth.accessToken!, tournamentId!, { status: next });
+			status = savedStatus = t.status;
+			toasts.success($_(`turniere.status_changed_${next}`));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			changingStatus = false;
+		}
+	}
 </script>
 
 {#snippet sourceHint(field: string)}
@@ -370,7 +398,45 @@
 			{ label: isNew ? $_('turniere.new') : title || $_('turniere.edit_title') }
 		]}
 	/>
-	<h1 class="h3 mb-3">{isNew ? $_('turniere.new') : $_('turniere.edit_title')}</h1>
+	<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+		<h1 class="h3 mb-0 me-auto">{isNew ? $_('turniere.new') : $_('turniere.edit_title')}</h1>
+		{#if !isNew && !loading}
+			<Badge color={statusColor[savedStatus] ?? 'secondary'} class="fs-6">
+				{$_(`turniere.statuses.${savedStatus}`)}
+			</Badge>
+			<Button
+				color="outline-secondary"
+				size="sm"
+				href="/verwaltung/turniere/{tournamentId}/teilnehmer"
+			>
+				<Icon name="people" class="me-1" />{$_('teilnehmer.title')}
+			</Button>
+			{#if savedStatus === 'ENTWURF'}
+				<Button
+					color="success"
+					size="sm"
+					disabled={changingStatus}
+					onclick={() => setStatus('VEROEFFENTLICHT')}
+				>
+					<Icon name="megaphone" class="me-1" />{$_('turniere.publish')}
+				</Button>
+			{:else if savedStatus === 'VEROEFFENTLICHT'}
+				<Button
+					color="outline-secondary"
+					size="sm"
+					disabled={changingStatus}
+					onclick={() => setStatus('ENTWURF')}
+				>
+					<Icon name="eye-slash" class="me-1" />{$_('turniere.unpublish')}
+				</Button>
+			{/if}
+		{/if}
+	</div>
+	{#if !isNew && !loading && savedStatus === 'ENTWURF'}
+		<Alert color="secondary" class="small py-2">
+			<Icon name="info-circle" class="me-1" />{$_('turniere.draft_hint')}
+		</Alert>
+	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
@@ -674,6 +740,7 @@
 											<option value={s}>{$_(`turniere.statuses.${s}`)}</option>
 										{/each}
 									</Input>
+									<div class="form-text">{$_('turniere.status_hint')}</div>
 								</FormGroup>
 							{/if}
 						</CardBody>

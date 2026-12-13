@@ -332,7 +332,13 @@
 		"sport_year": "Sportjahr",
 		"sport_year_hint": "Aus dem Termin vorbelegt (Beginn 1. Oktober). Zählt ein Turnier schon zum folgenden Sportjahr, hier ändern. Referenz für die Klassen der Teilnehmer.",
 		"sport_year_auto": "aus Termin",
-		"sport_year_reset": "Zurück auf {year}"
+		"sport_year_reset": "Zurück auf {year}",
+		"publish": "Veröffentlichen",
+		"unpublish": "Zurück auf Entwurf",
+		"draft_hint": "Das Turnier ist ein Entwurf und für Teilnehmer noch nicht sichtbar. Mit „Veröffentlichen“ erscheint es in der öffentlichen Turnierliste und die Anmeldung ist bis zum Meldeschluss möglich.",
+		"status_hint": "Nur veröffentlichte Turniere sind öffentlich sichtbar und offen für Anmeldungen.",
+		"status_changed_VEROEFFENTLICHT": "Turnier veröffentlicht. Die Anmeldung ist jetzt möglich.",
+		"status_changed_ENTWURF": "Turnier ist wieder ein Entwurf und nicht mehr öffentlich sichtbar."
 	},
 	"klassen": {
 		"title": "Wettkampfklassen",
