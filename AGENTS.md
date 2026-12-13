@@ -44,7 +44,8 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 - `backend/vereinsverwaltung/` — Vereine (aus Bennu übernommen): Modelle `Region` (Hierarchie), `Verein` (M2M `mitarbeiter` = Sportleiter), `VereinsEinladung`; `api.py` (RegionController `/regionen`, PublicRegionController `/public/regionen`, VereinController `/vereine`), `utils.py` (`is_sportleiter`, `sportleiter_verein_ids`), `images.py` (Pillow-Prüfung für Logo-Uploads)
 - `backend/accounts/captcha.py` — Proof-of-Work-Captcha (HMAC, stateless) für die Registrierung; `backend/backend/request_utils.py` (Client-IP, Rate-Limit über Cache); `backend/backend/mail_utils.py` (`send_branded_mail`, Templates in `backend/templates/emails/`)
 - `python manage.py seed_roles` legt die Gruppen „Sportleiter“ und „Admin“ an (läuft im `entrypoint.sh`)
-- Tests: `backend/tests_base.py` (`BaseAPITestCase` mit Helfern), `python manage.py test accounts vereinsverwaltung`
+- `backend/tournaments/` — noch ohne Modelle; `extraction.py` = regelbasierte PDF-Vorbelegung (Titel, Turnierart, Wettkampf, Termin, Meldeschluss, Ort) mit `pdfplumber`, Schlüsselbegriffe als Konstanten oben im Modul. Regressionstest gegen `docs/Beispiele/` (`EXPECTED` in `tests.py`; neue Beispiel-PDFs dort mit erwarteten Werten eintragen)
+- Tests: `backend/tests_base.py` (`BaseAPITestCase` mit Helfern), `python manage.py test accounts vereinsverwaltung tournaments`
 
 **New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
 

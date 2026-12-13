@@ -17,11 +17,22 @@ Neueste Einträge oben.
 - Datenmodell Version 1 erstellt (`02a-datenmodell.md`).
 - Offen: Löschfristen (DSGVO), Bearbeitungsrechte des Melders an Schützendaten, Klassenzusammenlegung (bXXX), Wertung kombinierter Wettbewerbe (später).
 - Vereinsverwaltung, Vereinsregistrierung und Rolle Sportleiter aus Bennu übernommen (App `vereinsverwaltung`). Optik an Bennu angeglichen (Branding Ibis).
+- PDF-Vorbelegung umgesetzt (`backend/tournaments/extraction.py`) und gegen 10 Beispiel-Ausschreibungen getestet. Alle Felder werden richtig erkannt.
+  Noch nicht angebunden (es fehlen Modell `Tournament`, Upload-Endpoint und Formular).
+- Liga-Wettkämpfe und Vereinsmeisterschaften sind Turniere (Turnierart `kind`). Neues Attribut „Weitermeldung“ an der Anmeldung (02a).
+- Offen: Weitermeldung auch Kreis → Land? Mindestleistung? Einschränkung je Klasse? Geburtsdatum für die Kreismeldung (siehe 01, 3.3)?
 
 ## Entscheidungslog
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-13 | Liga-Wettkämpfe und Vereinsmeisterschaften werden als Turnier angelegt (`Tournament.kind`) | Alle Interessierten melden sich auf demselben Weg an. Die Liga-Meldung selbst macht der Sportleiter außerhalb des Systems |
+| 2026-12-13 | Ergebnisse der Vereinsmeisterschaft werden im System erfasst und sind die Freigabe zur Weitermeldung zur Kreismeisterschaft; Attribut „Weitermeldung“ je Anmeldung (`Registration.forwarding_requested`) | Vorgabe Auftraggeber |
+| 2026-12-13 | 💡 Liga-Saison = ein Turnier (Termin erster bis letzter Wettkampftag), keine Ergebniserfassung bei Ligen | Vorschlag; Ergebnisse liegen im Liga-System |
+| 2026-12-13 | PDF-Vorbelegung als reines Python-Modul ohne Modelle in App `tournaments`; Bibliothek `pdfplumber` | Regeln vorab gegen echte Beispiele absichern; Anbindung folgt mit dem Datenmodell |
+| 2026-12-13 | Getrennte Wettkampftage (> 3 Tage Abstand) werden nicht als Bereich vorbelegt: erster Tag + `additional_dates` + Warnung | Liga-Einladungen mit 2 Wettkampftagen im Abstand von Monaten |
+| 2026-12-13 | Keine allgemeine PLZ-Suche für den Ort, nur im Zusammenhang (Ort-Schlüsselwort, Terminzeile, „finden … statt“) | PLZ im Briefkopf (Absender) führte zu falschem Ort |
+| 2026-12-13 | Titel-Fallback = Dateiname (außer Zufalls-ID) | Flyer und Rundschreiben haben keinen erkennbaren Titel |
 | 2026-12-03 | Vereinsmodell aus Bennu: `Region`-Hierarchie, `Verein` mit M2M `mitarbeiter`, globale Gruppe „Sportleiter“ mit `manage_own_verein`; ersetzt `Club`/`ClubMembership` | Wunsch Auftraggeber; bewährter Code |
 | 2026-12-03 | Registrierung wie Bennu: Selbstregistrierung mit Vereinsanlage + Captcha; Einladung durch Sportleiter (7 Tage) | Wunsch Auftraggeber |
 | 2026-12-03 | Abweichend von Bennu: Name/Kennung/Region und Anlegen/Löschen von Vereinen nur durch Admin; Sportleiter kann sich nicht selbst entfernen; keine SVG-Logos | Sicherheit, weniger Abhängigkeiten |
@@ -71,6 +82,19 @@ Neueste Einträge oben.
 4. Umsetzung nach Arbeitspaketen
 
 ## Verlauf
+
+### 2026-12-13 – PDF-Erkennung mit neuen Beispielen verbessert
+- 7 neue Beispiele in `docs/Beispiele/`: Kreismeisterschaft Stuttgart Halle, Einladungen Landesliga A/C (Briefe), Ausschreibung Landesligen im Freien,
+  Vereinsmeisterschaft Halle 2027 und im Freien 2026 (Zeitraum „ab sofort bis zum“), Flyer „Nacht der langen Pfeile“.
+- Neue Muster: nummerierte Schlüsselwörter ohne Doppelpunkt, Ort über mehrere Zeilen und ohne PLZ, Ort im Satz „finden … statt“,
+  Termin über Zeilenumbruch („Freitag … bis Samstag,“), Terminliste unter „Termine:“, getrennte Wettkampftage, Meldeschluss im Satz
+  („bis spätestens …“), `Meldeschluß`/`Abgabe-Deadline`, PLZ im Briefkopf als Falle, gespiegelter Tabellentext, fehlender Titel.
+- Regeln überarbeitet und umgesetzt (`backend/tournaments/extraction.py`), Regressionstest über alle 10 PDFs + Einzeltests (13 Tests grün).
+  Details und erwartete Werte: `02-technische-anforderungen.md`, Abschnitt 3 / 3.1.
+- Entscheidung Auftraggeber: Ligen und Vereinsmeisterschaften sind Turniere. Liga-Anmeldung = Interessenbekundung (Meldung zur Liga außerhalb
+  durch den Sportleiter). Ergebnisse der Vereinsmeisterschaft = Freigabe zur Weitermeldung zur Kreismeisterschaft, Attribut „Weitermeldung“
+  an der Anmeldung. Eingearbeitet in 01 (3.2, 3.3, 3.5, 3.7), 02a (`Tournament.kind`, `forwarding_*`, 4.4a) und in die PDF-Vorbelegung (`kind`).
+- Beispiel-PDFs sind öffentlich und dürfen ins Git.
 
 ### 2026-12-03 – Vereinsverwaltung aus Bennu übernommen
 - Backend: App `vereinsverwaltung` (Region, Verein, VereinsEinladung, API `/api/vereine`, `/api/regionen`, `/api/public/regionen`), Captcha, Rate-Limits, Einladungs-Mail, `seed_roles` (Gruppen Sportleiter, Admin). 51 Tests grün.

@@ -58,6 +58,14 @@ Bewusst **nicht** im Umfang ✅:
   - Startgeld **nicht**: Es ist in den Beispielen oft je Klasse verschieden.
   - später ggf.: angebotene Klassen (die Beispiele enthalten Tabellen mit Klassennummern), Teilnehmerlimit, Kontakt, Zeitplan
   - Auswertung der Beispiele: siehe 02, Abschnitt 3.1
+- ✅ **Turnierart** (2026-12-13): Neben normalen Turnieren werden auch **Liga-Wettkämpfe** und **Vereinsmeisterschaften** als Turnier angelegt.
+  So können sich alle Interessierten auf demselben Weg anmelden.
+  - **Liga:** Die Anmeldung im System ist eine **Interessenbekundung**. Die tatsächliche Meldung zur Liga (Mannschaftsaufstellung im
+    Liga-System) macht der Sportleiter **außerhalb** des Systems. 💡 Eine Liga-Saison mit mehreren Wettkampftagen ist **ein** Turnier
+    (Termin = erster bis letzter Wettkampftag). Ergebnisse werden für Ligen nicht erfasst (sie liegen im Liga-System).
+  - **Vereinsmeisterschaft:** Termin ist oft ein **Zeitraum** („ab sofort bis zum 20.11.2026“, geschossen im Training).
+    Die Ergebnisse werden **im System erfasst**. Sie sind die **Freigabe zur Weitermeldung** zur Kreismeisterschaft (siehe 3.3 und 3.5).
+  - Die Vorbelegung aus dem PDF schlägt die Turnierart vor (Titel enthält „Liga“ bzw. „Vereinsmeisterschaft“).
 - 💡 Die erkannten Werte werden dem Sportleiter als **vorausgefülltes Formular** angezeigt. Er prüft, korrigiert und speichert sie. Ohne diese Bestätigung wird nichts veröffentlicht.
 - ✅ Das Original-PDF bleibt am Turnier gespeichert und kann heruntergeladen werden.
 - ❓ Welche Felder sind Pflicht? Was passiert, wenn die Erkennung scheitert (gescanntes Bild-PDF)? Vorschlag: manuelle Eingabe.
@@ -120,6 +128,16 @@ Lösungsidee: **Melder** und **Starter** trennen und „Person“ von „Start�
 - ✅ Das System **ermittelt die Klasse** aus Jahrgang, Geschlecht, Disziplin und der Höhermeldung des Schützen (siehe 4.1 und [01b-hoehermeldung.md](01b-hoehermeldung.md)).
 - ✅ Für die **Höhermeldung** gelten die Regeln des DSB (SpO 0.7.1.1).
 - ✅ In einem Turnier können **beliebig viele Klassen** antreten. Es gibt keine Auswahl angebotener Klassen, die Ausweichregel entfällt damit.
+- ✅ **Weitermeldung** (2026-12-13): Bei der Anmeldung zu einer Vereinsmeisterschaft gibt der Melder je Start an, ob der Schütze
+  zur **Kreismeisterschaft weitergemeldet** werden möchte (Attribut „Weitermeldung“). Das Häkchen erscheint nur bei Turnieren, die eine
+  Weitermeldung vorsehen. Die Weitermeldung wird erst durch das erfasste Ergebnis freigegeben (siehe 3.5).
+  - ❓ Gibt es eine Weitermeldung auch von der Kreis- zur Landesmeisterschaft im System? (Die Kreis-Ausschreibungen sprechen von
+    „Weitermeldung“ zur LM, z. B. „Vollscheibe … ohne Weitermeldung“.) Vorschlag: gleiches Attribut, an jedem Turnier einschaltbar.
+  - ❓ Ausschreibungen verlangen teils besondere Ausschreibungsdaten: Bei Vereinsmeisterschaften ist die Weitermeldung
+    nicht für alle Klassen möglich („Vollscheibe … Weitermeldung zur Kreismeisterschaft möglich, nicht zur Landesmeisterschaft“).
+    Reicht ein Häkchen je Turnier, oder braucht es eine Einschränkung je Klasse?
+  - ❓ Die Kreismeldung Stuttgart verlangt **Auflagentyp und komplettes Geburtsdatum**. Gespeichert wird bisher nur das Geburtsjahr.
+    Klären, ob die Weitermeldeliste das Geburtsdatum braucht oder der Kreis die Daten anderweitig bekommt.
 - 💡 Die Klassentabellen werden je Sportjahr als Stammdaten gepflegt. Jedes Turnier verweist auf ein Sportjahr.
 
 ### 3.5 Ergebniserfassung ✅
@@ -136,6 +154,9 @@ Lösungsidee: **Melder** und **Starter** trennen und „Person“ von „Start�
   Eine echte Kombinationsformel kommt später, wenn ein konkreter Wettbewerb ansteht.
 - **Ein zentraler Anwender** erfasst alle Ergebnisse eines Turniers, z. B. am Auswertungstisch nach Abgabe der Schießzettel.
 - 💡 Die Erfassungsmaske ist eine schnelle Tabellen-Eingabe (Teilnehmer je Zeile, Tab-Navigation), sortierbar nach Klasse/Name.
+- ✅ Bei **Vereinsmeisterschaften** ist das erfasste Ergebnis die **Freigabe zur Weitermeldung**: Weitergemeldet werden Starts mit
+  Häkchen „Weitermeldung“ und Ergebnisstatus OK, sobald der Sportleiter die Ergebnisse freigibt.
+  ❓ Gibt es eine Mindestleistung (Ringzahl) für die Weitermeldung, oder reicht die Teilnahme?
 - 💡 Status je Ergebnis: OK / nicht angetreten / disqualifiziert. Nicht angetretene und disqualifizierte Schützen stehen ohne Platz
   am Ende ihrer Klasse (Vorschlag, siehe 02a, 3.5 und 4.4).
 
@@ -152,6 +173,8 @@ Lösungsidee: **Melder** und **Starter** trennen und „Person“ von „Start�
 ### 3.7 Exporte ✅
 - **Teilnehmerliste** als Excel-Datei, inkl. Wettkampfklasse (Nr. + Bezeichnung)
 - **Ergebnisliste** als Excel-Datei: wie die Teilnehmerliste, zusätzlich die Ergebnisse (Wert 1, ggf. Wert 2, Platz), Spaltenköpfe = konfigurierte Bezeichnungen
+- 💡 **Weitermeldeliste** (Vereinsmeisterschaft) als Excel-Datei: alle freigegebenen Weitermeldungen mit Klasse und Ergebnis,
+  für die Meldung an den Kreisbogenreferenten.
 - ✅ Format `.xlsx`, **reine Daten** ohne Vorlage und ohne Formatierung. Es geht nur um die Daten.
 - 💡 Eine Gesamtliste auf einem Tabellenblatt, eine Zeile je Start, sortiert nach Klassennummer und Name.
   Spalten (Vorschlag): Klasse-Nr., Klasse, Disziplin, Landesverband, Mitgliedsnr., Nachname, Vorname, Jahrgang, Geschlecht, Verein, Höhermeldung (ja/nein), E-Mail Melder,

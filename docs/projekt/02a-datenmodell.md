@@ -137,8 +137,11 @@ Fehlt eine Kombination (z. B. Compound Schüler C), ist in dieser Disziplin **ke
 |---|---|---|
 | verein | FK Verein | Ausrichter, bestimmt die Rechte |
 | title | Char(200) | |
+| kind | Choice: `TURNIER`, `LIGA`, `VEREINSMEISTERSCHAFT`, Standard `TURNIER` | Turnierart (2026-12-13). `LIGA`: Anmeldung = Interessenbekundung, keine Ergebniserfassung. `VEREINSMEISTERSCHAFT`: Ergebnis = Freigabe zur Weitermeldung |
+| forwarding_enabled | Bool, Standard false (true bei `VEREINSMEISTERSCHAFT`) | Weitermeldung möglich, zeigt das Häkchen bei der Anmeldung |
+| forwarding_target | Char(100), optional | Ziel der Weitermeldung, z. B. „Kreismeisterschaft Halle 2027“ |
 | competition_type | Choice: `HALLE`, `WA_FREIEN`, `FELD`, `3D` | Wettkampf |
-| date_from / date_to | Date / Date | date_to = date_from bei eintägigen Turnieren |
+| date_from / date_to | Date / Date | date_to = date_from bei eintägigen Turnieren; Liga: erster bis letzter Wettkampftag; Vereinsmeisterschaft: Zeitraum |
 | registration_deadline | DateTime | Meldeschluss. Uhrzeit möglich (Öhringen: 18 Uhr), sonst 23:59 |
 | location | Text | Freitext inkl. Adresse |
 | sport_year | FK SportYear | **automatisch** aus `date_from` ermittelt |
@@ -217,6 +220,7 @@ ENTWURF ──► VEROEFFENTLICHT ──► ERGEBNISSE_FREIGEGEBEN
 | discipline | FK Discipline | |
 | competition_class | FK CompetitionClass | vom System ermittelt |
 | is_promoted | Bool | Start aufgrund einer Höhermeldung |
+| forwarding_requested | Bool, Standard false | **Weitermeldung** gewünscht (nur wenn `tournament.forwarding_enabled`) |
 | snapshot_* | last_name, first_name, birth_year, gender, club_name | **Stand zum Zeitpunkt der Anmeldung**. Listen und Exporte bleiben korrekt, auch wenn sich die Stammdaten später ändern |
 | registered_by | FK Registrant null | Melder |
 | entered_by | FK User null | wenn der Sportleiter manuell nachmeldet |
@@ -269,6 +273,12 @@ Der Platz wird **nicht gespeichert**, sondern beim Anzeigen und Exportieren bere
 - 💡 Beide Hinweise werden beim Anzeigen der Teilnehmerliste berechnet (Snapshot gegen Stammdaten bzw. Name + Jahrgang), nicht gespeichert.
 - Zweite aktive Anmeldung in einer anderen Disziplin nur bei `allow_multiple_starts`.
 - Stornieren durch den Melder ist bis zum Meldeschluss möglich, danach nur durch den Sportleiter.
+
+### 4.4a Weitermeldung (Vereinsmeisterschaft)
+- Ein Start gilt als **weitergemeldet**, wenn `forwarding_requested` gesetzt ist, das Ergebnis den Status `OK` hat und das Turnier
+  im Status `ERGEBNISSE_FREIGEGEBEN` ist. Das wird berechnet, nicht gespeichert.
+- Export „Weitermeldeliste“ (`GET /api/tournaments/{id}/export/forwarding`) für den Sportleiter des Ausrichters.
+- Bei `kind = LIGA` gibt es keine Ergebniserfassung und keine Ergebnisliste. Die Teilnehmerliste ist die Liste der Interessenten.
 
 ### 4.4 Rangliste
 - Je `CompetitionClass`, nur Status `OK` mit Wert 1
